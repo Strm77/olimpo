@@ -1,0 +1,30 @@
+/**
+ * Gera dist/artifact.html: a versão do app publicada como Artifact no claude.ai.
+ *
+ * O claude.ai monta o <html>, o <head> com charset/viewport e o <body>; por isso
+ * este script tira essas tags do build e mantém só o conteúdo.
+ * Atenção: o código das bibliotecas contém textos como "<head>" e "</body>",
+ * então os cortes usam a ÚLTIMA ocorrência real de cada tag (bug corrigido na v26).
+ */
+import { readFileSync, writeFileSync } from "node:fs";
+
+const src = readFileSync("dist/index.html", "utf8");
+const bodyStart = src.lastIndexOf("<body>");
+const bodyEnd = src.lastIndexOf("</body>");
+const headEnd = src.lastIndexOf("</head>", bodyStart);
+const headStart = src.indexOf("<head>");
+if ([bodyStart, bodyEnd, headEnd, headStart].some((i) => i < 0)) throw new Error("dist/index.html sem <head>/<body>: rode `npm run build` antes.");
+
+let head = src.slice(headStart + 6, headEnd);
+const body = src.slice(bodyStart + 6, bodyEnd);
+head = head.replace(/<meta charset[^>]*>/, "").replace(/<meta name="viewport"[^>]*>/, "");
+head = head.replace(
+  /<title>[^<]*<\/title>/,
+  '<title>Login Céu Estrelado</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n<style>:root{color-scheme:dark}html{background:#050505}</style>'
+);
+
+const out = `${head.trim()}\n${body.trim()}\n`;
+const modules = out.match(/<script type="module"/g)?.length ?? 0;
+if (modules !== 1) throw new Error(`Esperado 1 <script type="module">, encontrei ${modules}. O corte do HTML falhou.`);
+writeFileSync("dist/artifact.html", out);
+console.log(`dist/artifact.html gerado (${(out.length / 1024 / 1024).toFixed(2)} MB)`);
