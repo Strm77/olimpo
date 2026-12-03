@@ -24,6 +24,7 @@ async function open(page: Page, menu: string, tab?: string) {
 
 for (const [menu, tab] of SCREENS) {
   test(`todos os controles de ${menu}${tab ? ` › ${tab}` : ""} funcionam sem erro`, async ({ page, context }) => {
+    test.setTimeout(process.env.CI ? 480_000 : 180_000); // a Home tem muitos controles e o 3D é lento sem GPU
     const errors = trackErrors(page);
     page.on("dialog", (d) => d.dismiss());
     context.on("page", (p) => p.close()); // links que abrem o Claude em outra aba
