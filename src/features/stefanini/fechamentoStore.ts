@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { usePersisted } from "@/lib/storage";
 
 /* ======================= Fechamento do ano: só estrutura, tudo nasce vazio ======================= */
 export type DealType = "New" | "Renew";
@@ -61,13 +62,13 @@ export function useFechamentoStore() {
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [currentQ, setCurrentQ] = useState(Math.floor(now.getMonth() / 3)); // 0 = Q1
-  const [quarters, setQuarters] = useState<QuarterRow[]>(emptyQuarters);
-  const [pipeCur, setPipeCur] = useState<CurItem[]>([]);
-  const [pipeNext, setPipeNext] = useState<NextItem[]>([]);
+  const [quarters, setQuarters] = usePersisted<QuarterRow[]>("fechamento:trimestres", emptyQuarters);
+  const [pipeCur, setPipeCur] = usePersisted<CurItem[]>("fechamento:pipeline-atual", []);
+  const [pipeNext, setPipeNext] = usePersisted<NextItem[]>("fechamento:pipeline-proximo", []);
   /** GAP do próximo trimestre quando ele cai no ano seguinte (ex.: estamos no Q4) */
-  const [nextGap, setNextGap] = useState<number | null>(null);
-  const [accounts, setAccounts] = useState<Account[]>([]);
-  const [vacations, setVacations] = useState<Vacation[]>([
+  const [nextGap, setNextGap] = usePersisted<number | null>("fechamento:gap-proximo", null);
+  const [accounts, setAccounts] = usePersisted<Account[]>("fechamento:contas", []);
+  const [vacations, setVacations] = usePersisted<Vacation[]>("fechamento:ferias", [
     { start: "", end: "" },
     { start: "", end: "" },
   ]);

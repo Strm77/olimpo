@@ -1,16 +1,11 @@
 import { useMemo, useState } from "react";
+import { usePersisted } from "@/lib/storage";
 import {
-  SAMPLE_GOALS,
-  SAMPLE_SUBSCRIPTIONS,
   cardKey,
   debtBills,
   detectSubscription,
   invoiceBill,
   monthKey,
-  sampleBills,
-  sampleDebts,
-  sampleIncomes,
-  sampleInvoices,
   todayIso,
   type Bill,
   type Debt,
@@ -21,20 +16,20 @@ import {
   type Subscription,
 } from "./data";
 
-/** Estado do Cofrinho. Fica no Dashboard para não se perder ao trocar de menu. */
+/** Estado do Cofrinho. Fica no Dashboard (não se perde ao trocar de menu) e gravado no navegador. */
 export function useCofrinhoStore(external: Income[] = []) {
   const [month, setMonth] = useState(monthKey(todayIso()));
   const [tab, setTab] = useState<"painel" | "faturas" | "assinaturas">("painel");
-  const [manualBills, setManualBills] = useState<Bill[]>(sampleBills);
-  const [debts, setDebts] = useState<Debt[]>(sampleDebts);
-  const [ownIncomes, setIncomes] = useState<Income[]>(sampleIncomes);
+  const [manualBills, setManualBills] = usePersisted<Bill[]>("cofrinho:contas", []);
+  const [debts, setDebts] = usePersisted<Debt[]>("cofrinho:dividas", []);
+  const [ownIncomes, setIncomes] = usePersisted<Income[]>("cofrinho:receitas", []);
   /* receitas próprias + espelhadas (pagamentos do Shark) */
   const incomes = useMemo(() => [...ownIncomes, ...external], [ownIncomes, external]);
-  const [goals, setGoals] = useState<Goal[]>(SAMPLE_GOALS);
-  const [deposits, setDeposits] = useState<Deposit[]>([]);
-  const [invoices, setInvoices] = useState<Invoice[]>(sampleInvoices);
-  const [subscriptions, setSubscriptions] = useState<Subscription[]>(SAMPLE_SUBSCRIPTIONS);
-  const [ignoredSubs, setIgnoredSubs] = useState<string[]>([]);
+  const [goals, setGoals] = usePersisted<Goal[]>("cofrinho:metas", []);
+  const [deposits, setDeposits] = usePersisted<Deposit[]>("cofrinho:depositos", []);
+  const [invoices, setInvoices] = usePersisted<Invoice[]>("cofrinho:faturas", []);
+  const [subscriptions, setSubscriptions] = usePersisted<Subscription[]>("cofrinho:assinaturas", []);
+  const [ignoredSubs, setIgnoredSubs] = usePersisted<string[]>("cofrinho:assinaturas-ignoradas", []);
 
   /* contas = cadastradas + faturas espelhadas + parcelas das dívidas */
   const bills = useMemo(() => [...manualBills, ...invoices.map(invoiceBill), ...debts.flatMap(debtBills)], [manualBills, invoices, debts]);
@@ -81,14 +76,15 @@ export function useCofrinhoStore(external: Income[] = []) {
     return [...map.entries()].map(([key, s]) => ({ ...s, key }));
   }, [invoices, ignoredSubs]);
 
-  const reset = (sample: boolean) => {
-    setManualBills(sample ? sampleBills() : []);
-    setDebts(sample ? sampleDebts() : []);
-    setIncomes(sample ? sampleIncomes() : []);
-    setGoals(sample ? SAMPLE_GOALS : []);
+  /** apaga todos os dados do Cofrinho (as receitas do Shark continuam, elas vêm do Shark) */
+  const clearAll = () => {
+    setManualBills([]);
+    setDebts([]);
+    setIncomes([]);
+    setGoals([]);
     setDeposits([]);
-    setInvoices(sample ? sampleInvoices() : []);
-    setSubscriptions(sample ? SAMPLE_SUBSCRIPTIONS : []);
+    setInvoices([]);
+    setSubscriptions([]);
     setIgnoredSubs([]);
     setMonth(monthKey(todayIso()));
   };
@@ -115,8 +111,8 @@ export function useCofrinhoStore(external: Income[] = []) {
     setSubscriptions,
     autoSubs,
     setIgnoredSubs,
-    reset,
-    hasData: manualBills.length + debts.length + incomes.length + invoices.length > 0,
+    clearAll,
+    hasData: manualBills.length + debts.length + ownIncomes.length + invoices.length + goals.length + subscriptions.length + deposits.length > 0,
   };
 }
 

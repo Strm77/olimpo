@@ -27,7 +27,7 @@ const TABS: { id: Tab; label: string; icon: JSX.Element }[] = [
 ];
 
 export function Cofrinho({ store }: { store: CofrinhoStore }) {
-  const { tab, setTab, month, setMonth, bills, invoices, hasData, reset } = store;
+  const { tab, setTab, month, setMonth, bills, invoices, hasData, clearAll } = store;
 
   const info = (m: string) => {
     if (tab === "faturas") {
@@ -59,10 +59,17 @@ export function Cofrinho({ store }: { store: CofrinhoStore }) {
             </button>
           ))}
         </div>
-        <p className="hidden text-xs text-neutral-500 md:block">{hasData ? "Valores de exemplo (fictícios)." : "Sem dados ainda."}</p>
-        <Button variant="light" size="sm" className="ml-auto h-9 px-4" onClick={() => reset(!hasData)}>
-          <RotateCcw /> {hasData ? "Começar do zero" : "Restaurar exemplo"}
-        </Button>
+        <p className="hidden text-xs text-neutral-500 md:block">{hasData ? "Gravado neste navegador." : "Sem dados ainda."}</p>
+        {hasData && (
+          <Button
+            variant="light"
+            size="sm"
+            className="ml-auto h-9 px-4"
+            onClick={() => window.confirm("Apagar TODOS os dados do Cofrinho (contas, receitas, faturas, assinaturas e metas)? Não dá para desfazer.") && clearAll()}
+          >
+            <RotateCcw /> Apagar tudo
+          </Button>
+        )}
       </div>
 
       {/* ---------- roleta de meses ---------- */}

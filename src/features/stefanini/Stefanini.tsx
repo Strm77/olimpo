@@ -74,9 +74,16 @@ export function Stefanini({ store, tasks, setTasks }: { store: StefaniniStore; t
             </button>
           ))}
         </div>
-        <Button variant="light" size="sm" className="ml-auto h-9 px-4" onClick={() => store.reset(store.clients.length === 0)}>
-          {store.clients.length ? "Começar do zero" : "Restaurar exemplo"}
-        </Button>
+        {(store.clients.length > 0 || store.opps.length > 0 || store.plan.goal > 0 || store.plan.actions.length > 0) && (
+          <Button
+            variant="light"
+            size="sm"
+            className="ml-auto h-9 px-4"
+            onClick={() => window.confirm("Apagar TODOS os dados da Stefanini (clientes, contatos, histórico, oportunidades e planejamento)? Não dá para desfazer.") && store.clearAll()}
+          >
+            Apagar tudo
+          </Button>
+        )}
       </div>
 
       {tab === "inicio" && <Inicio store={store} tasks={tasks} setTasks={setTasks} goClient={goClient} goTab={setTab} />}
@@ -182,7 +189,7 @@ function Inicio({
               <p className="mt-1 text-lg font-medium tabular-nums sm:text-3xl" data-testid="falta">
                 {brl.format(left)}
               </p>
-              <p className="text-xs text-white/60">{monthsLeft > 0 && left > 0 ? monthsLeft === 1 ? `${brl.format(left)} para fechar este mês` : `${brl.format(left / monthsLeft)} por mês nos próximos ${monthsLeft} meses` : left === 0 ? "Meta batida! 🎉" : "—"}</p>
+              <p className="text-xs text-white/60">{plan.goal <= 0 ? "Defina a meta do ano no lápis." : monthsLeft > 0 && left > 0 ? monthsLeft === 1 ? `${brl.format(left)} para fechar este mês` : `${brl.format(left / monthsLeft)} por mês nos próximos ${monthsLeft} meses` : left === 0 ? "Meta batida! 🎉" : "—"}</p>
             </div>
           </div>
 

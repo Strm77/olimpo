@@ -49,18 +49,6 @@ export const TASK_GROUPS: Record<
   },
 };
 
-export const INITIAL_TASKS: Task[] = [
-  { id: 1, group: "pessoal", text: "Revisar o mapa estelar da semana", done: true },
-  { id: 2, group: "pessoal", text: "Marcar consulta no dentista", done: false },
-  { id: 3, group: "pessoal", text: "Pagar a conta de internet", done: false },
-  { id: 4, group: "stefanini", text: "Atualizar o status da sprint", done: false },
-  { id: 5, group: "stefanini", text: "Reunião de alinhamento com o time", done: false },
-  { id: 6, group: "stefanini", text: "Revisar a documentação do projeto", done: true },
-  { id: 7, group: "shark", text: "Enviar provas do logo para a Clínica Sorriso Leve", done: false },
-  { id: 8, group: "shark", text: "Responder o feedback do Café Aurora", done: false },
-  { id: 9, group: "shark", text: "Exportar arquivos finais da Studio Vento", done: true },
-];
-
 /** Bloco colorido de tarefas de um grupo. Usa o mesmo estado em todos os menus (espelhado). */
 export function TaskBlock({
   group,

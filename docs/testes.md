@@ -10,6 +10,7 @@ npx playwright test e2e/shark   # só um arquivo (precisa de um build já feito)
 | Arquivo | Projeto | O que confere |
 |---|---|---|
 | `login.spec.ts` | desktop | Senha errada, login de demonstração, botão Sair e o próprio `artifact.html` |
+| `dados.spec.ts` | desktop | Começa sem dados de exemplo, grava tarefas/receitas/artes ao atualizar, Apagar tudo com confirmação |
 | `sessao.spec.ts` | desktop | Continua logado ao atualizar, Sair encerra a sessão, perfil criado e Lock ficam gravados |
 | `telas.spec.ts` | desktop | Cada menu e cada aba carregam sem erro de JavaScript, e o Meu perfil abre |
 | `botoes.spec.ts` | desktop | Clica em todos os controles de cada tela, fecha diálogos e pop-ups, e exige zero erros |

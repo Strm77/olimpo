@@ -5,6 +5,7 @@
  * Tudo em memória.
  */
 import { useMemo, useState } from "react";
+import { usePersisted } from "@/lib/storage";
 
 /* ======================= quadro ======================= */
 export type Stage = "briefing" | "criacao" | "revisao" | "entregue";
@@ -220,9 +221,9 @@ export function controlSummary(c: SharkClient, arts: Art[]) {
 export type SharkTab = "quadro" | "clientes" | "controle" | "tarefas";
 
 export function useSharkStore() {
-  const [clients, setClients] = useState<SharkClient[]>(START_CLIENTS);
-  const [arts, setArts] = useState<Art[]>([]);
-  const [payments, setPayments] = useState<SharkPayment[]>([]);
+  const [clients, setClients] = usePersisted<SharkClient[]>("shark:clientes", START_CLIENTS);
+  const [arts, setArts] = usePersisted<Art[]>("shark:artes", []);
+  const [payments, setPayments] = usePersisted<SharkPayment[]>("shark:pagamentos", []);
   const [tab, setTab] = useState<SharkTab>("quadro");
   const [openClient, setOpenClient] = useState<number | null>(null);
 

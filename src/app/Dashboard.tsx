@@ -18,11 +18,11 @@ import { useOrbitalStore } from "@/features/orbital/engine";
 import { Avatar, Perfil } from "@/features/perfil/Perfil";
 import { Shark, useSharkStore } from "@/features/shark/Shark";
 import { Stefanini, useStefaniniStore } from "@/features/stefanini/Stefanini";
-import { INITIAL_TASKS, TaskBlock, type Task } from "@/features/tarefas/TaskBlocks";
+import { TaskBlock, type Task } from "@/features/tarefas/TaskBlocks";
 import { MENUS, PROFILE_MENU, type MenuId } from "@/app/menus";
 import { Home } from "@/features/home/Home";
 import { Tarefas } from "@/features/tarefas/Tarefas";
-import { load, save } from "@/lib/storage";
+import { load, save, usePersisted, STORAGE_FULL } from "@/lib/storage";
 
 /* ======================= Estrutura (painel preto + conteúdo claro) ======================= */
 export function Dashboard({
@@ -38,7 +38,7 @@ export function Dashboard({
   const user = account.greet === "primeiro" ? { ...account, name: account.name.trim().split(/\s+/)[0] } : account;
   const [active, setActive] = useState<MenuId>(() => (MENUS.some((m) => m.id === account.startMenu) ? (account.startMenu as MenuId) : "home"));
   const [since] = useState(() => new Date());
-  const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
+  const [tasks, setTasks] = usePersisted<Task[]>("tarefas", []);
   const shark = useSharkStore();
   const cofrinho = useCofrinhoStore(shark.incomes); // pagamentos do Shark entram como receita
   const stefanini = useStefaniniStore();
@@ -52,7 +52,16 @@ export function Dashboard({
   const lockKey = `lock:${account.login}`;
   const [pin, setPin] = useState<string | null>(() => load<{ pin: string | null }>(lockKey, { pin: null }).pin);
   const [locked, setLocked] = useState(() => load<{ locked: boolean }>(lockKey, { locked: false }).locked);
-  useEffect(() => save(lockKey, { pin, locked: !!pin && locked }), [lockKey, pin, locked]);
+  useEffect(() => {
+    save(lockKey, { pin, locked: !!pin && locked });
+  }, [lockKey, pin, locked]);
+  /* aviso quando o navegador não tem mais espaço para gravar */
+  const [storageFull, setStorageFull] = useState(false);
+  useEffect(() => {
+    const on = () => setStorageFull(true);
+    window.addEventListener(STORAGE_FULL, on);
+    return () => window.removeEventListener(STORAGE_FULL, on);
+  }, []);
   const [unlocked, setUnlocked] = useState<MenuId | null>(null);
   const [glass, setGlass] = useState<"create" | "chill" | null>(null);
   /* bloqueio automático: liga o Lock depois de X minutos sem mexer no app */
@@ -354,6 +363,17 @@ export function Dashboard({
               </button>
             ))}
           </nav>
+
+          {storageFull && (
+            <div role="alert" className="mb-3 flex items-center gap-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
+              <span className="flex-1">
+                O navegador ficou sem espaço e as últimas mudanças podem não ter sido gravadas. Apague dados que não usa mais (por exemplo, banners muito grandes ou faturas antigas).
+              </span>
+              <button onClick={() => setStorageFull(false)} className="shrink-0 font-medium underline">
+                Entendi
+              </button>
+            </div>
+          )}
 
           <main key={active} className={cn("relative flex-1 rounded-[30px] bg-[#f6f6f3] animate-in fade-in slide-in-from-bottom-2 duration-300", isLocked && "min-h-[560px] overflow-hidden")}>
             {/* o conteúdo continua atrás do vidro, só que embaçado e sem interação */}

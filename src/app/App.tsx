@@ -18,8 +18,13 @@ export default function App() {
     const login = load<string | null>("sessao", null);
     return login ? (savedAccounts().find((a) => a.login === login) ?? null) : null;
   });
-  useEffect(() => save("contas", accounts), [accounts]);
-  useEffect(() => (user ? save("sessao", user.login) : remove("sessao")), [user]);
+  useEffect(() => {
+    save("contas", accounts);
+  }, [accounts]);
+  useEffect(() => {
+    if (user) save("sessao", user.login);
+    else remove("sessao");
+  }, [user]);
 
   return (
     <>
