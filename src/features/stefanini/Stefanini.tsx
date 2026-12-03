@@ -1,0 +1,774 @@
+/**
+ * Stefanini — mini CRM pessoal. O foco é o cliente: contatos, histórico,
+ * projeto e oportunidades, mais a meta de vendas e o planejamento do ano.
+ */
+import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { ArrowUpRight, Building2, CalendarCheck, CalendarRange, Check, Cpu, Home, Lightbulb, Pencil, Plus, Search, Target, Trash2, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { field, whiteCard } from "@/features/cofrinho/ui";
+import { TaskBlock, type Task } from "@/features/tarefas/TaskBlocks";
+import {
+  EVENT_TYPES,
+  MONTHS,
+  STAGES,
+  STATUS,
+  brl,
+  brlShort,
+  fmtDate,
+  fromIso,
+  isOpen,
+  parseBRL,
+  type StefaniniStore,
+  type StefTab,
+} from "./data";
+import { ProjectPanel } from "./Projeto";
+import { Fechamento } from "./Fechamento";
+import { ClienteDetalhe, HeaderEditor, SectionTitle } from "./ClienteDetalhe";
+import { ClientAvatar, ContactActions, ContactCard, ContactEditor, OppCard, OppEditor } from "./parts";
+
+export { useStefaniniStore } from "./data";
+
+type Tab = StefTab;
+const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
+  { id: "inicio", label: "Início", icon: <Home /> },
+  { id: "clientes", label: "Clientes", icon: <Building2 /> },
+  { id: "projetos", label: "Projetos", icon: <Cpu /> },
+  { id: "contatos", label: "Contatos", icon: <Users /> },
+  { id: "oportunidades", label: "Oportunidades", icon: <Lightbulb /> },
+  { id: "planejamento", label: "Planejamento do ano", icon: <CalendarRange /> },
+  { id: "fechamento", label: "Fechamento do ano", icon: <CalendarCheck /> },
+];
+
+export function Stefanini({ store, tasks, setTasks }: { store: StefaniniStore; tasks: Task[]; setTasks: Dispatch<SetStateAction<Task[]>> }) {
+  const { tab, setTab, openClient, setOpenClient, goClient } = store;
+
+  const counts: Partial<Record<Tab, number>> = {
+    clientes: store.clients.length,
+    projetos: store.clients.length,
+    contatos: store.contacts.length,
+    oportunidades: store.opps.filter(isOpen).length,
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <div role="tablist" aria-label="Submenu da Stefanini" className="inline-flex min-w-0 max-w-full overflow-x-auto rounded-full bg-white p-1 [scrollbar-width:none]">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => {
+                setTab(t.id);
+                setOpenClient(null);
+              }}
+              className={cn(
+                "flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm transition-colors [&_svg]:h-4 [&_svg]:w-4",
+                tab === t.id ? "bg-ink text-white" : "text-neutral-600 hover:text-ink"
+              )}
+            >
+              <span className={tab === t.id ? "text-acid" : ""}>{t.icon}</span>
+              {t.label}
+              {counts[t.id] !== undefined && <span className={cn("text-xs", tab === t.id ? "text-acid" : "text-neutral-400")}>{counts[t.id]}</span>}
+            </button>
+          ))}
+        </div>
+        <Button variant="light" size="sm" className="ml-auto h-9 px-4" onClick={() => store.reset(store.clients.length === 0)}>
+          {store.clients.length ? "Começar do zero" : "Restaurar exemplo"}
+        </Button>
+      </div>
+
+      {tab === "inicio" && <Inicio store={store} tasks={tasks} setTasks={setTasks} goClient={goClient} goTab={setTab} />}
+      {tab === "clientes" &&
+        (openClient ? <ClienteDetalhe store={store} clientId={openClient} onBack={() => setOpenClient(null)} /> : <Clientes store={store} onOpen={setOpenClient} />)}
+      {tab === "projetos" && <Projetos store={store} />}
+      {tab === "contatos" && <Contatos store={store} goClient={goClient} />}
+      {tab === "oportunidades" && <Oportunidades store={store} goClient={goClient} />}
+      {tab === "planejamento" && <Planejamento store={store} />}
+      {tab === "fechamento" && <Fechamento store={store} />}
+    </div>
+  );
+}
+
+/* ======================= Início ======================= */
+function Inicio({
+  store,
+  tasks,
+  setTasks,
+  goClient,
+  goTab,
+}: {
+  store: StefaniniStore;
+  tasks: Task[];
+  setTasks: Dispatch<SetStateAction<Task[]>>;
+  goClient: (id: number) => void;
+  goTab: (t: Tab) => void;
+}) {
+  const { plan, setPlan, sold, opps, clients, contacts, events } = store;
+  const [editGoal, setEditGoal] = useState(false);
+  const [goalText, setGoalText] = useState("");
+
+  const left = Math.max(0, plan.goal - sold);
+  const pct = plan.goal ? Math.min(100, Math.round((sold / plan.goal) * 100)) : 0;
+  const now = new Date();
+  const monthsLeft = plan.year === now.getFullYear() ? 12 - now.getMonth() : plan.year > now.getFullYear() ? 12 : 0;
+  const startY = new Date(now.getFullYear(), 0, 1);
+  const pace = plan.year === now.getFullYear() ? Math.round(((+now - +startY) / (365.25 * 86_400_000)) * 100) : plan.year < now.getFullYear() ? 100 : 0; // onde deveria estar hoje
+  const open = opps.filter(isOpen);
+  const pipeline = open.reduce((a, o) => a + o.value, 0);
+  const weighted = open.reduce((a, o) => a + (o.value * o.probability) / 100, 0);
+  const recent = [...events].sort((a, b) => (a.date < b.date ? 1 : -1)).slice(0, 5);
+  const monthActions = plan.actions.filter((a) => a.month === now.getMonth());
+
+  const saveGoal = () => {
+    const v = parseBRL(goalText);
+    if (v !== null) setPlan((p) => ({ ...p, goal: v, monthly: Array.from({ length: 12 }, () => v / 12) }));
+    setEditGoal(false);
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* ---------- meta ---------- */}
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="min-w-0 rounded-[26px] bg-ink p-5 text-white sm:p-7" data-testid="meta">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 text-sm text-white/60">
+                <Target className="h-4 w-4 text-acid" /> Meta de vendas {plan.year}
+              </p>
+              {editGoal ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    saveGoal();
+                  }}
+                  className="mt-2 flex gap-2"
+                >
+                  <input autoFocus value={goalText} onChange={(e) => setGoalText(e.target.value)} aria-label="Valor da meta" className="h-11 w-48 rounded-full bg-white/10 px-4 text-lg text-white outline-none focus-visible:ring-2 focus-visible:ring-acid" />
+                  <Button type="submit" variant="lime" className="h-11 px-4">
+                    <Check /> Salvar
+                  </Button>
+                </form>
+              ) : (
+                <p className="mt-1 flex items-center gap-2 text-3xl font-light tracking-tight sm:text-5xl" data-testid="meta-valor">
+                  {brl.format(plan.goal)}
+                  <button
+                    onClick={() => {
+                      setGoalText(String(plan.goal).replace(".", ","));
+                      setEditGoal(true);
+                    }}
+                    aria-label="Editar meta"
+                    className="grid h-8 w-8 place-items-center rounded-full bg-white/10 hover:bg-white/20"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                </p>
+              )}
+            </div>
+            <span className="rounded-full bg-acid px-3 py-1 text-sm font-medium text-ink">{pct}%</span>
+          </div>
+
+          <div className="mt-6 grid grid-cols-2 gap-2 sm:gap-3">
+            <div className="min-w-0 rounded-2xl bg-acid p-3 text-ink sm:p-4">
+              <p className="text-xs text-ink/60">Já vendi</p>
+              <p className="mt-1 text-lg font-medium tabular-nums sm:text-3xl" data-testid="vendido">
+                {brl.format(sold)}
+              </p>
+              <p className="text-xs text-ink/60">{store.wonInYear.length} oportunidade(s) ganha(s)</p>
+            </div>
+            <div className="min-w-0 rounded-2xl bg-white/[0.07] p-3 sm:p-4">
+              <p className="text-xs text-white/60">Falta vender</p>
+              <p className="mt-1 text-lg font-medium tabular-nums sm:text-3xl" data-testid="falta">
+                {brl.format(left)}
+              </p>
+              <p className="text-xs text-white/60">{monthsLeft > 0 && left > 0 ? monthsLeft === 1 ? `${brl.format(left)} para fechar este mês` : `${brl.format(left / monthsLeft)} por mês nos próximos ${monthsLeft} meses` : left === 0 ? "Meta batida! 🎉" : "—"}</p>
+            </div>
+          </div>
+
+          <div className="mt-5">
+            <div className="relative h-3 overflow-hidden rounded-full bg-white/10">
+              <div className="h-full rounded-full bg-acid transition-[width] duration-700" style={{ width: `${pct}%` }} />
+            </div>
+            <div className="relative mt-1 h-4 text-[11px] text-white/55">
+              <span className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${Math.min(78, Math.max(22, pace))}%` }}>
+                ▲ ritmo esperado hoje: {pace}%
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 sm:gap-5">
+          <MiniStat label="Pipeline em aberto" value={brlShort(pipeline)} note={`${open.length} oportunidades`} onClick={() => goTab("oportunidades")} />
+          <MiniStat label="Previsão ponderada" value={brlShort(weighted)} note="pela chance de cada uma" lime />
+          <MiniStat label="Clientes ativos" value={String(clients.filter((c) => c.status === "ativo").length)} note={`${clients.length} no total`} onClick={() => goTab("clientes")} />
+          <MiniStat label="Contatos" value={String(contacts.length)} note="com telefone e e-mail" onClick={() => goTab("contatos")} />
+        </div>
+      </div>
+
+      {/* ---------- clientes com acesso rápido ---------- */}
+      <section className={whiteCard}>
+        <div className="flex items-end justify-between gap-3">
+          <SectionTitle icon={<Building2 />} title="Meus clientes" subtitle="Clique para ver tudo sobre o cliente" />
+          <button onClick={() => goTab("clientes")} className="hidden text-sm text-neutral-500 hover:text-ink sm:block">
+            Ver todos →
+          </button>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {clients.map((c) => {
+            const primary = contacts.find((p) => p.clientId === c.id && p.primary) ?? contacts.find((p) => p.clientId === c.id);
+            return (
+              <div key={c.id} className="flex flex-col gap-3 rounded-[22px] bg-[#f6f6f3] p-3">
+                <button onClick={() => goClient(c.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`Abrir cliente ${c.name}`}>
+                  <ClientAvatar client={c} />
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{c.name}</span>
+                    <span className="block truncate text-xs text-neutral-500">{primary ? `${primary.name} · ${primary.phone}` : c.segment}</span>
+                  </span>
+                </button>
+                {primary && (
+                  <div className="pl-[56px]">
+                    <ContactActions contact={primary} />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="grid items-start gap-5 xl:grid-cols-3">
+        {/* últimos acontecimentos */}
+        <section className={whiteCard}>
+          <SectionTitle icon={<ArrowUpRight />} title="Últimos acontecimentos" />
+          <ol className="mt-4 space-y-3">
+            {recent.map((e) => {
+              const c = clients.find((x) => x.id === e.clientId);
+              return (
+                <li key={e.id} className="flex gap-3">
+                  <span className={cn("mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full", EVENT_TYPES[e.type].dot)} />
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium">{e.title}</p>
+                    <p className="text-xs text-neutral-500">
+                      {fmtDate(e.date)} ·{" "}
+                      {c && (
+                        <button onClick={() => goClient(c.id)} className="text-[#2147c9] hover:underline">
+                          {c.name}
+                        </button>
+                      )}
+                    </p>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+
+        {/* ações do mês (do planejamento) */}
+        <section className={whiteCard}>
+          <SectionTitle icon={<CalendarRange />} title={`Ações de ${MONTHS[now.getMonth()].toLowerCase()}`} subtitle="Do planejamento do ano" />
+          <ul className="mt-4 space-y-2">
+            {monthActions.length === 0 && <li className="text-sm text-neutral-500">Nada planejado para este mês.</li>}
+            {monthActions.map((a) => (
+              <ActionItem key={a.id} store={store} id={a.id} />
+            ))}
+          </ul>
+          <button onClick={() => goTab("planejamento")} className="mt-3 text-sm text-neutral-500 hover:text-ink">
+            Abrir planejamento →
+          </button>
+        </section>
+
+        <TaskBlock group="stefanini" tasks={tasks} setTasks={setTasks} />
+      </div>
+    </div>
+  );
+}
+
+function MiniStat({ label, value, note, lime, onClick }: { label: string; value: string; note: string; lime?: boolean; onClick?: () => void }) {
+  const Tag = onClick ? "button" : "div";
+  return (
+    <Tag onClick={onClick} className={cn("flex flex-col rounded-[26px] p-4 text-left sm:p-5", lime ? "bg-acid" : "bg-white", onClick && "transition-shadow hover:shadow-md")}>
+      <p className={cn("text-sm", lime ? "text-ink/60" : "text-neutral-500")}>{label}</p>
+      <p className="mt-auto whitespace-nowrap pt-3 text-2xl font-light tracking-tight">{value}</p>
+      <p className={cn("text-xs", lime ? "text-ink/60" : "text-neutral-500")}>{note}</p>
+    </Tag>
+  );
+}
+
+function ActionItem({ store, id }: { store: StefaniniStore; id: number }) {
+  const a = store.plan.actions.find((x) => x.id === id)!;
+  const client = store.clients.find((c) => c.id === a.clientId);
+  const toggle = () => store.setPlan((p) => ({ ...p, actions: p.actions.map((x) => (x.id === id ? { ...x, done: !x.done } : x)) }));
+  return (
+    <li className="flex items-start gap-2.5 rounded-xl bg-[#f6f6f3] px-3 py-2">
+      <button role="checkbox" aria-checked={a.done} aria-label={a.text} onClick={toggle} className={cn("mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-[1.5px] border-ink", a.done && "bg-ink text-acid")}>
+        {a.done && <Check className="h-3 w-3" />}
+      </button>
+      <span className="min-w-0 flex-1 text-sm">
+        <span className={cn(a.done && "text-neutral-400 line-through")}>{a.text}</span>
+        {client && <span className="ml-1.5 rounded-full bg-white px-2 py-0.5 text-[11px] text-neutral-600">{client.name}</span>}
+      </span>
+      <button
+        onClick={() => store.setPlan((p) => ({ ...p, actions: p.actions.filter((x) => x.id !== id) }))}
+        aria-label={`Excluir ação ${a.text}`}
+        className="text-neutral-300 hover:text-red-600"
+      >
+        <Trash2 className="h-3.5 w-3.5" />
+      </button>
+    </li>
+  );
+}
+
+/* ======================= Clientes ======================= */
+function Clientes({ store, onOpen }: { store: StefaniniStore; onOpen: (id: number) => void }) {
+  const { clients, setClients, contacts, opps, events } = store;
+  const [q, setQ] = useState("");
+  const [creating, setCreating] = useState(false);
+  const list = clients.filter((c) => `${c.name} ${c.segment} ${c.city}`.toLowerCase().includes(q.toLowerCase()));
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[200px] flex-1 sm:max-w-sm">
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar cliente" aria-label="Buscar cliente" className={cn(field, "h-11 bg-white pl-10")} />
+        </div>
+        <Button variant="lime" className="ml-auto h-10 px-4" onClick={() => setCreating(true)}>
+          <Plus /> Novo cliente
+        </Button>
+      </div>
+      {creating && (
+        <HeaderEditor
+          onCancel={() => setCreating(false)}
+          onSave={(c) => {
+            setClients((l) => [...l, c]);
+            setCreating(false);
+            onOpen(c.id);
+          }}
+        />
+      )}
+      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+        {list.length === 0 && <p className="text-sm text-neutral-500">Nenhum cliente encontrado.</p>}
+        {list.map((c) => {
+          const people = contacts.filter((p) => p.clientId === c.id);
+          const primary = people.find((p) => p.primary) ?? people[0];
+          const open = opps.filter((o) => o.clientId === c.id && isOpen(o));
+          const last = events.filter((e) => e.clientId === c.id).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+          return (
+            <article key={c.id} className={cn(whiteCard, "flex flex-col")} data-client={c.name}>
+              <button onClick={() => onOpen(c.id)} className="flex items-start gap-3 text-left" aria-label={`Abrir cliente ${c.name}`}>
+                <ClientAvatar client={c} />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-2">
+                    <span className="truncate text-xl font-light">{c.name}</span>
+                    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium", STATUS[c.status].cls)}>{STATUS[c.status].label}</span>
+                  </span>
+                  <span className="block truncate text-sm text-neutral-500">{c.segment}</span>
+                </span>
+                <ArrowUpRight className="h-5 w-5 shrink-0 text-neutral-400" />
+              </button>
+              <p className="mt-3 line-clamp-2 text-sm text-neutral-600">{c.about.summary}</p>
+              <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+                {[
+                  [people.length, "contatos"],
+                  [open.length, "oportunidades"],
+                  [last ? fmtDate(last.date).slice(0, 6) : "—", "última conversa"],
+                ].map(([v, k]) => (
+                  <div key={String(k)} className="rounded-2xl bg-[#f6f6f3] px-2 py-2">
+                    <p className="font-medium">{v}</p>
+                    <p className="text-[11px] text-neutral-500">{k}</p>
+                  </div>
+                ))}
+              </div>
+              {primary && (
+                <div className="mt-4 flex items-center gap-3 rounded-2xl bg-ink p-3 text-white">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm">{primary.name}</p>
+                    <p className="truncate font-mono text-xs text-acid">{primary.phone}</p>
+                  </div>
+                  <ContactActions contact={primary} dark />
+                </div>
+              )}
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ======================= Contatos (todos os clientes) ======================= */
+function Contatos({ store, goClient }: { store: StefaniniStore; goClient: (id: number) => void }) {
+  const { contacts, setContacts, clients } = store;
+  const [clientFilter, setClientFilter] = useState<number | 0>(0);
+  const [q, setQ] = useState("");
+  const [editing, setEditing] = useState<number | "new" | null>(null);
+  const list = contacts.filter(
+    (c) => (!clientFilter || c.clientId === clientFilter) && `${c.name} ${c.role} ${c.does} ${c.phone} ${c.email}`.toLowerCase().includes(q.toLowerCase())
+  );
+
+  const save = (c: (typeof contacts)[number]) => {
+    setContacts((l) => {
+      let next = l.some((x) => x.id === c.id) ? l.map((x) => (x.id === c.id ? c : x)) : [...l, c];
+      if (c.primary) next = next.map((x) => (x.clientId === c.clientId && x.id !== c.id ? { ...x, primary: false } : x));
+      return next;
+    });
+    setEditing(null);
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[200px] flex-1 sm:max-w-sm">
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar nome, cargo, telefone..." aria-label="Buscar contato" className={cn(field, "h-11 bg-white pl-10")} />
+        </div>
+        <ClientFilter clients={clients} value={clientFilter} onChange={setClientFilter} />
+        <Button variant="lime" className="ml-auto h-10 px-4" onClick={() => setEditing("new")} disabled={!clients.length}>
+          <Plus /> Novo contato
+        </Button>
+      </div>
+      {editing === "new" && <ContactEditor clients={clients} clientId={clientFilter || undefined} onCancel={() => setEditing(null)} onSave={save} />}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        {list.length === 0 && <p className="text-sm text-neutral-500">Nenhum contato encontrado.</p>}
+        {list.map((c) =>
+          editing === c.id ? (
+            <div key={c.id} className="sm:col-span-2">
+              <ContactEditor
+                contact={c}
+                clients={clients}
+                onCancel={() => setEditing(null)}
+                onDelete={() => {
+                  setContacts((l) => l.filter((x) => x.id !== c.id));
+                  setEditing(null);
+                }}
+                onSave={save}
+              />
+            </div>
+          ) : (
+            <ContactCard key={c.id} contact={c} client={clients.find((x) => x.id === c.clientId)} onOpenClient={() => goClient(c.clientId)} onEdit={() => setEditing(c.id)} />
+          )
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ClientFilter({ clients, value, onChange }: { clients: StefaniniStore["clients"]; value: number; onChange: (v: number) => void }) {
+  return (
+    <select value={value} onChange={(e) => onChange(Number(e.target.value))} aria-label="Filtrar por cliente" className={cn(field, "h-11 w-auto bg-white pr-8")}>
+      <option value={0}>Todos os clientes</option>
+      {clients.map((c) => (
+        <option key={c.id} value={c.id}>
+          {c.name}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/* ======================= Oportunidades (todos os clientes) ======================= */
+function Oportunidades({ store, goClient }: { store: StefaniniStore; goClient: (id: number) => void }) {
+  const { opps, setOpps, clients } = store;
+  const [clientFilter, setClientFilter] = useState(0);
+  const [editing, setEditing] = useState<number | "new" | null>(null);
+  const list = opps.filter((o) => !clientFilter || o.clientId === clientFilter);
+  const openStages = STAGES.filter((s) => s.id !== "ganha" && s.id !== "perdida");
+  const closed = list.filter((o) => !isOpen(o)).sort((a, b) => (a.closeDate < b.closeDate ? 1 : -1));
+
+  const card = (o: (typeof opps)[number]) =>
+    editing === o.id ? (
+      <OppEditor
+        key={o.id}
+        opp={o}
+        clients={clients}
+        onCancel={() => setEditing(null)}
+        onDelete={() => {
+          setOpps((l) => l.filter((x) => x.id !== o.id));
+          setEditing(null);
+        }}
+        onSave={(n) => {
+          setOpps((l) => l.map((x) => (x.id === n.id ? n : x)));
+          setEditing(null);
+        }}
+      />
+    ) : (
+      <OppCard
+        key={o.id}
+        opp={o}
+        client={clients.find((c) => c.id === o.clientId)}
+        onOpenClient={() => goClient(o.clientId)}
+        onEdit={() => setEditing(o.id)}
+        onStage={(s) => setOpps((l) => l.map((x) => (x.id === o.id ? { ...x, stage: s, probability: STAGES.find((st) => st.id === s)!.prob } : x)))}
+      />
+    );
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center gap-3">
+        <ClientFilter clients={clients} value={clientFilter} onChange={setClientFilter} />
+        <p className="text-sm text-neutral-500">
+          Em aberto: {brl.format(list.filter(isOpen).reduce((a, o) => a + o.value, 0))}
+        </p>
+        <Button variant="lime" className="ml-auto h-10 px-4" onClick={() => setEditing("new")} disabled={!clients.length}>
+          <Plus /> Nova oportunidade
+        </Button>
+      </div>
+      {editing === "new" && (
+        <OppEditor
+          clients={clients}
+          clientId={clientFilter || undefined}
+          onCancel={() => setEditing(null)}
+          onSave={(o) => {
+            setOpps((l) => [...l, o]);
+            setEditing(null);
+          }}
+        />
+      )}
+      <div className="-mx-3 flex snap-x gap-4 overflow-x-auto px-3 pb-2 xl:mx-0 xl:grid xl:grid-cols-4 xl:overflow-visible xl:px-0">
+        {openStages.map((s) => {
+          const items = list.filter((o) => o.stage === s.id);
+          return (
+            <section key={s.id} className="w-[82vw] max-w-[320px] shrink-0 snap-start rounded-[26px] bg-[#ecece7] p-3 xl:w-auto xl:max-w-none" data-stage={s.id}>
+              <header className="flex items-center justify-between px-2 pb-3 pt-1">
+                <span className="flex items-center gap-2 font-medium">
+                  {s.label} <span className="text-neutral-400">{items.length}</span>
+                </span>
+                <span className="rounded-full bg-white px-2 py-0.5 text-[11px] tabular-nums text-neutral-600">{brlShort(items.reduce((a, o) => a + o.value, 0))}</span>
+              </header>
+              <div className="space-y-3">
+                {items.length === 0 && <p className="rounded-2xl border-2 border-dashed border-neutral-300 py-6 text-center text-xs text-neutral-500">Vazio</p>}
+                {items.map(card)}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+      <section className={whiteCard}>
+        <SectionTitle icon={<Check />} title="Fechadas" subtitle="Ganhas contam na meta do ano" />
+        <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {closed.length === 0 && <p className="text-sm text-neutral-500">Nenhuma ainda.</p>}
+          {closed.map(card)}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/* ======================= Planejamento do ano ======================= */
+function Planejamento({ store }: { store: StefaniniStore }) {
+  const { plan, setPlan, wonInYear, sold, clients } = store;
+  const [text, setText] = useState<Record<number, string>>({});
+  const [client, setClient] = useState<Record<number, string>>({});
+  const now = new Date();
+  const curMonth = plan.year === now.getFullYear() ? now.getMonth() : -1;
+
+  const realized = MONTHS.map((_, m) => wonInYear.filter((o) => fromIso(o.closeDate).getMonth() === m).reduce((a, o) => a + o.value, 0));
+  const forecast = MONTHS.map((_, m) =>
+    store.opps.filter((o) => isOpen(o) && fromIso(o.closeDate).getFullYear() === plan.year && fromIso(o.closeDate).getMonth() === m).reduce((a, o) => a + (o.value * o.probability) / 100, 0)
+  );
+  const max = Math.max(1, ...plan.monthly, ...realized.map((r, i) => r + forecast[i]));
+  const monthlySum = plan.monthly.reduce((a, b) => a + b, 0);
+
+  const setMonthly = (m: number, raw: string) => {
+    const v = parseBRL(raw);
+    if (v === null) return;
+    setPlan((p) => ({ ...p, monthly: p.monthly.map((x, i) => (i === m ? v : x)), goal: p.monthly.reduce((a, x, i) => a + (i === m ? v : x), 0) }));
+  };
+
+  const addAction = (m: number) => {
+    const t = (text[m] ?? "").trim();
+    if (!t) return;
+    setPlan((p) => ({ ...p, actions: [...p.actions, { id: Date.now(), month: m, text: t, done: false, clientId: client[m] ? Number(client[m]) : undefined }] }));
+    setText((x) => ({ ...x, [m]: "" }));
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="grid gap-3 sm:grid-cols-4 sm:gap-5">
+        <div className="rounded-[26px] bg-ink p-5 text-white">
+          <p className="text-sm text-white/60">Meta {plan.year}</p>
+          <p className="mt-1 text-3xl font-light">{brlShort(plan.goal)}</p>
+          <p className="text-xs text-white/55">soma das metas mensais</p>
+        </div>
+        <div className="rounded-[26px] bg-acid p-5">
+          <p className="text-sm text-ink/60">Vendido</p>
+          <p className="mt-1 text-3xl font-light">{brlShort(sold)}</p>
+          <p className="text-xs text-ink/60">{plan.goal ? Math.round((sold / plan.goal) * 100) : 0}% da meta</p>
+        </div>
+        <div className="rounded-[26px] bg-white p-5">
+          <p className="text-sm text-neutral-500">Falta</p>
+          <p className="mt-1 text-3xl font-light">{brlShort(Math.max(0, plan.goal - sold))}</p>
+          <p className="text-xs text-neutral-500">até dezembro</p>
+        </div>
+        <div className="rounded-[26px] bg-white p-5">
+          <p className="text-sm text-neutral-500">Ações planejadas</p>
+          <p className="mt-1 text-3xl font-light">
+            {plan.actions.filter((a) => a.done).length}/{plan.actions.length}
+          </p>
+          <p className="text-xs text-neutral-500">concluídas</p>
+        </div>
+      </div>
+
+      {/* gráfico meta x realizado x previsão */}
+      <section className={whiteCard}>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <SectionTitle icon={<CalendarRange />} title={`Planejamento de ${plan.year}`} subtitle="Meta x vendido x previsão (oportunidades abertas pela chance)" />
+          <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-600">
+            <span className="flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-sm bg-[#e4e4de]" /> Meta
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-sm bg-ink" /> Vendido
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-sm bg-[#3b6cf6]" /> Previsão
+            </span>
+            <Button
+              variant="light"
+              size="sm"
+              className="h-8 px-3"
+              onClick={() => setPlan((p) => ({ ...p, monthly: Array.from({ length: 12 }, () => p.goal / 12) }))}
+            >
+              Distribuir meta igualmente
+            </Button>
+          </div>
+        </div>
+        <div className="mt-6 overflow-x-auto">
+          <div className="flex h-56 min-w-[640px] items-end gap-2">
+            {MONTHS.map((m, i) => (
+              <div key={m} className="flex h-full flex-1 flex-col items-center gap-1.5">
+                <div className="flex w-full flex-1 items-end justify-center gap-1">
+                  <div className="w-1/3 self-end rounded-t-md bg-[#e4e4de]" style={{ height: `${(plan.monthly[i] / max) * 100}%` }} title={`Meta ${brl.format(plan.monthly[i])}`} />
+                  <div className="flex h-full w-1/3 flex-col justify-end">
+                    <div className="w-full rounded-t-md bg-[#3b6cf6]" style={{ height: `${(forecast[i] / max) * 100}%` }} title={`Previsão ${brl.format(forecast[i])}`} />
+                    <div className={cn("w-full bg-ink", !forecast[i] && "rounded-t-md")} style={{ height: `${(realized[i] / max) * 100}%` }} title={`Vendido ${brl.format(realized[i])}`} />
+                  </div>
+                </div>
+                <span className={cn("rounded-full px-2 text-xs", i === curMonth ? "bg-acid font-medium" : "text-neutral-500")}>{m}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        {Math.abs(monthlySum - plan.goal) > 1 && <p className="mt-2 text-xs text-amber-700">A soma das metas mensais é {brl.format(monthlySum)}.</p>}
+      </section>
+
+      {/* meses com meta e ações */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        {MONTHS.map((m, i) => {
+          const actions = plan.actions.filter((a) => a.month === i);
+          const pct = plan.monthly[i] ? Math.min(100, Math.round((realized[i] / plan.monthly[i]) * 100)) : 0;
+          const quarterStart = i % 3 === 0;
+          return (
+            <section key={m} data-month={i} className={cn(whiteCard, "flex flex-col p-4 sm:p-5", i === curMonth && "ring-2 ring-acid", i < curMonth && "opacity-80")}>
+              <div className="flex items-center justify-between">
+                <p className="text-lg font-medium">
+                  {m}
+                  {quarterStart && <span className="ml-2 text-xs font-normal text-neutral-400">T{i / 3 + 1}</span>}
+                </p>
+                {i === curMonth && <span className="rounded-full bg-acid px-2 py-0.5 text-[11px]">mês atual</span>}
+              </div>
+              <label className="mt-2 flex items-center gap-2 text-xs text-neutral-500">
+                Meta
+                <input
+                  key={plan.monthly[i]}
+                  defaultValue={Math.round(plan.monthly[i]).toLocaleString("pt-BR")}
+                  onBlur={(e) => setMonthly(i, e.target.value)}
+                  aria-label={`Meta de ${m}`}
+                  className="h-8 min-w-0 flex-1 rounded-full bg-[#f2f2ee] px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-acid"
+                />
+              </label>
+              <div className="mt-2 flex justify-between text-xs text-neutral-600">
+                <span>Vendido {brlShort(realized[i])}</span>
+                <span>{pct}%</span>
+              </div>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#f2f2ee]">
+                <div className="h-full rounded-full bg-ink" style={{ width: `${pct}%` }} />
+              </div>
+              <ul className="mt-3 space-y-1.5">
+                {actions.map((a) => (
+                  <ActionItem key={a.id} store={store} id={a.id} />
+                ))}
+              </ul>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  addAction(i);
+                }}
+                className="mt-auto pt-3"
+              >
+                <div className="flex gap-1.5">
+                  <input
+                    value={text[i] ?? ""}
+                    onChange={(e) => setText((x) => ({ ...x, [i]: e.target.value }))}
+                    placeholder="Nova ação..."
+                    aria-label={`Nova ação em ${m}`}
+                    className="h-9 min-w-0 flex-1 rounded-full bg-[#f2f2ee] px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-acid"
+                  />
+                  <button type="submit" aria-label={`Adicionar ação em ${m}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-acid">
+                    <Plus className="h-4 w-4" />
+                  </button>
+                </div>
+                {(text[i] ?? "").trim() && (
+                  <select
+                    value={client[i] ?? ""}
+                    onChange={(e) => setClient((x) => ({ ...x, [i]: e.target.value }))}
+                    aria-label="Cliente da ação"
+                    className="mt-1.5 h-8 w-full rounded-full bg-[#f2f2ee] px-3 text-xs outline-none"
+                  >
+                    <option value="">Sem cliente</option>
+                    {clients.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </form>
+            </section>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ======================= Projetos (todos os clientes) ======================= */
+function Projetos({ store }: { store: StefaniniStore }) {
+  const { clients, goClient } = store;
+  const [sel, setSel] = useState<number>(clients[0]?.id ?? 0);
+  const client = clients.find((c) => c.id === sel) ?? clients[0];
+  if (!client) return <p className="text-sm text-neutral-500">Cadastre um cliente para descrever o projeto.</p>;
+  return (
+    <div className="grid items-start gap-5 xl:grid-cols-[260px_minmax(0,1fr)]">
+      <nav aria-label="Projetos por cliente" className="flex gap-2 overflow-x-auto pb-1 xl:flex-col xl:overflow-visible">
+        {clients.map((c) => (
+          <button
+            key={c.id}
+            onClick={() => setSel(c.id)}
+            aria-pressed={c.id === client.id}
+            className={cn("flex shrink-0 items-center gap-3 rounded-[20px] p-3 text-left transition-colors", c.id === client.id ? "bg-ink text-white" : "bg-white hover:bg-[#ecece7]")}
+          >
+            <ClientAvatar client={c} size="sm" />
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-medium">{c.name}</span>
+              <span className={cn("block truncate text-xs", c.id === client.id ? "text-white/60" : "text-neutral-500")}>
+                {c.tech.overview ? `técnico atualizado em ${fmtDate(c.tech.updatedAt)}` : "sem visão técnica"}
+              </span>
+            </span>
+          </button>
+        ))}
+      </nav>
+      <ProjectPanel
+        store={store}
+        client={client}
+        title={client.name}
+        headerExtra={
+          <button onClick={() => goClient(client.id, store.aboutView)} className="text-sm text-[#2147c9] hover:underline">
+            abrir cliente →
+          </button>
+        }
+      />
+    </div>
+  );
+}

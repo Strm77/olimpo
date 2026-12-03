@@ -1,0 +1,155 @@
+import { useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
+import { Check, Plus, Trash2 } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+/* ---------- tarefas compartilhadas entre Tarefas, Stefanini e Shark ---------- */
+export type TaskGroup = "pessoal" | "stefanini" | "shark";
+
+export interface Task {
+  id: number;
+  text: string;
+  done: boolean;
+  group: TaskGroup;
+}
+
+/** Cores de cada grupo: pessoal = verde, Stefanini = azul, Shark = roxo */
+export const TASK_GROUPS: Record<
+  TaskGroup,
+  { label: string; hint: string; block: string; soft: string; check: string; button: string; dot: string; ring: string }
+> = {
+  pessoal: {
+    label: "Pessoal",
+    hint: "Suas tarefas do dia a dia",
+    block: "bg-acid text-ink",
+    soft: "bg-white/55 hover:bg-white/80",
+    check: "border-ink bg-ink text-acid",
+    button: "bg-ink text-acid hover:bg-ink-700",
+    dot: "bg-acid",
+    ring: "focus-visible:ring-ink/40",
+  },
+  stefanini: {
+    label: "Stefanini",
+    hint: "Tarefas do trabalho na Stefanini",
+    block: "bg-[#3b6cf6] text-white",
+    soft: "bg-white/15 hover:bg-white/25",
+    check: "border-white bg-white text-[#3b6cf6]",
+    button: "bg-white text-[#2147c9] hover:bg-white/90",
+    dot: "bg-[#3b6cf6]",
+    ring: "focus-visible:ring-white/60",
+  },
+  shark: {
+    label: "Shark",
+    hint: "Tarefas dos projetos de design",
+    block: "bg-[#7c4ddb] text-white",
+    soft: "bg-white/15 hover:bg-white/25",
+    check: "border-white bg-white text-[#7c4ddb]",
+    button: "bg-white text-[#5b2fb8] hover:bg-white/90",
+    dot: "bg-[#7c4ddb]",
+    ring: "focus-visible:ring-white/60",
+  },
+};
+
+export const INITIAL_TASKS: Task[] = [
+  { id: 1, group: "pessoal", text: "Revisar o mapa estelar da semana", done: true },
+  { id: 2, group: "pessoal", text: "Marcar consulta no dentista", done: false },
+  { id: 3, group: "pessoal", text: "Pagar a conta de internet", done: false },
+  { id: 4, group: "stefanini", text: "Atualizar o status da sprint", done: false },
+  { id: 5, group: "stefanini", text: "Reunião de alinhamento com o time", done: false },
+  { id: 6, group: "stefanini", text: "Revisar a documentação do projeto", done: true },
+  { id: 7, group: "shark", text: "Enviar provas do logo para a Clínica Sorriso Leve", done: false },
+  { id: 8, group: "shark", text: "Responder o feedback do Café Aurora", done: false },
+  { id: 9, group: "shark", text: "Exportar arquivos finais da Studio Vento", done: true },
+];
+
+/** Bloco colorido de tarefas de um grupo. Usa o mesmo estado em todos os menus (espelhado). */
+export function TaskBlock({
+  group,
+  tasks,
+  setTasks,
+  className,
+}: {
+  group: TaskGroup;
+  tasks: Task[];
+  setTasks: Dispatch<SetStateAction<Task[]>>;
+  className?: string;
+}) {
+  const g = TASK_GROUPS[group];
+  const [text, setText] = useState("");
+  const list = tasks.filter((t) => t.group === group);
+  const done = list.filter((t) => t.done).length;
+  const pct = list.length ? Math.round((done / list.length) * 100) : 0;
+
+  const add = (e: FormEvent) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    setTasks((t) => [...t, { id: Date.now(), text: text.trim(), done: false, group }]);
+    setText("");
+  };
+
+  return (
+    <section data-group={group} className={cn("flex flex-col rounded-[26px] p-5", g.block, className)}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-2xl font-light">{g.label}</p>
+          <p className="text-sm opacity-70">
+            {g.hint} · {done} de {list.length}
+          </p>
+        </div>
+        <span className="shrink-0 rounded-full bg-black/10 px-3 py-1 text-sm font-medium tabular-nums">{pct}%</span>
+      </div>
+
+      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-black/10">
+        <div className="h-full rounded-full bg-current transition-[width] duration-500" style={{ width: `${pct}%` }} />
+      </div>
+
+      <form onSubmit={add} className="mt-4 flex gap-2">
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Nova tarefa..."
+          aria-label={`Nova tarefa ${g.label}`}
+          className={cn(
+            "h-10 min-w-0 flex-1 rounded-full border-0 px-4 text-sm text-ink outline-none placeholder:text-neutral-500 focus-visible:ring-2",
+            "bg-white/85",
+            g.ring
+          )}
+        />
+        <button
+          type="submit"
+          aria-label={`Adicionar tarefa ${g.label}`}
+          className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-full transition-colors", g.button)}
+        >
+          <Plus className="h-4 w-4" />
+        </button>
+      </form>
+
+      <ul className="mt-3 space-y-2">
+        {list.length === 0 && <li className="py-6 text-center text-sm opacity-70">Nenhuma tarefa por aqui.</li>}
+        {list.map((t) => (
+          <li key={t.id} className={cn("group flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors", g.soft)}>
+            <button
+              role="checkbox"
+              aria-checked={t.done}
+              aria-label={t.text}
+              onClick={() => setTasks((all) => all.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)))}
+              className={cn(
+                "grid h-5 w-5 shrink-0 place-items-center rounded-full border-[1.5px] border-current transition-colors",
+                t.done && g.check
+              )}
+            >
+              {t.done && <Check className="h-3 w-3" />}
+            </button>
+            <span className={cn("min-w-0 flex-1 text-sm", t.done && "line-through opacity-50")}>{t.text}</span>
+            <button
+              onClick={() => setTasks((all) => all.filter((x) => x.id !== t.id))}
+              aria-label="Excluir tarefa"
+              className="grid h-7 w-7 shrink-0 place-items-center rounded-full opacity-50 transition-opacity hover:bg-black/10 hover:opacity-100"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
