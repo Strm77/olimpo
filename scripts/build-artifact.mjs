@@ -8,6 +8,9 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 
+/** no artifact não há pasta public/: o favicon vai embutido no próprio arquivo */
+const favicon = `data:image/png;base64,${readFileSync("public/favicon-64.png").toString("base64")}`;
+
 const src = readFileSync("dist/index.html", "utf8");
 const bodyStart = src.lastIndexOf("<body>");
 const bodyEnd = src.lastIndexOf("</body>");
@@ -18,6 +21,8 @@ if ([bodyStart, bodyEnd, headEnd, headStart].some((i) => i < 0)) throw new Error
 let head = src.slice(headStart + 6, headEnd);
 const body = src.slice(bodyStart + 6, bodyEnd);
 head = head.replace(/<meta charset[^>]*>/, "").replace(/<meta name="viewport"[^>]*>/, "");
+head = head.replace(/<link rel="(?:icon|apple-touch-icon)"[^>]*>\s*/g, "");
+head = head.replace("</title>", `</title>\n<link rel="icon" type="image/png" href="${favicon}">`);
 head = head.replace(
   /<title>[^<]*<\/title>/,
   '<title>Login Céu Estrelado</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n<style>:root{color-scheme:dark}html{background:#050505}</style>'
