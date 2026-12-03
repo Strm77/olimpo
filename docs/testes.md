@@ -1,0 +1,23 @@
+# Testes
+
+Os testes usam Playwright e rodam no Chromium contra o build (`dist/`). Não precisam de servidor.
+
+```bash
+npm run test:e2e          # build + todos os testes
+npx playwright test e2e/shark   # só um arquivo (precisa de um build já feito)
+```
+
+| Arquivo | Projeto | O que confere |
+|---|---|---|
+| `login.spec.ts` | desktop | Senha errada, login de demonstração, botão Sair e o próprio `artifact.html` |
+| `telas.spec.ts` | desktop | Cada menu e cada aba carregam sem erro de JavaScript, e o Meu perfil abre |
+| `botoes.spec.ts` | desktop | Clica em todos os controles de cada tela, fecha diálogos e pop-ups, e exige zero erros |
+| `celular.spec.ts` | celular (Pixel 7) | Sem rolagem lateral em nenhuma tela, e setas no quadro do Shark |
+| `integracoes.spec.ts` | desktop | Shark (arrastar, Atividades, pilotos, pagamento → Cofrinho, banner), Home → cliente e modo Lock |
+| `orbital.spec.ts` | desktop | PDF lido com páginas, regras enviadas ao Claude (simulado), Markdown seguro, PNCP e funcionamento sem Claude |
+
+## Observações
+
+- O Claude é **simulado** nos testes: `window.claude` é injetado com `addInitScript`. Nada é enviado de verdade.
+- Os testes de celular usam `dist/index.html`, que tem a meta de viewport. O `artifact.html` não tem essa meta, porque o claude.ai a fornece.
+- Quando um teste falha, a captura de tela fica em `test-results/`. No CI, o relatório HTML vira um artefato do workflow.
