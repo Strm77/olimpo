@@ -22,6 +22,7 @@ import { INITIAL_TASKS, TaskBlock, type Task } from "@/features/tarefas/TaskBloc
 import { MENUS, PROFILE_MENU, type MenuId } from "@/app/menus";
 import { Home } from "@/features/home/Home";
 import { Tarefas } from "@/features/tarefas/Tarefas";
+import { load, save } from "@/lib/storage";
 
 /* ======================= Estrutura (painel preto + conteúdo claro) ======================= */
 export function Dashboard({
@@ -47,8 +48,11 @@ export function Dashboard({
   const [drawer, setDrawer] = useState(false);
   useEffect(() => setDrawer(false), [active]); // trocou de menu pela gaveta: fecha
   /* modo Lock: cada menu pede a senha ao ser aberto */
-  const [pin, setPin] = useState<string | null>(null);
-  const [locked, setLocked] = useState(false);
+  // gravado por usuário: atualizar a página não desliga o Lock
+  const lockKey = `lock:${account.login}`;
+  const [pin, setPin] = useState<string | null>(() => load<{ pin: string | null }>(lockKey, { pin: null }).pin);
+  const [locked, setLocked] = useState(() => load<{ locked: boolean }>(lockKey, { locked: false }).locked);
+  useEffect(() => save(lockKey, { pin, locked: !!pin && locked }), [lockKey, pin, locked]);
   const [unlocked, setUnlocked] = useState<MenuId | null>(null);
   const [glass, setGlass] = useState<"create" | "chill" | null>(null);
   /* bloqueio automático: liga o Lock depois de X minutos sem mexer no app */

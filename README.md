@@ -74,6 +74,7 @@ Detalhes em [docs/arquitetura.md](docs/arquitetura.md).
 Os testes de ponta a ponta rodam no Chromium contra o arquivo gerado, e cobrem:
 
 - **Login:** senha errada não entra, a conta de demonstração entra e "Sair" volta. Também abre o próprio `artifact.html` publicado.
+- **Sessão:** continua logado ao atualizar (no app e no artifact), "Sair" encerra de verdade, perfil criado e modo Lock sobrevivem ao recarregar.
 - **Telas:** todos os menus e todas as abas carregam sem erro de JavaScript.
 - **Botões:** um robô clica em todos os controles de cada tela e confere que nada quebra.
 - **Celular:** nenhuma tela tem rolagem lateral em 390 px, e o quadro do Shark usa setas.
@@ -93,6 +94,7 @@ Isso gera `dist/artifact.html`, que é o arquivo publicado como artifact. O pass
 
 ## Dados
 
-- Os dados ficam **na memória da página**: ao recarregar, voltam os dados de exemplo.
+- **Login gravado:** quem entra continua logado ao atualizar a página, até clicar em **Sair**. As contas criadas e o modo Lock também ficam gravados no navegador (`localStorage`, em `src/lib/storage.ts`).
+- Os dados dos menus (Cofrinho, Shark, Stefanini, Tarefas) ainda ficam **na memória da página**: ao recarregar, voltam os dados de exemplo.
 - Todos os dados de exemplo do repositório são fictícios.
 - A base de parceiros do Orbital **não** faz parte deste repositório.

@@ -1,12 +1,25 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AuthCard, TEST_ACCOUNT, type UserAccount } from "@/features/auth/AuthCard";
 import { Dashboard } from "@/app/Dashboard";
 import { StarrySky } from "@/features/auth/StarrySky";
+import { load, remove, save } from "@/lib/storage";
+
+/** contas gravadas no navegador (a de teste sempre existe) */
+function savedAccounts(): UserAccount[] {
+  const list = load<UserAccount[]>("contas", []);
+  return list.some((a) => a.login === TEST_ACCOUNT.login) ? list : [TEST_ACCOUNT, ...list];
+}
 
 export default function App() {
-  // contas em memória: a de teste + as criadas em "Criar perfil"
-  const [accounts, setAccounts] = useState<UserAccount[]>([TEST_ACCOUNT]);
-  const [user, setUser] = useState<UserAccount | null>(null);
+  // contas: a de teste + as criadas em "Criar perfil", gravadas no navegador
+  const [accounts, setAccounts] = useState<UserAccount[]>(savedAccounts);
+  // sessão: quem entrou continua logado ao atualizar a página, até clicar em Sair
+  const [user, setUser] = useState<UserAccount | null>(() => {
+    const login = load<string | null>("sessao", null);
+    return login ? (savedAccounts().find((a) => a.login === login) ?? null) : null;
+  });
+  useEffect(() => save("contas", accounts), [accounts]);
+  useEffect(() => (user ? save("sessao", user.login) : remove("sessao")), [user]);
 
   return (
     <>
