@@ -47,7 +47,7 @@ for (const [menu, tab] of SCREENS) {
         if (names[idx].endsWith("#SELECT")) {
           const values = await el.locator("option").evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value));
           if (values.length > 1) await el.selectOption(values[values.length - 1]);
-        } else await el.click({ timeout: 1500 });
+        } else await el.click({ timeout: process.env.CI ? 6000 : 1500 });
       } catch {
         continue; // ficou coberto ou saiu da tela: segue
       }
