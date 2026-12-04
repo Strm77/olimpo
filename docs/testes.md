@@ -12,6 +12,7 @@ npx playwright test e2e/shark   # só um arquivo (precisa de um build já feito)
 | `login.spec.ts` | desktop | Senha errada, login de demonstração, botão Sair e o próprio `artifact.html` |
 | `dados.spec.ts` | desktop | Começa sem dados de exemplo, grava tarefas/receitas/artes ao atualizar, Apagar tudo com confirmação |
 | `nuvem.spec.ts` | desktop | Login no Supabase (simulado em `fake-supabase.ts`): dois computadores com os mesmos dados, senha errada, sair, criar perfil, sem internet, troca de senha, F5 logo após mudar |
+| `sincronia.spec.ts` | desktop | Duas sessões abertas: uma vê o cliente criado pela outra sem recarregar; com conflito forçado, os dois clientes ficam no servidor |
 | `sessao.spec.ts` | desktop | Continua logado ao atualizar, Sair encerra a sessão, perfil criado e Lock ficam gravados |
 | `telas.spec.ts` | desktop | Cada menu e cada aba carregam sem erro de JavaScript, e o Meu perfil abre |
 | `botoes.spec.ts` | desktop | Clica em todos os controles de cada tela, fecha diálogos e pop-ups, e exige zero erros |

@@ -17,6 +17,14 @@ export class FakeSupabase {
   /** cadastro exige confirmar o e-mail? */
   confirmEmail = false;
   offline = false;
+  /** simula uma aba que não buscou as novidades (ex.: computador dormindo) */
+  blockPull = false;
+  private clock = Date.now();
+  /** hora do servidor, sempre crescente (como now() do Postgres) */
+  tick() {
+    this.clock = Math.max(this.clock + 1, Date.now());
+    return new Date(this.clock).toISOString();
+  }
   upserts = 0;
 
   addUser(email: string, password: string, name?: string) {
@@ -82,16 +90,45 @@ export class FakeSupabase {
       if (req.method() === "PUT" && body?.password) me.password = body.password;
       return json(200, this.userJson(me));
     }
+    if (path === "/rest/v1/rpc/olimpo_save") {
+      if (!me) return json(401, { message: "JWT expired" });
+      const rows = this.data.get(me.id) ?? new Map();
+      this.data.set(me.id, rows);
+      const saved: Record<string, string> = {};
+      const conflicts: string[] = [];
+      for (const it of body.items as { key: string; value: unknown; expected: string | null }[]) {
+        const cur = this.stamps.get(`${me.id}:${it.key}`) ?? null;
+        if (cur !== it.expected) {
+          conflicts.push(it.key);
+          continue;
+        }
+        const at = this.tick();
+        rows.set(it.key, it.value);
+        this.stamps.set(`${me.id}:${it.key}`, at);
+        saved[it.key] = at;
+      }
+      this.upserts++;
+      return json(200, { saved, conflicts });
+    }
     if (path === "/rest/v1/olimpo_data") {
       if (!me) return json(401, { message: "JWT expired" });
       const rows = this.data.get(me.id) ?? new Map();
       this.data.set(me.id, rows);
-      if (req.method() === "GET") return json(200, [...rows.entries()].map(([key, value]) => ({ key, value, updated_at: this.stamps.get(`${me.id}:${key}`) })));
+      if (req.method() === "GET") {
+        // filtros usados pelo app: updated_at=gt.<data> e key=in.(a,b)
+        const gt = url.searchParams.get("updated_at")?.replace(/^gt\./, "");
+        const inKeys = url.searchParams.get("key")?.match(/^in\.\((.*)\)$/)?.[1].split(",").map((k) => k.replace(/^"|"$/g, ""));
+        if (gt && this.blockPull) return json(200, []);
+        const out = [...rows.entries()]
+          .map(([key, value]) => ({ key, value, updated_at: this.stamps.get(`${me.id}:${key}`)! }))
+          .filter((r) => (!gt || r.updated_at > gt) && (!inKeys || inKeys.includes(r.key)));
+        return json(200, out);
+      }
       if (req.method() === "POST") {
         this.upserts++;
         for (const r of Array.isArray(body) ? body : [body]) {
           rows.set(r.key, r.value);
-          this.stamps.set(`${me.id}:${r.key}`, new Date().toISOString()); // como o gatilho do banco real
+          this.stamps.set(`${me.id}:${r.key}`, this.tick()); // como o gatilho do banco real
         }
         return json(201, undefined);
       }

@@ -99,6 +99,7 @@ Isso gera `dist/artifact.html`, que é o arquivo publicado como artifact. O pass
 - **Conta com e-mail** (criar perfil, entrar, resetar senha) fica no **Supabase**. O mesmo login abre os mesmos dados em qualquer computador ou celular, e a sessão é lembrada até clicar em **Sair**.
 - Os dados de Cofrinho, Shark, Stefanini (com o fechamento), Tarefas, perfil e modo Lock ficam na tabela `public.olimpo_data`, uma linha por "gaveta" (`cofrinho:contas`, `shark:artes`, `tarefas`…). A tabela é protegida por RLS: cada pessoa só lê e grava os próprios dados.
 - Ao entrar, tudo é carregado de uma vez. Cada mudança é enviada ao servidor logo em seguida, e quem fecha ou atualiza a página não perde o que acabou de mudar.
+- **Várias sessões ao mesmo tempo:** uma aba aberta recebe o que outro aparelho mudou ao voltar para ela e a cada 15 s, sem recarregar. A gravação checa a versão (função `olimpo_save`): se outro aparelho mudou o mesmo dado antes, o app junta as duas versões item por item (`src/lib/merge.ts`) em vez de apagar o que o outro fez.
 - No primeiro login na nuvem, o que já estava gravado no navegador é levado junto.
 - A **conta de teste** (Teste / 1234) continua só no navegador, sem servidor.
 - O app começa limpo, sem dados de exemplo. Só os 3 clientes do Shark já vêm cadastrados. Cofrinho e Stefanini têm **Apagar tudo**, com confirmação.
