@@ -2,6 +2,7 @@
  * Meu perfil — abre ao clicar no avatar da lateral (substitui o antigo menu Nebulosa).
  * Foto, nome, usuário, senha de acesso, senha do modo Lock e preferências.
  */
+import { authError, supabase } from "@/lib/supabase";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Camera, Check, Eye, EyeOff, KeyRound, Lock, LogOut, Palette, Settings2, Trash2, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -240,7 +241,7 @@ function Identidade({ user, onSave }: { user: UserAccount; onSave: (u: UserAccou
           <label htmlFor="perfil-login" className={labelCls}>
             Usuário (para entrar)
           </label>
-          <input id="perfil-login" value={form.login} onChange={(e) => setForm({ ...form, login: e.target.value.toLowerCase().replace(/\s/g, "") })} className={input} autoComplete="off" />
+          <input id="perfil-login" value={form.login} onChange={(e) => setForm({ ...form, login: e.target.value.toLowerCase().replace(/\s/g, "") })} className={cn(input, user.cloud && "opacity-60")} autoComplete="off" readOnly={user.cloud} title={user.cloud ? "Seu usuário é o e-mail de acesso" : undefined} />
         </div>
         <div>
           <label htmlFor="perfil-email" className={labelCls}>
@@ -271,19 +272,26 @@ function Identidade({ user, onSave }: { user: UserAccount; onSave: (u: UserAccou
 }
 
 /* ---------- senha de acesso (login) ---------- */
+async function changeCloudPassword(email: string, current: string, next: string): Promise<string | null> {
+  const check = await supabase.auth.signInWithPassword({ email, password: current }).catch((e) => ({ error: e }));
+  if (check.error) return /invalid login/i.test(String(check.error.message)) ? "A senha atual está errada." : authError(check.error);
+  const { error } = await supabase.auth.updateUser({ password: next }).catch((e) => ({ error: e }));
+  return error ? authError(error) : null;
+}
 function SenhaAcesso({ user, onSave }: { user: UserAccount; onSave: (u: UserAccount) => string | null }) {
   const [cur, setCur] = useState("");
   const [next, setNext] = useState("");
   const [conf, setConf] = useState("");
   const [msg, setMsg] = useState<Msg>(null);
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (cur !== user.password) return flash(setMsg, { ok: false, text: "A senha atual está errada." });
+    if (!user.cloud && cur !== user.password) return flash(setMsg, { ok: false, text: "A senha atual está errada." });
     if (next.length < 6) return flash(setMsg, { ok: false, text: "A nova senha precisa ter pelo menos 6 caracteres." });
     if (next !== conf) return flash(setMsg, { ok: false, text: "A confirmação não bate com a nova senha." });
     if (next === cur) return flash(setMsg, { ok: false, text: "A nova senha é igual à atual." });
-    const err = onSave({ ...user, password: next });
+    // conta no servidor: confere a senha atual e troca no Supabase
+    const err = user.cloud ? await changeCloudPassword(user.login, cur, next) : onSave({ ...user, password: next });
     if (err) return flash(setMsg, { ok: false, text: err });
     setCur("");
     setNext("");

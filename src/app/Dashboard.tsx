@@ -22,7 +22,7 @@ import { TaskBlock, type Task } from "@/features/tarefas/TaskBlocks";
 import { MENUS, PROFILE_MENU, type MenuId } from "@/app/menus";
 import { Home } from "@/features/home/Home";
 import { Tarefas } from "@/features/tarefas/Tarefas";
-import { load, save, usePersisted, STORAGE_FULL } from "@/lib/storage";
+import { load, save, usePersisted, STORAGE_PROBLEM } from "@/lib/storage";
 
 /* ======================= Estrutura (painel preto + conteúdo claro) ======================= */
 export function Dashboard({
@@ -55,12 +55,12 @@ export function Dashboard({
   useEffect(() => {
     save(lockKey, { pin, locked: !!pin && locked });
   }, [lockKey, pin, locked]);
-  /* aviso quando o navegador não tem mais espaço para gravar */
-  const [storageFull, setStorageFull] = useState(false);
+  /* aviso quando não dá para gravar (sem espaço no navegador ou sem conexão com o servidor) */
+  const [storageProblem, setStorageProblem] = useState("");
   useEffect(() => {
-    const on = () => setStorageFull(true);
-    window.addEventListener(STORAGE_FULL, on);
-    return () => window.removeEventListener(STORAGE_FULL, on);
+    const on = (e: Event) => setStorageProblem((e as CustomEvent<string>).detail);
+    window.addEventListener(STORAGE_PROBLEM, on);
+    return () => window.removeEventListener(STORAGE_PROBLEM, on);
   }, []);
   const [unlocked, setUnlocked] = useState<MenuId | null>(null);
   const [glass, setGlass] = useState<"create" | "chill" | null>(null);
@@ -364,12 +364,10 @@ export function Dashboard({
             ))}
           </nav>
 
-          {storageFull && (
+          {storageProblem && (
             <div role="alert" className="mb-3 flex items-center gap-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
-              <span className="flex-1">
-                O navegador ficou sem espaço e as últimas mudanças podem não ter sido gravadas. Apague dados que não usa mais (por exemplo, banners muito grandes ou faturas antigas).
-              </span>
-              <button onClick={() => setStorageFull(false)} className="shrink-0 font-medium underline">
+              <span className="flex-1">{storageProblem}</span>
+              <button onClick={() => setStorageProblem("")} className="shrink-0 font-medium underline">
                 Entendi
               </button>
             </div>

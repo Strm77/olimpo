@@ -75,6 +75,7 @@ Os testes de ponta a ponta rodam no Chromium contra o arquivo gerado, e cobrem:
 
 - **Login:** senha errada não entra, a conta de demonstração entra e "Sair" volta. Também abre o próprio `artifact.html` publicado.
 - **Dados:** o app começa vazio, o que é cadastrado continua depois de atualizar, e o Apagar tudo pede confirmação.
+- **Nuvem:** com um Supabase simulado nos testes, o mesmo login mostra os mesmos dados em dois "computadores". Também confere senha errada, sem internet, criar perfil, trocar senha e atualizar a página logo depois de mudar algo.
 - **Sessão:** continua logado ao atualizar (no app e no artifact), "Sair" encerra de verdade, perfil criado e modo Lock sobrevivem ao recarregar.
 - **Telas:** todos os menus e todas as abas carregam sem erro de JavaScript.
 - **Botões:** um robô clica em todos os controles de cada tela e confere que nada quebra.
@@ -93,10 +94,14 @@ npm run build:artifact
 
 Isso gera `dist/artifact.html`, que é o arquivo publicado como artifact. O passo a passo e os cuidados estão em [docs/publicacao.md](docs/publicacao.md).
 
-## Dados
+## Login e dados (Supabase)
 
-- O app **começa limpo**: não há dados de exemplo. Só os 3 clientes do Shark (KMKZY, Senta o Pé e NKR) já vêm cadastrados.
-- **Tudo fica gravado no navegador** (`localStorage`, em `src/lib/storage.ts`): login, contas, modo Lock e os dados de Cofrinho, Shark, Stefanini (inclusive o fechamento) e Tarefas. Atualizar a página não perde nada. O Orbital não grava as conversas.
-- A gravação vale por navegador e aparelho, e o espaço é de uns 5 MB. Se acabar, o app mostra um aviso.
-- Cofrinho e Stefanini têm o botão **Apagar tudo**, que pede confirmação antes de limpar.
+- **Conta com e-mail** (criar perfil, entrar, resetar senha) fica no **Supabase**. O mesmo login abre os mesmos dados em qualquer computador ou celular, e a sessão é lembrada até clicar em **Sair**.
+- Os dados de Cofrinho, Shark, Stefanini (com o fechamento), Tarefas, perfil e modo Lock ficam na tabela `public.olimpo_data`, uma linha por "gaveta" (`cofrinho:contas`, `shark:artes`, `tarefas`…). A tabela é protegida por RLS: cada pessoa só lê e grava os próprios dados.
+- Ao entrar, tudo é carregado de uma vez. Cada mudança é enviada ao servidor logo em seguida, e quem fecha ou atualiza a página não perde o que acabou de mudar.
+- No primeiro login na nuvem, o que já estava gravado no navegador é levado junto.
+- A **conta de teste** (Teste / 1234) continua só no navegador, sem servidor.
+- O app começa limpo, sem dados de exemplo. Só os 3 clientes do Shark já vêm cadastrados. Cofrinho e Stefanini têm **Apagar tudo**, com confirmação.
+- No **claude.ai** a página não acessa a internet, então lá só funciona a conta de teste. A versão com login de verdade é o site (Vercel).
+- O projeto do Supabase está em `src/lib/supabase.ts`. Para usar outro, defina `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`. A tabela é criada pelo SQL em [`supabase/olimpo_data.sql`](supabase/olimpo_data.sql).
 - A base de parceiros do Orbital **não** faz parte deste repositório.

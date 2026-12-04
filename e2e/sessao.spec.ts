@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { APP_URL, ARTIFACT_URL, login, openMenu } from "./helpers";
+import { FakeSupabase } from "./fake-supabase";
 
 /** a sessão fica gravada no navegador: atualizar a página não desloga */
 for (const [nome, url] of [["app", APP_URL], ["artifact", ARTIFACT_URL]] as const) {
@@ -20,7 +21,9 @@ test("Sair encerra a sessão de verdade", async ({ page }) => {
   await expect(page.locator("header h1")).toHaveCount(0);
 });
 
-test("perfil criado continua existindo depois de atualizar", async ({ page }) => {
+test("perfil criado fica no servidor e continua logado ao atualizar", async ({ page, context }) => {
+  const server = new FakeSupabase();
+  await server.install(context);
   await page.goto(APP_URL);
   await page.getByRole("button", { name: "criar perfil" }).click();
   await page.fill("#name", "Pessoa Exemplo");
@@ -28,11 +31,9 @@ test("perfil criado continua existindo depois de atualizar", async ({ page }) =>
   await page.fill("#password", "senha123");
   await page.fill("#confirm", "senha123");
   await page.click("button[type=submit]");
-  await expect(page.getByText(/Perfil criado/)).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator("header h1")).toHaveText("Home", { timeout: 30_000 });
+  expect(server.users.map((u) => u.email)).toEqual(["pessoa@exemplo.com"]);
   await page.reload();
-  await page.fill("#email", "pessoa@exemplo.com");
-  await page.fill("#password", "senha123");
-  await page.click("button[type=submit]");
   await expect(page.locator("header h1")).toHaveText("Home", { timeout: 30_000 });
 });
 

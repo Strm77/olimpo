@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
-type View = "login" | "register" | "reset";
+type View = "login" | "register" | "reset" | "newpass";
 export type UserAccount = {
   name: string;
   login: string;
@@ -18,14 +18,23 @@ export type UserAccount = {
   startMenu?: string;
   greet?: "nome" | "primeiro";
   autoLock?: number; // minutos parado até ligar o Lock (0 = nunca)
+  /** conta no servidor (Supabase): login = e-mail, a senha não fica no app */
+  cloud?: boolean;
 };
+
+/** ações de conta no servidor (implementadas no App com o Supabase) */
+export interface CloudAuth {
+  signIn: (email: string, password: string) => Promise<string | null>;
+  signUp: (name: string, email: string, password: string) => Promise<{ error?: string; confirm?: boolean }>;
+  reset: (email: string) => Promise<string | null>;
+  setNewPassword: (password: string) => Promise<string | null>;
+}
 
 /** Conta de teste disponível desde o início (login: Teste · senha: 1234) */
 export const TEST_ACCOUNT: UserAccount = { name: "Teste", login: "teste", password: "1234" };
 type Status = { type: "error" | "success" | "info"; message: string } | null;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------- Campo sublinhado (estilo do layout) ---------- */
 interface FieldProps {
@@ -87,20 +96,25 @@ function StatusMessage({ status }: { status: Status }) {
 
 /* ---------- Cartão de autenticação (vidro fosco) ---------- */
 interface AuthCardProps {
+  /** contas que existem só neste navegador (a de teste) */
   accounts: UserAccount[];
-  onRegister: (account: UserAccount) => void;
   onLogin: (account: UserAccount) => void;
+  cloud: CloudAuth;
+  /** a pessoa chegou pelo link "redefinir senha" do e-mail */
+  recovery?: boolean;
+  /** aviso vindo de fora (ex.: sessão que não carregou) */
+  notice?: string;
 }
 
-export function AuthCard({ accounts, onRegister, onLogin }: AuthCardProps) {
-  const [view, setView] = useState<View>("login");
+export function AuthCard({ accounts, onLogin, cloud, recovery, notice }: AuthCardProps) {
+  const [view, setView] = useState<View>(recovery ? "newpass" : "login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState<Status>(null);
+  const [status, setStatus] = useState<Status>(notice ? { type: "error", message: notice } : null);
 
   const goTo = (next: View) => {
     setView(next);
@@ -113,45 +127,56 @@ export function AuthCard({ accounts, onRegister, onLogin }: AuthCardProps) {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setStatus(null);
+    const mail = email.trim().toLowerCase();
 
     if (view === "login") {
-      if (!email.trim() || !password) return setStatus({ type: "error", message: "Preencha usuário/e-mail e senha." });
+      if (!mail || !password) return setStatus({ type: "error", message: "Preencha usuário/e-mail e senha." });
+      // 1) conta deste navegador (teste)
+      const local = accounts.find((a) => a.login === mail && a.password === password);
+      if (local) return onLogin(local);
+      // 2) conta no servidor: entra pelo e-mail em qualquer computador
+      if (!EMAIL_RE.test(mail)) return setStatus({ type: "error", message: "Usuário ou senha incorretos." });
       setLoading(true);
-      await wait(900); // simula a chamada à API — substitua pela sua integração
+      const err = await cloud.signIn(mail, password);
       setLoading(false);
-      const user = accounts.find((a) => a.login === email.trim().toLowerCase() && a.password === password);
-      if (!user) return setStatus({ type: "error", message: "Usuário ou senha incorretos." });
-      onLogin(user);
+      if (err) setStatus({ type: "error", message: err });
+      return;
+    }
+
+    if (view === "newpass") {
+      if (password.length < 6) return setStatus({ type: "error", message: "A senha precisa ter pelo menos 6 caracteres." });
+      if (password !== confirm) return setStatus({ type: "error", message: "As senhas não coincidem." });
+      setLoading(true);
+      const err = await cloud.setNewPassword(password);
+      setLoading(false);
+      if (err) setStatus({ type: "error", message: err });
       return;
     }
 
     if (view === "register" && name.trim().length < 2) return setStatus({ type: "error", message: "Informe seu nome." });
-    if (!EMAIL_RE.test(email)) return setStatus({ type: "error", message: "Digite um e-mail válido." });
-    if (view === "register" && accounts.some((a) => a.login === email.trim().toLowerCase()))
-      return setStatus({ type: "error", message: "Já existe um perfil com este e-mail." });
+    if (!EMAIL_RE.test(mail)) return setStatus({ type: "error", message: "Digite um e-mail válido." });
     if (view === "register" && password.length < 6)
       return setStatus({ type: "error", message: "A senha precisa ter pelo menos 6 caracteres." });
     if (view === "register" && password !== confirm)
       return setStatus({ type: "error", message: "As senhas não coincidem." });
 
     setLoading(true);
-    await wait(1200); // simula a chamada à API — substitua pela sua integração
-    setLoading(false);
-
     if (view === "register") {
-      onRegister({ name: name.trim(), login: email.trim().toLowerCase(), password });
+      const r = await cloud.signUp(name.trim(), mail, password);
+      setLoading(false);
+      if (r.error) return setStatus({ type: "error", message: r.error });
+      if (r.confirm)
+        setStatus({ type: "success", message: `Perfil criado, ${name.trim().split(" ")[0]}! Confirme pelo link que enviamos para ${mail} e depois entre.` });
+      return; // sem confirmação por e-mail: o App já entra sozinho
     }
-
-    const messages: Record<View, string> = {
-      login: "",
-      register: `Perfil criado, ${name.trim().split(" ")[0]}! Volte ao login para entrar.`,
-      reset: `Se ${email} estiver cadastrado, você receberá um link para redefinir a senha.`,
-    };
-    setStatus({ type: "success", message: messages[view] });
+    const err = await cloud.reset(mail);
+    setLoading(false);
+    if (err) return setStatus({ type: "error", message: err });
+    setStatus({ type: "success", message: `Se ${mail} estiver cadastrado, você receberá um link para redefinir a senha.` });
   };
 
-  const titles: Record<View, string> = { login: "entrar", register: "criar perfil", reset: "resetar senha" };
-  const actions: Record<View, string> = { login: "entrar", register: "criar perfil", reset: "enviar link" };
+  const titles: Record<View, string> = { login: "entrar", register: "criar perfil", reset: "resetar senha", newpass: "nova senha" };
+  const actions: Record<View, string> = { login: "entrar", register: "criar perfil", reset: "enviar link", newpass: "salvar nova senha" };
   const passwordType = showPassword ? "text" : "password";
 
   return (
@@ -164,6 +189,7 @@ export function AuthCard({ accounts, onRegister, onLogin }: AuthCardProps) {
         <form key={`f-${view}`} onSubmit={handleSubmit} noValidate className="mt-8 space-y-5 animate-in fade-in duration-300">
           {view === "register" && <Field id="name" label="Nome" autoComplete="name" value={name} onChange={setName} />}
 
+          {view !== "newpass" && (
           <Field
             id="email"
             label={view === "login" ? "E-mail ou usuário" : "E-mail"}
@@ -172,11 +198,12 @@ export function AuthCard({ accounts, onRegister, onLogin }: AuthCardProps) {
             value={email}
             onChange={setEmail}
           />
+          )}
 
           {view !== "reset" && (
             <Field
               id="password"
-              label="Senha"
+              label={view === "newpass" ? "Nova senha" : "Senha"}
               type={passwordType}
               autoComplete={view === "login" ? "current-password" : "new-password"}
               value={password}
@@ -185,7 +212,7 @@ export function AuthCard({ accounts, onRegister, onLogin }: AuthCardProps) {
             />
           )}
 
-          {view === "register" && (
+          {(view === "register" || view === "newpass") && (
             <Field id="confirm" label="Confirmar senha" type={passwordType} autoComplete="new-password" value={confirm} onChange={setConfirm} />
           )}
 

@@ -11,6 +11,7 @@ npx playwright test e2e/shark   # só um arquivo (precisa de um build já feito)
 |---|---|---|
 | `login.spec.ts` | desktop | Senha errada, login de demonstração, botão Sair e o próprio `artifact.html` |
 | `dados.spec.ts` | desktop | Começa sem dados de exemplo, grava tarefas/receitas/artes ao atualizar, Apagar tudo com confirmação |
+| `nuvem.spec.ts` | desktop | Login no Supabase (simulado em `fake-supabase.ts`): dois computadores com os mesmos dados, senha errada, sair, criar perfil, sem internet, troca de senha, F5 logo após mudar |
 | `sessao.spec.ts` | desktop | Continua logado ao atualizar, Sair encerra a sessão, perfil criado e Lock ficam gravados |
 | `telas.spec.ts` | desktop | Cada menu e cada aba carregam sem erro de JavaScript, e o Meu perfil abre |
 | `botoes.spec.ts` | desktop | Clica em todos os controles de cada tela, fecha diálogos e pop-ups, e exige zero erros |
@@ -20,6 +21,7 @@ npx playwright test e2e/shark   # só um arquivo (precisa de um build já feito)
 
 ## Observações
 
+- O Supabase é **simulado** (`e2e/fake-supabase.ts` responde às mesmas rotas do servidor real), então os testes não tocam no banco de verdade.
 - O Claude é **simulado** nos testes: `window.claude` é injetado com `addInitScript`. Nada é enviado de verdade.
 - Os testes de celular usam `dist/index.html`, que tem a meta de viewport. O `artifact.html` não tem essa meta, porque o claude.ai a fornece.
 - Quando um teste falha, a captura de tela fica em `test-results/`. No CI, o relatório HTML vira um artefato do workflow.
