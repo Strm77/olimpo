@@ -10,7 +10,7 @@ import { billStatus, brl, daysUntil as cofDays, debtPaidAmount, monthKey, monthN
 import { SharkIcon, artName, isDone, stageLabel, type SharkStore } from "@/features/shark/Shark";
 import { clientNumbers, controlSummary } from "@/features/shark/data";
 import { StefaniniIcon } from "@/features/stefanini/StefaniniIcon";
-import { brlShort, isOpen, stageOf, type StefaniniStore } from "@/features/stefanini/data";
+import { ACTIVITY_STATUS, brlShort, isOpen, stageOf, type StefaniniStore } from "@/features/stefanini/data";
 import { TASK_GROUPS, type Task } from "@/features/tarefas/TaskBlocks";
 
 export type HomeGo = "cofrinho" | "shark" | "stefanini" | "diario";
@@ -65,6 +65,13 @@ export function buildAgenda(cof: CofrinhoStore, shark: SharkStore, stef: Stefani
     if (d < 0 || d > horizon) return;
     const c = stef.clients.find((x) => x.id === e.clientId);
     out.push({ key: `e${e.id}`, date: e.date, title: e.title, detail: `${c?.name ?? ""} · ${e.type}`, source: "stefanini", late: false });
+  });
+  stef.activities.forEach((a) => {
+    if (a.status === "feita" || !a.due) return;
+    const d = dayDiff(a.due);
+    if (d > horizon) return;
+    const c = stef.clients.find((x) => x.id === a.clientId);
+    out.push({ key: `t${a.id}`, date: a.due, title: a.title, detail: [c?.name, ACTIVITY_STATUS[a.status].label].filter(Boolean).join(" · "), source: "stefanini", late: d < 0 });
   });
   return out.sort((a, b) => (a.date === b.date ? a.title.localeCompare(b.title) : a.date < b.date ? -1 : 1));
 }

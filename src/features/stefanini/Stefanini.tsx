@@ -3,7 +3,7 @@
  * projeto e oportunidades, mais a meta de vendas e o planejamento do ano.
  */
 import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import { ArrowUpRight, Building2, CalendarCheck, CalendarRange, Check, Cpu, Home, Lightbulb, Pencil, Plus, Search, Target, Trash2, Users } from "lucide-react";
+import { ArrowUpRight, Building2, CalendarCheck, CalendarRange, Check, Cpu, Home, Lightbulb, ListChecks, Pencil, Plus, Search, Target, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { field, whiteCard } from "@/features/cofrinho/ui";
@@ -16,7 +16,9 @@ import {
   brl,
   brlShort,
   fmtDate,
+  activityOrder,
   fromIso,
+  isActivityLate,
   isOpen,
   parseBRL,
   type StefaniniStore,
@@ -25,6 +27,7 @@ import {
 import { ProjectPanel } from "./Projeto";
 import { Fechamento } from "./Fechamento";
 import { ClienteDetalhe, HeaderEditor, SectionTitle } from "./ClienteDetalhe";
+import { Atividades, dueText } from "./Atividades";
 import { ClientAvatar, ContactActions, ContactCard, ContactEditor, OppCard, OppEditor } from "./parts";
 
 export { useStefaniniStore } from "./data";
@@ -33,6 +36,7 @@ type Tab = StefTab;
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: "inicio", label: "Início", icon: <Home /> },
   { id: "clientes", label: "Clientes", icon: <Building2 /> },
+  { id: "atividades", label: "Atividades", icon: <ListChecks /> },
   { id: "projetos", label: "Projetos", icon: <Cpu /> },
   { id: "contatos", label: "Contatos", icon: <Users /> },
   { id: "oportunidades", label: "Oportunidades", icon: <Lightbulb /> },
@@ -45,6 +49,7 @@ export function Stefanini({ store, tasks, setTasks }: { store: StefaniniStore; t
 
   const counts: Partial<Record<Tab, number>> = {
     clientes: store.clients.length,
+    atividades: store.activities.filter((a) => a.status !== "feita").length,
     projetos: store.clients.length,
     contatos: store.contacts.length,
     oportunidades: store.opps.filter(isOpen).length,
@@ -89,6 +94,7 @@ export function Stefanini({ store, tasks, setTasks }: { store: StefaniniStore; t
       {tab === "inicio" && <Inicio store={store} tasks={tasks} setTasks={setTasks} goClient={goClient} goTab={setTab} />}
       {tab === "clientes" &&
         (openClient ? <ClienteDetalhe store={store} clientId={openClient} onBack={() => setOpenClient(null)} /> : <Clientes store={store} onOpen={setOpenClient} />)}
+      {tab === "atividades" && <Atividades store={store} />}
       {tab === "projetos" && <Projetos store={store} />}
       {tab === "contatos" && <Contatos store={store} goClient={goClient} />}
       {tab === "oportunidades" && <Oportunidades store={store} goClient={goClient} />}
@@ -244,7 +250,7 @@ function Inicio({
         </div>
       </section>
 
-      <div className="grid items-start gap-5 xl:grid-cols-3">
+      <div className="grid items-start gap-5 md:grid-cols-2 2xl:grid-cols-4">
         {/* últimos acontecimentos */}
         <section className={whiteCard}>
           <SectionTitle icon={<ArrowUpRight />} title="Últimos acontecimentos" />
@@ -285,9 +291,54 @@ function Inicio({
           </button>
         </section>
 
+        <ProximasAtividades store={store} goClient={goClient} goTab={goTab} />
+
         <TaskBlock group="stefanini" tasks={tasks} setTasks={setTasks} />
       </div>
     </div>
+  );
+}
+
+/** card do Início: as próximas atividades em aberto, atrasadas primeiro */
+function ProximasAtividades({ store, goClient, goTab }: { store: StefaniniStore; goClient: (id: number) => void; goTab: (t: Tab) => void }) {
+  const open = store.activities.filter((a) => a.status !== "feita").sort(activityOrder);
+  const late = open.filter(isActivityLate).length;
+  return (
+    <section className={whiteCard} data-testid="inicio-atividades">
+      <SectionTitle icon={<ListChecks />} title="Próximas atividades" subtitle={open.length ? `${open.length} em aberto${late ? ` · ${late} atrasada${late > 1 ? "s" : ""}` : ""}` : "Nada pendente"} />
+      <ul className="mt-4 space-y-2">
+        {open.length === 0 && <li className="text-sm text-neutral-500">Nenhuma atividade em aberto.</li>}
+        {open.slice(0, 6).map((a) => {
+          const c = store.clients.find((x) => x.id === a.clientId);
+          return (
+            <li key={a.id} className="flex items-start gap-3">
+              <button
+                onClick={() => store.setActivityStatus(a.id, "feita")}
+                aria-label={`Concluir ${a.title}`}
+                className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-2 border-neutral-300 hover:border-ink"
+              />
+              <div className="min-w-0">
+                <p className="text-sm font-medium">{a.title}</p>
+                <p className="text-xs text-neutral-500">
+                  <span className={cn(isActivityLate(a) && "font-medium text-red-600")}>{dueText(a)}</span>
+                  {c && (
+                    <>
+                      {" · "}
+                      <button onClick={() => goClient(c.id)} className="text-[#2147c9] hover:underline">
+                        {c.name}
+                      </button>
+                    </>
+                  )}
+                </p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <button onClick={() => goTab("atividades")} className="mt-3 text-sm text-neutral-500 hover:text-ink">
+        Abrir atividades →
+      </button>
+    </section>
   );
 }
 

@@ -79,6 +79,53 @@ export interface Opportunity {
   contactId?: number;
 }
 
+/* ---------- atividades (o que precisa ser feito) ---------- */
+export type ActivityStatus = "a_fazer" | "fazendo" | "aguardando" | "feita";
+export type ActivityPriority = "baixa" | "media" | "alta";
+export interface Activity {
+  id: number;
+  title: string;
+  notes: string;
+  status: ActivityStatus;
+  priority: ActivityPriority;
+  due: string; // AAAA-MM-DD ou "" (sem prazo)
+  clientId?: number;
+  contactId?: number; // com quem (contato do cliente)
+  oppId?: number; // oportunidade ligada
+  createdAt: string;
+  doneAt?: string;
+  /** registro criado no Histórico do cliente quando a atividade foi concluída */
+  eventId?: number;
+}
+export const ACTIVITY_STATUS: Record<ActivityStatus, { label: string; cls: string }> = {
+  a_fazer: { label: "A fazer", cls: "bg-[#f2f2ee] text-neutral-700" },
+  fazendo: { label: "Fazendo", cls: "bg-[#dfe7ff] text-[#2147c9]" },
+  aguardando: { label: "Aguardando", cls: "bg-amber-100 text-amber-800" },
+  feita: { label: "Feita", cls: "bg-acid text-ink" },
+};
+export const ACTIVITY_PRIORITY: Record<ActivityPriority, { label: string; dot: string }> = {
+  alta: { label: "Alta", dot: "bg-red-500" },
+  media: { label: "Média", dot: "bg-amber-400" },
+  baixa: { label: "Baixa", dot: "bg-neutral-300" },
+};
+/** dias até o prazo (negativo = atrasada; null = sem prazo) */
+export const activityDays = (a: Activity) => {
+  if (!a.due) return null;
+  const t = new Date();
+  t.setHours(0, 0, 0, 0);
+  return Math.round((fromIso(a.due).getTime() - t.getTime()) / 86_400_000);
+};
+export const isActivityLate = (a: Activity) => a.status !== "feita" && (activityDays(a) ?? 0) < 0;
+/** ordem: atrasadas e mais urgentes primeiro, sem prazo no fim, feitas por último */
+export const activityOrder = (a: Activity, b: Activity) => {
+  if ((a.status === "feita") !== (b.status === "feita")) return a.status === "feita" ? 1 : -1;
+  if (a.status === "feita") return (b.doneAt ?? "").localeCompare(a.doneAt ?? "");
+  if (!a.due !== !b.due) return a.due ? -1 : 1;
+  if (a.due !== b.due) return a.due < b.due ? -1 : 1;
+  const w = { alta: 0, media: 1, baixa: 2 };
+  return w[a.priority] - w[b.priority];
+};
+
 export interface PlanAction {
   id: number;
   month: number; // 0..11
@@ -161,7 +208,7 @@ export const TAGS: ContactTag[] = ["decisor", "influenciador", "técnico", "fina
 /* ======================= estado (fica no Dashboard) ======================= */
 const emptyPlan = (): Plan => ({ year: new Date().getFullYear(), goal: 0, monthly: Array(12).fill(0), actions: [] });
 
-export type StefTab = "inicio" | "clientes" | "projetos" | "contatos" | "oportunidades" | "planejamento" | "fechamento";
+export type StefTab = "inicio" | "clientes" | "atividades" | "projetos" | "contatos" | "oportunidades" | "planejamento" | "fechamento";
 export function useStefaniniStore() {
   // gravado no navegador; começa vazio
   const [clients, setClients] = usePersisted<Client[]>("stefanini:clientes", []);
@@ -169,6 +216,7 @@ export function useStefaniniStore() {
   const [events, setEvents] = usePersisted<TimelineEvent[]>("stefanini:historico", []);
   const [opps, setOpps] = usePersisted<Opportunity[]>("stefanini:oportunidades", []);
   const [plan, setPlan] = usePersisted<Plan>("stefanini:planejamento", emptyPlan);
+  const [activities, setActivities] = usePersisted<Activity[]>("stefanini:atividades", []);
   /* fechamento do ano: estrutura vazia, preenchida à mão */
   const fechamento = useFechamentoStore();
   /* navegação da Stefanini (o painel lateral também usa) */
@@ -180,21 +228,66 @@ export function useStefaniniStore() {
     setOpenClient(id);
     setAboutView(view);
   };
+  /* aba Atividades, opcionalmente já filtrada por um cliente */
+  const [activityClient, setActivityClient] = useState<number | null>(null);
+  const goActivities = (clientId: number | null = null) => {
+    setTab("atividades");
+    setOpenClient(null);
+    setActivityClient(clientId);
+  };
+
+  /** cria ou atualiza uma atividade (se mudou de status, aplica as ligações com o Histórico) */
+  const saveActivity = (a: Activity) => {
+    const old = activities.find((x) => x.id === a.id);
+    if (old ? old.status !== a.status : a.status === "feita") return setActivityStatus(a.id, a.status, a);
+    setActivities((l) => (l.some((x) => x.id === a.id) ? l.map((x) => (x.id === a.id ? a : x)) : [...l, a]));
+  };
+  /**
+   * Muda o status. Ao concluir, registra no Histórico do cliente ("Atividade concluída: ...");
+   * ao reabrir, tira esse registro — assim o Histórico e as Atividades ficam sempre iguais.
+   */
+  const setActivityStatus = (id: number, status: ActivityStatus, edited?: Activity) => {
+    const stored = activities.find((x) => x.id === id);
+    const cur = edited ?? stored;
+    if (!cur) return;
+    const was = stored?.status ?? "a_fazer"; // atividade nova ainda não estava feita
+    let next: Activity = { ...cur, status };
+    if (status === "feita" && was !== "feita") {
+      const today = toIso(new Date());
+      next = { ...next, doneAt: today };
+      if (cur.clientId) {
+        const eventId = Date.now();
+        next.eventId = eventId;
+        setEvents((l) => [
+          ...l,
+          { id: eventId, clientId: cur.clientId!, date: today, type: "entrega", title: `Atividade concluída: ${cur.title}`, text: cur.notes, contactId: cur.contactId },
+        ]);
+      }
+    } else if (status !== "feita" && was === "feita") {
+      const eventId = stored?.eventId;
+      if (eventId) setEvents((l) => l.filter((e) => e.id !== eventId));
+      next = { ...next, doneAt: undefined, eventId: undefined };
+    }
+    setActivities((l) => (l.some((x) => x.id === id) ? l.map((x) => (x.id === id ? next : x)) : [...l, next]));
+  };
+  const removeActivity = (id: number) => setActivities((l) => l.filter((x) => x.id !== id));
 
   const removeClient = (id: number) => {
     setClients((l) => l.filter((c) => c.id !== id));
     setContacts((l) => l.filter((c) => c.clientId !== id));
     setEvents((l) => l.filter((e) => e.clientId !== id));
     setOpps((l) => l.filter((o) => o.clientId !== id));
+    setActivities((l) => l.filter((a) => a.clientId !== id));
     setPlan((p) => ({ ...p, actions: p.actions.map((a) => (a.clientId === id ? { ...a, clientId: undefined } : a)) }));
   };
 
-  /** apaga clientes, contatos, histórico, oportunidades e planejamento */
+  /** apaga clientes, contatos, histórico, oportunidades, atividades e planejamento */
   const clearAll = () => {
     setClients([]);
     setContacts([]);
     setEvents([]);
     setOpps([]);
+    setActivities([]);
     setPlan(emptyPlan());
   };
 
@@ -202,7 +295,8 @@ export function useStefaniniStore() {
   const wonInYear = opps.filter((o) => o.stage === "ganha" && fromIso(o.closeDate).getFullYear() === plan.year);
   const sold = wonInYear.reduce((a, o) => a + o.value, 0);
 
-  return { tab, setTab, openClient, setOpenClient, aboutView, setAboutView, goClient, clients, setClients, contacts, setContacts, events, setEvents, opps, setOpps, plan, setPlan, removeClient, clearAll, sold, wonInYear, fechamento };
+  return { tab, setTab, openClient, setOpenClient, aboutView, setAboutView, goClient, clients, setClients, contacts, setContacts, events, setEvents, opps, setOpps, plan, setPlan, removeClient, clearAll, sold, wonInYear, fechamento,
+    activities, saveActivity, setActivityStatus, removeActivity, activityClient, setActivityClient, goActivities };
 }
 
 export type StefaniniStore = ReturnType<typeof useStefaniniStore>;

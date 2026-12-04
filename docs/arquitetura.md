@@ -19,7 +19,8 @@ main.tsx → app/App.tsx ── não logado ─→ features/auth (login)
 | De | Para | Como |
 |---|---|---|
 | Shark → pagamentos | Cofrinho → receitas | `useSharkStore().incomes` vira receita com `source: "shark"`, passada para `useCofrinhoStore(external)`. Na lista, ela aparece com o selo "Shark" e só pode ser apagada pelo Shark. |
-| Cofrinho, Shark, Stefanini, Tarefas | Home | `HomePainel` monta os cartões e a agenda com `buildAgenda()` e `cofrinhoMonth()`. |
+| Cofrinho, Shark, Stefanini, Tarefas | Home | `HomePainel` monta os cartões e a agenda com `buildAgenda()` e `cofrinhoMonth()` (inclui as atividades da Stefanini em aberto). |
+| Atividades da Stefanini | Cliente, Histórico, painel | `stefanini:atividades`; o componente `Atividades` é o mesmo na aba e na página do cliente. `setActivityStatus` cria o registro "Atividade concluída" no Histórico ao concluir e o remove ao reabrir. |
 | Home | Shark | Os botões de cliente chamam `goClient()`, que abre o menu Shark na página do cliente. |
 | Arte no quadro | Atividades | A atividade mostra "Arte N — status" a partir do status atual da arte no kanban. |
 

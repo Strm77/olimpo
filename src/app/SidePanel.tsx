@@ -11,7 +11,7 @@ import type { CofrinhoStore } from "@/features/cofrinho/store";
 import { BANKS, SPEND_CATEGORIES, debtPaidAmount, addMonths, billStatus, brl, dayInMonth, monthKey, monthName, shortDate as cofShort } from "@/features/cofrinho/data";
 import { Donut } from "@/features/cofrinho/ui";
 import { artName, daysUntil, isDone, stageLabel, type SharkStore } from "@/features/shark/Shark";
-import { STAGES as OPP_STAGES, brlShort, digits, fmtDate, isOpen, stageOf, type StefaniniStore } from "@/features/stefanini/data";
+import { STAGES as OPP_STAGES, activityDays, activityOrder, brlShort, digits, fmtDate, isActivityLate, isOpen, stageOf, type StefaniniStore } from "@/features/stefanini/data";
 
 export type PanelMenu = "home" | "cofrinho" | "shark" | "stefanini" | "diario" | "orbital" | "perfil";
 
@@ -421,10 +421,10 @@ function MiniTasks({ group, tasks, setTasks }: { group: TaskGroup; tasks: Task[]
 }
 
 /* ======================= Stefanini: tudo unificado ======================= */
-type Section = "oportunidades" | "contatos" | "clientes" | "fechamentos";
+type Section = "oportunidades" | "atividades" | "contatos" | "clientes" | "fechamentos";
 
 function StefaniniPanel({ store }: { store: StefaniniStore }) {
-  const { clients, contacts, opps, plan, sold, goClient, setTab, setOpenClient } = store;
+  const { clients, contacts, opps, activities, plan, sold, goClient, goActivities, setActivityStatus, setTab, setOpenClient } = store;
   const [open, setOpen] = useState<Section | null>("oportunidades");
   const [q, setQ] = useState("");
   const query = q.trim().toLowerCase();
@@ -435,6 +435,9 @@ function StefaniniPanel({ store }: { store: StefaniniStore }) {
   const allOpps = opps
     .filter((o) => match(o.title, clientName(o.clientId), o.notes))
     .sort((a, b) => Number(isOpen(b)) - Number(isOpen(a)) || b.value - a.value);
+  const allActivities = activities
+    .filter((a) => a.status !== "feita" && match(a.title, a.notes, a.clientId ? clientName(a.clientId) : ""))
+    .sort(activityOrder);
   const allContacts = contacts.filter((c) => match(c.name, c.role, c.phone, c.email, c.does, clientName(c.clientId)));
   const allClients = clients.filter((c) => match(c.name, c.segment, c.city));
   const nextClose = opps.filter(isOpen).sort((a, b) => (a.closeDate < b.closeDate ? -1 : 1));
@@ -476,7 +479,7 @@ function StefaniniPanel({ store }: { store: StefaniniStore }) {
             if (!open) setOpen("contatos");
           }}
           placeholder="Buscar em tudo..."
-          aria-label="Buscar clientes, contatos e oportunidades"
+          aria-label="Buscar clientes, contatos, oportunidades e atividades"
           className="h-10 w-full rounded-full bg-white/[0.07] pl-9 pr-3 text-sm text-white outline-none placeholder:text-white/40 focus-visible:ring-2 focus-visible:ring-acid"
         />
       </div>
@@ -492,6 +495,34 @@ function StefaniniPanel({ store }: { store: StefaniniStore }) {
                   <span className="truncate text-white/50">{clientName(o.clientId)}</span>
                   <span className="ml-auto shrink-0 tabular-nums">{brlShort(o.value)}</span>
                   <span className={cn("shrink-0 rounded-full px-1.5 py-px text-[10px]", st.cls)}>{st.label}</span>
+                </div>
+              </button>
+            </li>
+          );
+        })}
+      </Accordion>
+
+      <Accordion title="Atividades" count={allActivities.length} open={open === "atividades"} onToggle={() => toggle("atividades")} onAll={() => goActivities(null)}>
+        {allActivities.length === 0 && <li className="px-2 py-1.5 text-xs text-white/45">Nada em aberto.</li>}
+        {allActivities.map((a) => {
+          const late = isActivityLate(a);
+          const d = activityDays(a);
+          return (
+            <li key={a.id} className="flex items-start gap-2 rounded-xl px-2 py-1.5 hover:bg-white/5" data-panel-activity={a.title}>
+              <button
+                onClick={() => setActivityStatus(a.id, "feita")}
+                aria-label={`Concluir ${a.title}`}
+                className="mt-0.5 grid h-4 w-4 shrink-0 place-items-center rounded-full border border-white/30 hover:border-acid hover:text-acid"
+              >
+                <Check className="h-2.5 w-2.5 opacity-0 hover:opacity-100" />
+              </button>
+              <button onClick={() => (a.clientId ? goClient(a.clientId) : goActivities(null))} className="min-w-0 flex-1 text-left">
+                <p className="text-xs leading-snug">{a.title}</p>
+                <div className="mt-0.5 flex items-center gap-1.5 text-[11px]">
+                  <span className="truncate text-white/50">{a.clientId ? clientName(a.clientId) : "Sem cliente"}</span>
+                  <span className={cn("ml-auto shrink-0", late ? "text-red-400" : "text-white/60")}>
+                    {d === null ? "sem prazo" : late ? `atrasada ${-d}d` : d === 0 ? "hoje" : fmtDate(a.due)}
+                  </span>
                 </div>
               </button>
             </li>

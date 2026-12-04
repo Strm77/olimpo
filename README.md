@@ -12,7 +12,7 @@ Painel pessoal para organizar finanças, trabalhos de design, clientes e tarefas
 | **Home** | Painel com dados reais dos outros menus: saldo do mês, contas a pagar, Shark no mês, meta Stefanini, agenda e tarefas. A assistente Lola (robô 3D) fica no centro. |
 | **Cofrinho** | Controle financeiro: receitas, contas, faturas de cartão (lê o PDF da fatura), assinaturas e painel do mês. Os pagamentos do Shark entram aqui como receita. |
 | **Shark** | Trabalhos de design: quadro de artes (arrastar e soltar no PC, setas no celular), clientes com banner e método de controle próprio (contador, por piloto/etapa, etapas + extras), pagamentos e atividades. |
-| **Stefanini** | CRM de clientes e projetos, meta anual e fechamento. |
+| **Stefanini** | CRM de clientes e projetos, atividades com prazo e status, meta anual e fechamento. As atividades aparecem na aba própria, na página de cada cliente, no Início, no painel lateral e na agenda da Home; concluir uma atividade registra no Histórico do cliente. |
 | **Tarefas** | Tarefas por área (Pessoal, Stefanini, Shark) com calendário. |
 | **Orbital** | Agente de análise de editais (Lei 14.133/2021) ligado ao Claude: conversar, analisar edital em PDF e montar busca no PNCP. |
 

@@ -10,6 +10,7 @@ npx playwright test e2e/shark   # só um arquivo (precisa de um build já feito)
 | Arquivo | Projeto | O que confere |
 |---|---|---|
 | `login.spec.ts` | desktop | Senha errada, login de demonstração, botão Sair e o próprio `artifact.html` |
+| `atividades.spec.ts` | desktop | Atividades da Stefanini: criada na aba aparece no cliente, no Início, no painel e na Home; concluir registra no Histórico e reabrir tira; status continua após atualizar |
 | `dados.spec.ts` | desktop | Começa sem dados de exemplo, grava tarefas/receitas/artes ao atualizar, Apagar tudo com confirmação |
 | `nuvem.spec.ts` | desktop | Login no Supabase (simulado em `fake-supabase.ts`): dois computadores com os mesmos dados, senha errada, sair, criar perfil, sem internet, troca de senha, F5 logo após mudar |
 | `sincronia.spec.ts` | desktop | Duas sessões abertas: uma vê o cliente criado pela outra sem recarregar; com conflito forçado, os dois clientes ficam no servidor |

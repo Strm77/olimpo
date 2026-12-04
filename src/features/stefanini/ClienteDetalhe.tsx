@@ -17,6 +17,7 @@ import {
   type StefaniniStore,
 } from "./data";
 import { ProjectPanel } from "./Projeto";
+import { Atividades } from "./Atividades";
 import { ClientAvatar, ContactActions, ContactCard, ContactEditor, EditorButtons, OppCard, OppEditor } from "./parts";
 
 export function ClienteDetalhe({ store, clientId, onBack }: { store: StefaniniStore; clientId: number; onBack: () => void }) {
@@ -161,6 +162,9 @@ export function ClienteDetalhe({ store, clientId, onBack }: { store: StefaniniSt
           )}
         </div>
       </section>
+
+      {/* ---------- atividades do cliente (as mesmas da aba Atividades) ---------- */}
+      <Atividades store={store} clientId={client.id} />
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         {/* ---------- histórico (timeline) ---------- */}
