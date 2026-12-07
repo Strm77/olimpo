@@ -1,6 +1,6 @@
 /** Menus do app: ordem da lateral, ícones e o "Meu perfil" (aberto pelo avatar). */
 import type { ReactNode } from "react";
-import { BookLock, Bot, House, NotebookPen, PiggyBank, UserRound } from "lucide-react";
+import { BookLock, House, NotebookPen, PiggyBank, UserRound } from "lucide-react";
 import { SharkIcon } from "@/features/shark/Shark";
 import { StefaniniIcon } from "@/features/stefanini/StefaniniIcon";
 
@@ -17,5 +17,7 @@ export const MENUS: { id: MenuId; label: string; description: string; icon: Reac
   { id: "diario", label: "Tarefas", description: "Pessoal, Stefanini e Shark", icon: <NotebookPen /> },
   /* "diario" já é o id das Tarefas: o Diário de bordo usa "bordo" */
   { id: "bordo", label: "Diário", description: "Diário de bordo e Máquina do Tempo", icon: <BookLock /> },
-  { id: "orbital", label: "Orbital", description: "Seu agente no Claude: editais e PNCP", icon: <Bot /> },
+  /* Orbital fora do menu por enquanto (em repensamento). O código segue em features/orbital;
+     para voltar, descomente a linha abaixo.
+  { id: "orbital", label: "Orbital", description: "Seu agente no Claude: editais e PNCP", icon: <Bot /> }, */
 ];
