@@ -376,7 +376,6 @@ export function Robot3D({ mode, tint = "default", christmas = false, width, heig
       })
     ) as Record<RobotTint, { main: THREE.Color; light: THREE.Color; glow: THREE.Color[]; dim: THREE.Color[]; orb: THREE.Color[]; dots: THREE.Color[]; beam: THREE.Color }>;
 
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let nextBlink = performance.now() + 2500;
     let last = performance.now();
     let raf = 0;
@@ -487,7 +486,8 @@ export function Robot3D({ mode, tint = "default", christmas = false, width, heig
       rimGold.color.lerp(pal.beam, a);
 
       renderer.render(scene, camera);
-      if (!reduceMotion) raf = requestAnimationFrame(frame);
+      // sempre anima: com "Reduzir movimento" o RobotStage só evita os gestos bruscos automáticos
+      raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
 

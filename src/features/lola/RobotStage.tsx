@@ -20,6 +20,9 @@ const MESSAGE_MS = 5500;
 /** Sequência de gestos: sempre volta ao "parado" entre um gesto e outro */
 const GESTURES: RobotMode[] = ["wave", "spin", "nod", "dance", "flip", "look"];
 const TRICKS: RobotMode[] = ["spin", "flip", "dance"];
+/** com "Reduzir movimento" ligado no aparelho: só gestos suaves sozinha (acrobacias só no toque) */
+const GENTLE: RobotMode[] = ["wave", "nod", "look"];
+const prefersReducedMotion = () => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 export function RobotStage({ messages, christmas = false }: { messages: RobotMessage[]; christmas?: boolean }) {
   const [mode, setMode] = useState<RobotMode>("wave");
@@ -57,7 +60,7 @@ export function RobotStage({ messages, christmas = false }: { messages: RobotMes
         play("idle");
         return;
       }
-      const options = GESTURES.filter((g) => g !== lastGesture.current);
+      const options = (prefersReducedMotion() ? GENTLE : GESTURES).filter((g) => g !== lastGesture.current);
       const g = options[Math.floor(Math.random() * options.length)];
       lastGesture.current = g;
       play(g);
@@ -78,7 +81,7 @@ export function RobotStage({ messages, christmas = false }: { messages: RobotMes
   useEffect(() => {
     if (lastIdx.current === msgIndex) return;
     lastIdx.current = msgIndex;
-    if (current?.theme === "shark") {
+    if (current?.theme === "shark" && !prefersReducedMotion()) {
       lastGesture.current = "flip";
       play("flip");
     }
