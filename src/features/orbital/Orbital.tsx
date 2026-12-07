@@ -79,7 +79,7 @@ export function Orbital({ store }: { store: OrbitalStore }) {
           <span className="grid h-16 w-16 shrink-0 place-items-center rounded-[22px] bg-white/10 ring-1 ring-white/20 backdrop-blur">
             <Bot className="h-9 w-9 text-indigo-200" />
           </span>
-          <div className="min-w-0 flex-1">
+          <div className="min-w-[min(100%,14rem)] flex-1">
             <p className="text-xs uppercase tracking-[0.3em] text-indigo-200/80">Agente Claude</p>
             <h2 className="text-3xl font-light tracking-tight">O.R.B.I.T.A.L</h2>
             <p className="text-sm text-white/65">Busca editais no PNCP e analisa editais de TI (Lei 14.133/2021) do ponto de vista de quem vai participar.</p>

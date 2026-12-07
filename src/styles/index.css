@@ -27,6 +27,101 @@
   * { @apply border-border; }
   html, body, #root { @apply h-full; }
   body { @apply bg-background text-foreground font-sans antialiased; }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    /* a cor que aparece ao "puxar" a página no iPhone acompanha a tela aberta */
+    background: #050505;
+  }
+  html:has(.theme-lime) { background: #e6e6e2; }
+}
+
+/* ================= Celular, iPhone e app instalado (PWA) ================= */
+:root {
+  /* áreas seguras: Dynamic Island / barra de status, indicador Home e laterais no modo paisagem */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  /* altura da barra de abas inferior (sem a área do indicador Home) */
+  --tabbar-h: 64px;
+}
+
+/* celular: o cabeçalho fixo e a barra de abas não podem cobrir o campo ou a seção para onde a página rola */
+@media (max-width: 767px) {
+  html {
+    scroll-padding-top: calc(var(--safe-top) + 96px);
+    scroll-padding-bottom: calc(var(--safe-bottom) + var(--tabbar-h) + 24px);
+  }
+}
+
+/* campos com menos de 16px fazem o Safari do iPhone dar zoom ao tocar: em telas de toque ficam com 16px */
+@media (max-width: 767px), (pointer: coarse) {
+  :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]), textarea, select):not(.text-lg):not(.text-xl):not(.text-2xl):not(.text-3xl) {
+    font-size: 16px !important;
+  }
+}
+
+@media (pointer: coarse) {
+  html { -webkit-tap-highlight-color: transparent; }
+  :where(button, a[href], [role=button], [role=tab], [role=radio], label, summary, select, input[type=checkbox], input[type=radio]) {
+    touch-action: manipulation; /* sem atraso nem zoom de toque duplo */
+  }
+  :where(button, [role=button], [role=tab], [role=radio]) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  /* área de toque mínima de ~44px sem mudar o desenho: o botão "cresce" só para o dedo */
+  :where(button, [role=tab], [role=radio], a[href]) { position: relative; }
+  :where(button, [role=tab], [role=radio], a[href])::after {
+    content: "";
+    position: absolute;
+    inset: -6px -2px;
+  }
+  /* resposta ao toque, como nos apps nativos */
+  :where(button, [role=button], [role=tab], [role=radio], a[href]):not(:disabled):not([data-no-press]):active {
+    scale: 0.97;
+    opacity: 0.88;
+  }
+}
+
+/* teclado aberto no celular: a barra de abas sai da frente do campo */
+html[data-keyboard] .mobile-tabbar { transform: translateY(calc(100% + 40px)); pointer-events: none; }
+.mobile-tabbar { transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1); }
+
+/* tabela larga no celular: a primeira coluna fica parada enquanto o resto desliza */
+@media (max-width: 767px) {
+  .sticky-first :is(th, td):first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--sticky-bg, #fff);
+    box-shadow: 6px 0 8px -6px rgb(0 0 0 / 0.18);
+  }
+}
+
+/* tabela que vira lista de cartões no celular (cada célula mostra o nome da coluna em data-label) */
+@media (max-width: 639px) {
+  .table-cards { min-width: 0 !important; }
+  .table-cards thead { display: none; }
+  .table-cards, .table-cards tbody, .table-cards tfoot { display: block; }
+  .table-cards td:empty { display: none; }
+  .table-cards tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 12px;
+    padding: 12px 0;
+  }
+  .table-cards td { display: block; padding: 0 !important; text-align: left !important; }
+  .table-cards td:first-child { grid-column: 1 / -1; font-size: 1rem; }
+  .table-cards td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11px;
+    color: rgb(115 115 115);
+  }
+  .table-cards td[data-wide] { grid-column: 1 / -1; }
 }
 
 @layer utilities {

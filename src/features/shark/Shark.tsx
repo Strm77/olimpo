@@ -1057,8 +1057,8 @@ function ControlWidget({ store, client: c, update }: { store: SharkStore; client
 
 function StageTable({ stages, current, onPick, cols }: { stages: number; current: number; onPick: (s: number) => void; cols: { label: string; need: string; get: (s: number) => number; ok: (v: number) => boolean }[] }) {
   return (
-    <div className="overflow-x-auto rounded-2xl ring-1 ring-black/5">
-      <table className="w-full min-w-[420px] text-sm">
+    <div className="overflow-x-auto overscroll-x-contain rounded-2xl ring-1 ring-black/5">
+      <table className="sticky-first w-full min-w-[420px] text-sm">
         <thead className="bg-[#f6f6f3] text-left text-xs text-neutral-500">
           <tr>
             <th className="px-3 py-2 font-normal">Etapa</th>
@@ -1177,7 +1177,7 @@ function ArtHistory({ store, clientId }: { store: SharkStore; clientId?: number 
         <p className="text-xl font-light">Histórico de artes</p>
         <div className="ml-auto inline-flex rounded-full bg-[#f2f2ee] p-0.5 text-xs">
           {[true, false].map((v) => (
-            <button key={String(v)} onClick={() => setOnlyDone(v)} className={cn("rounded-full px-3 py-1", onlyDone === v ? "bg-ink text-white" : "text-neutral-600")}>
+            <button key={String(v)} onClick={() => setOnlyDone(v)} className={cn("rounded-full px-3 py-2 md:py-1", onlyDone === v ? "bg-ink text-white" : "text-neutral-600")}>
               {v ? "Feitas" : "Todas"}
             </button>
           ))}
@@ -1214,7 +1214,7 @@ function Controle({ store }: { store: SharkStore }) {
         <p className="text-2xl font-light">Geral por cliente</p>
         <p className="text-sm text-neutral-500">Clique num cliente para ver o controle dele.</p>
         <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm" data-testid="tabela-geral">
+          <table className="table-cards w-full min-w-[640px] text-sm" data-testid="tabela-geral">
             <thead className="text-left text-xs text-neutral-500">
               <tr>
                 <th className="py-2 pr-3 font-normal">Cliente</th>
@@ -1234,12 +1234,12 @@ function Controle({ store }: { store: SharkStore }) {
                       <i className="h-2.5 w-2.5 rounded-full" style={{ background: c.color }} /> {c.name}
                     </span>
                   </td>
-                  <td className="px-3 py-2.5 text-neutral-600">{controlSummary(c, arts).text}</td>
-                  <td className="px-3 py-2.5 text-right tabular-nums">{n.done}</td>
-                  <td className="px-3 py-2.5 text-right tabular-nums">{n.doneMonth}</td>
-                  <td className="px-3 py-2.5 text-right tabular-nums">{brl.format(n.received)}</td>
-                  <td className="px-3 py-2.5 text-right tabular-nums">{n.toReceive == null ? "—" : brl.format(n.toReceive)}</td>
-                  <td className="py-2.5 pl-3 text-right text-neutral-500">{last ? `${shortDate(last.date)} · ${brl.format(last.amount)}` : "—"}</td>
+                  <td data-label="Controle" data-wide className="px-3 py-2.5 text-neutral-600">{controlSummary(c, arts).text}</td>
+                  <td data-label="Feitas" className="px-3 py-2.5 text-right tabular-nums">{n.done}</td>
+                  <td data-label="No mês" className="px-3 py-2.5 text-right tabular-nums">{n.doneMonth}</td>
+                  <td data-label="Recebido" className="px-3 py-2.5 text-right tabular-nums">{brl.format(n.received)}</td>
+                  <td data-label="A receber" className="px-3 py-2.5 text-right tabular-nums">{n.toReceive == null ? "—" : brl.format(n.toReceive)}</td>
+                  <td data-label="Último pagamento" data-wide className="py-2.5 pl-3 text-right text-neutral-500">{last ? `${shortDate(last.date)} · ${brl.format(last.amount)}` : "—"}</td>
                 </tr>
               ))}
             </tbody>
@@ -1247,10 +1247,10 @@ function Controle({ store }: { store: SharkStore }) {
               <tr className="border-t-2 border-ink/10 font-medium">
                 <td className="py-2.5 pr-3">Total</td>
                 <td />
-                <td className="px-3 py-2.5 text-right tabular-nums">{tot.done}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums">{tot.month}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums">{brl.format(tot.rec)}</td>
-                <td className="px-3 py-2.5 text-right tabular-nums">{brl.format(tot.to)}</td>
+                <td data-label="Feitas" className="px-3 py-2.5 text-right tabular-nums">{tot.done}</td>
+                <td data-label="No mês" className="px-3 py-2.5 text-right tabular-nums">{tot.month}</td>
+                <td data-label="Recebido" className="px-3 py-2.5 text-right tabular-nums">{brl.format(tot.rec)}</td>
+                <td data-label="A receber" className="px-3 py-2.5 text-right tabular-nums">{brl.format(tot.to)}</td>
                 <td />
               </tr>
             </tfoot>

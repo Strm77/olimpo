@@ -286,7 +286,7 @@ function Inicio({
               <ActionItem key={a.id} store={store} id={a.id} />
             ))}
           </ul>
-          <button onClick={() => goTab("planejamento")} className="mt-3 text-sm text-neutral-500 hover:text-ink">
+          <button onClick={() => goTab("planejamento")} className="mt-1 py-2 text-sm text-neutral-500 hover:text-ink md:mt-3 md:py-0">
             Abrir planejamento →
           </button>
         </section>
@@ -335,7 +335,7 @@ function ProximasAtividades({ store, goClient, goTab }: { store: StefaniniStore;
           );
         })}
       </ul>
-      <button onClick={() => goTab("atividades")} className="mt-3 text-sm text-neutral-500 hover:text-ink">
+      <button onClick={() => goTab("atividades")} className="mt-1 py-2 text-sm text-neutral-500 hover:text-ink md:mt-3 md:py-0">
         Abrir atividades →
       </button>
     </section>

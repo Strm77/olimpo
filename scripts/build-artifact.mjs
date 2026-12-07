@@ -21,7 +21,16 @@ if ([bodyStart, bodyEnd, headEnd, headStart].some((i) => i < 0)) throw new Error
 let head = src.slice(headStart + 6, headEnd);
 const body = src.slice(bodyStart + 6, bodyEnd);
 head = head.replace(/<meta charset[^>]*>/, "").replace(/<meta name="viewport"[^>]*>/, "");
-head = head.replace(/<link rel="(?:icon|apple-touch-icon)"[^>]*>\s*/g, "");
+// PWA (manifest, Service Worker, ícones e metas do app instalado) só vale no site: o artifact roda dentro do claude.ai.
+// As trocas valem só para as tags antes do primeiro <script>: o JS embutido contém textos parecidos.
+{
+  const cut = head.indexOf("<script");
+  const tags = (cut < 0 ? head : head.slice(0, cut))
+    .replace(/<!--[\s\S]*?-->\s*/g, "")
+    .replace(/<link rel="(?:icon|apple-touch-icon|apple-touch-startup-image|manifest)"[^>]*>\s*/g, "")
+    .replace(/<meta name="(?:mobile-web-app-capable|apple-mobile-web-app-[a-z-]+|application-name|theme-color|color-scheme|format-detection)"[^>]*>\s*/g, "");
+  head = cut < 0 ? tags : tags + head.slice(cut);
+}
 head = head.replace("</title>", `</title>\n<link rel="icon" type="image/png" href="${favicon}">`);
 head = head.replace(
   /<title>[^<]*<\/title>/,
