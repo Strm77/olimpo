@@ -19,6 +19,7 @@ npx playwright test e2e/shark   # só um arquivo (precisa de um build já feito)
 | `botoes.spec.ts` | desktop | Clica em todos os controles de cada tela, fecha diálogos e pop-ups, e exige zero erros |
 | `celular.spec.ts` | celular (Pixel 7) e iphone | Sem rolagem lateral em nenhuma tela, e setas no quadro do Shark |
 | `iphone.spec.ts` | iphone (17 Pro Max, 440×956) | Barra de abas, cabeçalho fixo e volta ao topo, campos com 16 px, teclado esconde a barra, gaveta, áreas seguras simuladas e modo paisagem |
+| `diario.spec.ts` | desktop | Diário guarda só texto cifrado, senha errada não abre, sair do menu tranca; carta lacrada só abre depois da data (relógio simulado) |
 | `pwa.spec.ts` | pwa (via `vite preview`) | Manifest e ícones, metas do iPhone e telas de abertura, Service Worker, abrir sem internet, cache sem dados do servidor e artifact sem PWA |
 | `integracoes.spec.ts` | desktop | Shark (arrastar, Atividades, pilotos, pagamento → Cofrinho, banner), Home → cliente e modo Lock |
 | `orbital.spec.ts` | desktop | PDF lido com páginas, regras enviadas ao Claude (simulado), Markdown seguro, PNCP e funcionamento sem Claude |

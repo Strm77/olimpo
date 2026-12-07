@@ -14,6 +14,7 @@ Painel pessoal para organizar finanças, trabalhos de design, clientes e tarefas
 | **Shark** | Trabalhos de design: quadro de artes (arrastar e soltar no PC, setas no celular), clientes com banner e método de controle próprio (contador, por piloto/etapa, etapas + extras), pagamentos e atividades. |
 | **Stefanini** | CRM de clientes e projetos, atividades com prazo e status, meta anual e fechamento. As atividades aparecem na aba própria, na página de cada cliente, no Início, no painel lateral e na agenda da Home; concluir uma atividade registra no Histórico do cliente. |
 | **Tarefas** | Tarefas por área (Pessoal, Stefanini, Shark) com calendário. |
+| **Diário** | Diário de bordo (dia, semana e mês) com senha própria e criptografia no aparelho. Inclui a **Máquina do Tempo**: cartas para o eu do futuro que só abrem (e chegam por e-mail) no dia escolhido. Veja [docs/diario.md](docs/diario.md). |
 | **Orbital** | Agente de análise de editais (Lei 14.133/2021) ligado ao Claude: conversar, analisar edital em PDF e montar busca no PNCP. |
 
 Também tem **Meu perfil** (pelo avatar) e o modo **Chill / Lock**, que bloqueia os menus com uma senha.
@@ -120,3 +121,4 @@ Isso gera `dist/artifact.html`, que é o arquivo publicado como artifact. O pass
 - No **claude.ai** a página não acessa a internet, então lá só funciona a conta de teste. A versão com login de verdade é o site (Vercel).
 - O projeto do Supabase está em `src/lib/supabase.ts`. Para usar outro, defina `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`. A tabela é criada pelo SQL em [`supabase/olimpo_data.sql`](supabase/olimpo_data.sql).
 - A base de parceiros do Orbital **não** faz parte deste repositório.
+- A Máquina do Tempo usa a tabela `olimpo_cartas`, criada por [`supabase/maquina_do_tempo.sql`](supabase/maquina_do_tempo.sql), e a Edge Function `supabase/functions/maquina-do-tempo` para os e-mails. O passo a passo está em [docs/diario.md](docs/diario.md).

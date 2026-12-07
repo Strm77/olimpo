@@ -179,6 +179,12 @@ html[data-keyboard] .mobile-tabbar { transform: translateY(calc(100% + 40px)); p
 .orbital-md th, .orbital-md td { border: 1px solid #e2e1db; padding: 6px 8px; text-align: left; vertical-align: top; }
 .orbital-md th { background: #efeee8; font-weight: 500; }
 .orbital-md hr { border: 0; border-top: 1px solid #e2e1db; }
+/* Diário: dourado do logo da tela de login */
+.accent-bordo {
+  --acid: 233 196 90;
+  --acid-600: 212 167 58;
+  --acid-soft: 250 238 200;
+}
 .accent-shark {
   --acid: 169 139 245;
   --acid-600: 150 116 237;

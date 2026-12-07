@@ -13,7 +13,7 @@ import { Donut } from "@/features/cofrinho/ui";
 import { artName, daysUntil, isDone, stageLabel, type SharkStore } from "@/features/shark/Shark";
 import { STAGES as OPP_STAGES, activityDays, activityOrder, brlShort, digits, fmtDate, isActivityLate, isOpen, stageOf, type StefaniniStore } from "@/features/stefanini/data";
 
-export type PanelMenu = "home" | "cofrinho" | "shark" | "stefanini" | "diario" | "orbital" | "perfil";
+export type PanelMenu = "home" | "cofrinho" | "shark" | "stefanini" | "diario" | "bordo" | "orbital" | "perfil";
 
 type Props = {
   active: PanelMenu;

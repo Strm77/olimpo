@@ -22,6 +22,7 @@ import { TaskBlock, type Task } from "@/features/tarefas/TaskBlocks";
 import { MENUS, PROFILE_MENU, type MenuId } from "@/app/menus";
 import { Home } from "@/features/home/Home";
 import { Tarefas } from "@/features/tarefas/Tarefas";
+import { Diario } from "@/features/diario/Diario";
 import { load, save, usePersisted, STORAGE_PROBLEM } from "@/lib/storage";
 
 /* ======================= Estrutura (painel preto + conteúdo claro) ======================= */
@@ -129,6 +130,7 @@ export function Dashboard({
     shark: { text: `${artsOpen} arte(s) em andamento`, chip: "Design" },
     stefanini: { text: `${stefanini.clients.length} clientes · meta ${stefanini.plan.goal ? Math.round((stefanini.sold / stefanini.plan.goal) * 100) : 0}%`, chip: "CRM" },
     diario: { text: `${pending} tarefas pendentes`, chip: pending ? "Hoje" : "Ok" },
+    bordo: { text: "Protegido por senha", chip: "Cofre" },
     orbital: { text: orbital.msgs.length ? `${orbital.msgs.filter((m) => m.role === "user").length} pergunta(s) nesta sessão` : "Editais, PNCP e Lei 14.133", chip: "Claude" },
     perfil: { text: "Conta e preferências", chip: "Perfil" },
   };
@@ -145,6 +147,7 @@ export function Dashboard({
     ),
     stefanini: <Stefanini store={stefanini} tasks={tasks} setTasks={setTasks} />,
     diario: <Tarefas tasks={tasks} setTasks={setTasks} />,
+    bordo: <Diario cloud={!!account.cloud} email={account.cloud ? account.login : undefined} />,
     orbital: <Orbital store={orbital} />,
     perfil: (
       <Perfil
@@ -277,7 +280,8 @@ export function Dashboard({
         "md:pb-[max(1rem,var(--safe-bottom))] md:pl-[max(1rem,var(--safe-left))] md:pr-[max(1rem,var(--safe-right))] md:pt-[max(1rem,var(--safe-top))]",
         active === "stefanini" && "accent-stefanini",
         active === "shark" && "accent-shark",
-        active === "orbital" && "accent-orbital"
+        active === "orbital" && "accent-orbital",
+        active === "bordo" && "accent-bordo"
       )}
     >
       {/* faixa escura atrás da barra de status do iPhone (app instalado): o relógio e a bateria ficam sempre legíveis */}
