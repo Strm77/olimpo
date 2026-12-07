@@ -20,6 +20,9 @@ import { cn } from "@/lib/utils";
 import { BANKS, addMonths, monthKey, monthName, todayIso, type BankId, type BillType } from "./data";
 
 export const whiteCard = "rounded-[26px] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] sm:p-6";
+/** título e subtítulo padrão das tabelas/quadros do Cofrinho (mesmo tamanho em todas as abas) */
+export const tableTitle = "text-xl font-light leading-tight [overflow-wrap:anywhere] sm:text-2xl";
+export const tableSub = "mt-0.5 text-sm text-neutral-500";
 export const field =
   "h-10 w-full rounded-full border border-transparent bg-[#f2f2ee] px-4 text-sm text-ink placeholder:text-neutral-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acid";
 export const smallLabel = "mb-1 block px-1 text-xs text-neutral-500";

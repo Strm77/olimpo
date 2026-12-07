@@ -26,7 +26,7 @@ import {
   type Debt,
 } from "./data";
 import type { CofrinhoStore } from "./store";
-import { BillIcon, Segmented, field, smallLabel, whiteCard } from "./ui";
+import { BillIcon, Segmented, field, smallLabel, tableSub, tableTitle, whiteCard } from "./ui";
 
 const endOf = (key: string) => dayInMonth(key, 31);
 
@@ -159,9 +159,9 @@ function Receitas({ store }: { store: CofrinhoStore }) {
 
   return (
     <div className={cn(whiteCard, "flex flex-col md:col-span-2 xl:col-span-1")}>
-      <div className="flex items-center justify-between">
-        <p className="text-lg">Receitas de {monthName(month).toLowerCase()}</p>
-        <ArrowUpRight className="h-5 w-5 text-neutral-400" />
+      <div className="flex items-start justify-between gap-3">
+        <h2 className={cn(tableTitle, "min-w-0")}>Receitas de {monthName(month).toLowerCase()}</h2>
+        <ArrowUpRight className="mt-1 h-5 w-5 shrink-0 text-neutral-400" />
       </div>
       <ul className="mt-3 flex-1 space-y-1.5">
         {list.length === 0 && <li className="py-3 text-sm text-neutral-500">Nenhuma receita neste mês.</li>}
@@ -220,10 +220,10 @@ function ControlePagamento({ store }: { store: CofrinhoStore }) {
   return (
     <section className={whiteCard} aria-labelledby="controle-titulo">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p id="controle-titulo" className="text-2xl font-light">
+        <div className="min-w-0">
+          <h2 id="controle-titulo" className={tableTitle}>
             Controle de pagamento
-          </p>
+          </h2>
           <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
             <span className="rounded-full bg-acid px-2.5 py-0.5">{count("paga")} pagas</span>
             <span className="rounded-full bg-[#f2f2ee] px-2.5 py-0.5">{count("aberta")} a vencer</span>
@@ -267,13 +267,13 @@ function ControlePagamento({ store }: { store: CofrinhoStore }) {
       )}
 
       {/* cabeçalho da tabela (desktop) */}
-      <div className="mt-5 hidden grid-cols-[minmax(0,2.2fr)_1fr_1fr_1fr_1fr_auto] gap-3 px-3 text-xs text-neutral-500 lg:grid">
+      <div className="mt-5 hidden grid-cols-[minmax(0,2.2fr)_repeat(4,minmax(0,1fr))_152px] gap-3 px-3 text-xs font-medium text-neutral-500 lg:grid">
         <span>Conta / tipo</span>
         <span>Vencimento</span>
         <span>Valor</span>
         <span>Status</span>
         <span>Pago em</span>
-        <span className="w-[132px] text-right">Ações</span>
+        <span className="text-right">Ações</span>
       </div>
 
       <ul className="mt-2 space-y-2" aria-label="Contas do mês">
@@ -311,7 +311,7 @@ function ControlePagamento({ store }: { store: CofrinhoStore }) {
               data-status={st}
               className={cn(
                 "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-2xl bg-[#f6f6f3] p-3",
-                "lg:grid-cols-[minmax(0,2.2fr)_1fr_1fr_1fr_1fr_auto]",
+                "lg:grid-cols-[minmax(0,2.2fr)_repeat(4,minmax(0,1fr))_152px]",
                 style.row
               )}
             >
@@ -347,7 +347,7 @@ function ControlePagamento({ store }: { store: CofrinhoStore }) {
               </div>
 
               {/* ações */}
-              <div className="col-span-3 flex justify-end gap-1.5 lg:col-span-1 lg:w-[132px]">
+              <div className="col-span-3 flex justify-end gap-1.5 lg:col-span-1">
                 <button
                   onClick={() => togglePaid(b)}
                   className={cn(
@@ -560,11 +560,11 @@ function Dividas({ store }: { store: CofrinhoStore }) {
   return (
     <section className={whiteCard} aria-labelledby="dividas-titulo">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p id="dividas-titulo" className="text-2xl font-light">
+        <div className="min-w-0">
+          <h2 id="dividas-titulo" className={tableTitle}>
             Dívidas
-          </p>
-          <p className="text-sm text-neutral-500">Só o controle. Cada parcela aparece no Controle de pagamento, mês a mês, como uma conta fixa.</p>
+          </h2>
+          <p className={tableSub}>Só o controle. Cada parcela aparece no Controle de pagamento, mês a mês, como uma conta fixa.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span className="rounded-full bg-[#f2f2ee] px-3 py-1">Total {brl.format(total)}</span>
@@ -779,10 +779,10 @@ function Metas({ store }: { store: CofrinhoStore }) {
 
   return (
     <section className={whiteCard}>
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <p className="text-2xl font-light">Metas do cofrinho</p>
-          <p className="text-sm text-neutral-500">Depósitos saem do saldo atual</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className={tableTitle}>Metas do cofrinho</h2>
+          <p className={tableSub}>Depósitos saem do saldo atual</p>
         </div>
         <p className="text-sm text-neutral-500">Guardado: {brl.format(goals.reduce((a, g) => a + g.saved, 0))}</p>
       </div>

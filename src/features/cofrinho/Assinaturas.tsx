@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SUB_CATALOG, brl, cardKey, cardLabel, money, parseBRL, shortDate, subColor, type BankId, type Subscription } from "./data";
 import type { CofrinhoStore } from "./store";
-import { MiniCard, field, smallLabel, whiteCard } from "./ui";
+import { MiniCard, field, smallLabel, tableSub, tableTitle, whiteCard } from "./ui";
 
 const perMonth = (s: Pick<Subscription, "amount" | "cycle">) => (s.cycle === "mensal" ? s.amount : s.amount / 12);
 const perYear = (s: Pick<Subscription, "amount" | "cycle">) => (s.cycle === "mensal" ? s.amount * 12 : s.amount);
@@ -69,9 +69,9 @@ export function Assinaturas({ store }: { store: CofrinhoStore }) {
 
       <section className={whiteCard}>
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-2xl font-light">Assinaturas</p>
-            <p className="text-sm text-neutral-500">As encontradas nas faturas entram sozinhas. Você também pode adicionar.</p>
+          <div className="min-w-0">
+            <h2 className={tableTitle}>Assinaturas</h2>
+            <p className={tableSub}>As encontradas nas faturas entram sozinhas. Você também pode adicionar.</p>
           </div>
           <Button variant="lime" className="h-9 px-4" onClick={() => setEditing("new")}>
             <Plus /> Nova assinatura
@@ -80,7 +80,7 @@ export function Assinaturas({ store }: { store: CofrinhoStore }) {
 
         {editing === "new" && <SubEditor cards={cards} onCancel={() => setEditing(null)} onSave={(d) => save("new", d)} />}
 
-        <div className="mt-5 hidden grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_90px_110px_110px_110px_80px] gap-3 px-3 text-xs text-neutral-500 lg:grid">
+        <div className="mt-5 hidden grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_90px_110px_110px_110px_80px] gap-3 px-3 text-xs font-medium text-neutral-500 lg:grid">
           <span>Assinatura</span>
           <span>Cartão</span>
           <span>Ciclo</span>

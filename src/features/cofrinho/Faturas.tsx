@@ -16,7 +16,7 @@ import {
 } from "./data";
 import { readInvoicePdf } from "./parser";
 import type { CofrinhoStore } from "./store";
-import { Donut, MiniCard, Segmented, field, whiteCard } from "./ui";
+import { Donut, MiniCard, Segmented, field, tableSub, tableTitle, whiteCard } from "./ui";
 
 type Row = InvoiceItem & { invoice: Invoice };
 
@@ -142,8 +142,8 @@ export function Faturas({ store }: { store: CofrinhoStore }) {
         </div>
 
         <div className={cn(whiteCard, "min-w-0")}>
-          <div className="flex items-center justify-between">
-            <p className="text-lg">Cartões em {monthName(month).toLowerCase()}</p>
+          <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
+            <h2 className={cn(tableTitle, "min-w-0")}>Cartões em {monthName(month).toLowerCase()}</h2>
             <p className="text-sm text-neutral-500">{ofMonth.length} fatura(s)</p>
           </div>
           <div className="-mx-2 mt-3 flex gap-4 overflow-x-auto px-2 pb-3 pt-2 [scrollbar-width:thin]">
@@ -233,8 +233,8 @@ export function Faturas({ store }: { store: CofrinhoStore }) {
       {/* ---------- pizza + parcelamentos ---------- */}
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div className={whiteCard}>
-          <p className="text-lg">Onde você mais gasta</p>
-          <p className="text-sm text-neutral-500">{sel ? `${BANKS[sel.bank].name} •${sel.last4}` : "Todos os cartões"}</p>
+          <h2 className={tableTitle}>Onde você mais gasta</h2>
+          <p className={tableSub}>{sel ? `${BANKS[sel.bank].name} •${sel.last4}` : "Todos os cartões"}</p>
           {byCategory.length === 0 ? (
             <p className="py-10 text-center text-sm text-neutral-500">Envie uma fatura para ver o gráfico.</p>
           ) : (
@@ -265,9 +265,9 @@ export function Faturas({ store }: { store: CofrinhoStore }) {
 
         <div className={whiteCard}>
           <div className="flex items-end justify-between gap-3">
-            <div>
-              <p className="text-lg">Parcelamentos</p>
-              <p className="text-sm text-neutral-500">Ainda faltam {brl.format(remainingAll)} no total</p>
+            <div className="min-w-0">
+              <h2 className={tableTitle}>Parcelamentos</h2>
+              <p className={tableSub}>Ainda faltam {brl.format(remainingAll)} no total</p>
             </div>
           </div>
           <ul className="mt-4 space-y-2">
@@ -303,9 +303,11 @@ export function Faturas({ store }: { store: CofrinhoStore }) {
       {/* ---------- descritivo ---------- */}
       <div className={whiteCard}>
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-lg">Descritivo {sel ? `· ${BANKS[sel.bank].name} •${sel.last4}` : "· todos os cartões"}</p>
-            <p className="text-sm text-neutral-500">Ajuste a categoria se a leitura errar</p>
+          <div className="min-w-0">
+            <h2 className={tableTitle}>Descritivo</h2>
+            <p className={tableSub}>
+              {sel ? `${BANKS[sel.bank].name} •${sel.last4}` : "Todos os cartões"} · ajuste a categoria se a leitura errar
+            </p>
           </div>
           <Segmented
             value={kind}
@@ -317,7 +319,7 @@ export function Faturas({ store }: { store: CofrinhoStore }) {
             ]}
           />
         </div>
-        <div className="mt-4 hidden grid-cols-[80px_minmax(0,1fr)_160px_110px_110px] gap-3 px-3 text-xs text-neutral-500 md:grid">
+        <div className="mt-4 hidden grid-cols-[80px_minmax(0,1fr)_160px_110px_110px] gap-3 px-3 text-xs font-medium text-neutral-500 md:grid">
           <span>Data</span>
           <span>Descrição</span>
           <span>Categoria</span>
@@ -361,8 +363,7 @@ export function Faturas({ store }: { store: CofrinhoStore }) {
       </div>
 
       <p className="px-1 text-xs text-neutral-500">
-        As faturas de exemplo são fictícias. O leitor procura linhas com data, descrição e valor, e parcelas como “3/10”; formatos diferentes podem precisar de ajuste (arquivo{" "}
-        <code>src/components/cofrinho/parser.ts</code>). Sem fatura em {monthName(month).toLowerCase()}? A previsão vem das parcelas de{" "}
+        O leitor da fatura procura linhas com data, descrição e valor, e parcelas como “3/10”. Se alguma linha vier errada, ajuste a categoria no Descritivo. Sem fatura em {monthName(month).toLowerCase()}? A previsão vem das parcelas de{" "}
         {monthName(addMonths(month, -1)).toLowerCase()}.
       </p>
     </div>
