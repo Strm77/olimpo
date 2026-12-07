@@ -12,8 +12,8 @@ const OUT = path.resolve("docs/telas");
 fs.mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch();
-async function session(viewport) {
-  const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
+async function session(viewport, extra = {}) {
+  const page = await browser.newPage({ viewport, deviceScaleFactor: 1, ...extra });
   await page.goto(URL);
   return page;
 }
@@ -42,8 +42,12 @@ for (const [m, f] of [["Cofrinho", "03-cofrinho"], ["Shark", "04-shark"], ["Stef
   await menu(desk, m);
   await shot(desk, f);
 }
-const cel = await session({ width: 390, height: 844 });
+// iPhone 17 Pro Max (440×956 CSS)
+const cel = await session({ width: 440, height: 956 }, { isMobile: true, hasTouch: true });
 await login(cel);
 await shot(cel, "08-celular-home");
+await cel.locator("nav.mobile-tabbar button", { hasText: "Cofrinho" }).click();
+await cel.waitForTimeout(500);
+await shot(cel, "09-celular-cofrinho");
 await browser.close();
 console.log("prints gerados em docs/telas");

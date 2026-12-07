@@ -469,11 +469,74 @@ function BillEditor({
 }
 
 /* ======================= Dívidas (só controle: as parcelas vão para o Controle de pagamento) ======================= */
-type DebtDraft = { name: string; creditor: string; total: string; installments: string; dueDay: string; start: string; paidCount: string };
+type DebtDraft = { name: string; creditor: string; total: string; installments: string; dueDay: string; start: string; paid: number[] };
+
+/**
+ * Caixinhas das parcelas: cada uma pode ser marcada como paga, em qualquer ordem
+ * (dá para marcar parcelas do fim do contrato que foram adiantadas).
+ */
+function ParcelGrid({ debt, paid, onToggle, onAll }: { debt: Pick<Debt, "installments" | "start" | "dueDay">; paid: Set<number>; onToggle: (k: number) => void; onAll?: (all: boolean) => void }) {
+  const n = debt.installments;
+  return (
+    <div>
+      <div className="mb-2 flex flex-wrap items-center gap-2 px-1 text-xs text-neutral-500">
+        <span>
+          <b className="text-ink">{paid.size}</b> de {n} pagas. Toque para marcar ou desmarcar.
+        </span>
+        {onAll && (
+          <span className="ml-auto flex gap-1">
+            <button type="button" onClick={() => onAll(true)} className="rounded-full bg-[#f2f2ee] px-3 py-1.5 text-neutral-700 hover:bg-ink hover:text-white">
+              Marcar todas
+            </button>
+            <button type="button" onClick={() => onAll(false)} className="rounded-full bg-[#f2f2ee] px-3 py-1.5 text-neutral-700 hover:bg-ink hover:text-white">
+              Desmarcar todas
+            </button>
+          </span>
+        )}
+      </div>
+      <div role="group" aria-label="Parcelas pagas" className="grid max-h-[264px] grid-cols-[repeat(auto-fill,minmax(68px,1fr))] gap-1.5 overflow-y-auto overscroll-contain p-0.5">
+        {Array.from({ length: n }, (_, i) => i + 1).map((k) => {
+          const on = paid.has(k);
+          const due = dayInMonth(addMonths(debt.start, k - 1), debt.dueDay);
+          return (
+            <label
+              key={k}
+              className={cn(
+                "flex cursor-pointer select-none flex-col items-center rounded-xl border px-1 py-1.5 text-center transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink/40",
+                on ? "border-ink bg-ink text-acid" : "border-black/10 bg-white text-ink hover:border-ink/40"
+              )}
+            >
+              <input type="checkbox" className="sr-only" checked={on} onChange={() => onToggle(k)} aria-label={`Parcela ${k} de ${n}${on ? " paga" : ""}`} />
+              <span className="flex items-center gap-1 text-sm font-medium tabular-nums">
+                {on && <Check className="h-3.5 w-3.5" />}
+                {k}
+              </span>
+              <span className={cn("text-[10px]", on ? "text-white/70" : "text-neutral-500")}>
+                {monthName(monthKey(due), "short").toLowerCase()}/{due.slice(2, 4)}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 function Dividas({ store }: { store: CofrinhoStore }) {
   const { debts, setDebts, month } = store;
   const [editing, setEditing] = useState<number | "new" | null>(null);
+  const [showParcels, setShowParcels] = useState<number | null>(null);
+  /** marca/desmarca uma parcela direto no cartão (mesmo efeito de pagar no Controle de pagamento) */
+  const toggleParcel = (id: number, k: number) =>
+    setDebts((l) =>
+      l.map((d) => {
+        if (d.id !== id) return d;
+        const paid = { ...d.paid };
+        if (paid[k]) delete paid[k];
+        else paid[k] = todayIso();
+        return { ...d, paid };
+      })
+    );
 
   const total = debts.reduce((a, d) => a + d.total, 0);
   const paid = debts.reduce((a, d) => a + debtPaidAmount(d), 0);
@@ -483,15 +546,12 @@ function Dividas({ store }: { store: CofrinhoStore }) {
     const t = parseBRL(dr.total);
     const n = Math.max(1, Math.round(Number(dr.installments) || 1));
     const day = Math.min(31, Math.max(1, Math.round(Number(dr.dueDay) || 10)));
-    const already = Math.min(n, Math.max(0, Math.round(Number(dr.paidCount) || 0)));
     if (!dr.name.trim() || t === null) return "Informe o nome e o valor total.";
     if (!/^\d{4}-\d{2}$/.test(dr.start)) return "Informe o mês da 1ª parcela.";
     const old = id === "new" ? undefined : debts.find((x) => x.id === id);
     const base: Debt = { id: id === "new" ? Date.now() : id, name: dr.name.trim(), creditor: dr.creditor.trim(), total: t, installments: n, dueDay: day, start: dr.start, paid: {} };
-    /* parcelas pagas: mantém as datas que já existiam; completa ou corta até o número informado */
-    const prev = old ? Object.keys(old.paid).map(Number).filter((k) => k <= n) : [];
-    const keep = prev.length === already ? prev : Array.from({ length: already }, (_, i) => i + 1);
-    keep.forEach((k) => (base.paid[k] = old?.paid[k] ?? debtDue(base, k)));
+    /* parcelas pagas: as marcadas nas caixinhas (qualquer ordem); mantém a data das que já estavam pagas */
+    dr.paid.filter((k) => k >= 1 && k <= n).forEach((k) => (base.paid[k] = old?.paid[k] ?? debtDue(base, k)));
     setDebts((l) => (id === "new" ? [...l, base] : l.map((x) => (x.id === id ? base : x))));
     setEditing(null);
     return null;
@@ -558,7 +618,11 @@ function Dividas({ store }: { store: CofrinhoStore }) {
           const late = bills.filter((b) => !b.paidAt && billStatus(b) === "atrasada").length;
           const end = bills[bills.length - 1]?.due;
           return (
-            <article key={d.id} data-debt={d.name} className={cn("flex flex-col rounded-[22px] p-4", done ? "bg-acid" : late ? "bg-red-50 ring-1 ring-red-300" : "bg-[#f6f6f3]")}>
+            <article
+              key={d.id}
+              data-debt={d.name}
+              className={cn("flex flex-col rounded-[22px] p-4", showParcels === d.id && "md:col-span-2 xl:col-span-3", done ? "bg-acid" : late ? "bg-red-50 ring-1 ring-red-300" : "bg-[#f6f6f3]")}
+            >
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="truncate font-medium">{d.name}</p>
@@ -593,7 +657,19 @@ function Dividas({ store }: { store: CofrinhoStore }) {
                     {end && <span className="text-neutral-500">termina em {monthName(monthKey(end), "short").toLowerCase()}/{end.slice(2, 4)}</span>}
                   </>
                 )}
+                <button
+                  onClick={() => setShowParcels((s) => (s === d.id ? null : d.id))}
+                  aria-expanded={showParcels === d.id}
+                  className="ml-auto rounded-full bg-ink px-3 py-1 font-medium text-white hover:bg-ink-700"
+                >
+                  {showParcels === d.id ? "Fechar parcelas" : "Parcelas"}
+                </button>
               </div>
+              {showParcels === d.id && (
+                <div className="mt-3 rounded-2xl bg-white/70 p-3">
+                  <ParcelGrid debt={d} paid={new Set(Object.keys(d.paid).map(Number))} onToggle={(k) => toggleParcel(d.id, k)} />
+                </div>
+              )}
             </article>
           );
         })}
@@ -610,20 +686,22 @@ function DebtEditor({ debt, month, onSave, onDelete, onCancel }: { debt?: Debt; 
     installments: String(debt?.installments ?? 12),
     dueDay: String(debt?.dueDay ?? 10),
     start: debt?.start ?? month,
-    paidCount: String(debt ? debtPaidCount(debt) : 0),
+    paid: debt ? Object.keys(debt.paid).map(Number) : [],
   });
   const [error, setError] = useState("");
-  const set = (k: keyof DebtDraft, v: string) => setD((x) => ({ ...x, [k]: v }));
-  const inputs: [keyof DebtDraft, string, string][] = [
+  const set = (k: Exclude<keyof DebtDraft, "paid">, v: string) => setD((x) => ({ ...x, [k]: v }));
+  const inputs: [Exclude<keyof DebtDraft, "paid">, string, string][] = [
     ["name", "Nome", "Ex.: Empréstimo"],
     ["creditor", "Credor", "Banco ou loja"],
     ["total", "Valor total", "0,00"],
     ["installments", "Parcelas", "12"],
     ["dueDay", "Dia do vencimento", "10"],
-    ["paidCount", "Parcelas já pagas", "0"],
   ];
   const t = parseBRL(d.total);
-  const n = Math.max(1, Math.round(Number(d.installments) || 1));
+  const n = Math.min(600, Math.max(1, Math.round(Number(d.installments) || 1)));
+  const paidSet = new Set(d.paid.filter((k) => k <= n));
+  const startOk = /^\d{4}-\d{2}$/.test(d.start);
+  const day = Math.min(31, Math.max(1, Math.round(Number(d.dueDay) || 10)));
   return (
     <form
       onSubmit={(e) => {
@@ -634,7 +712,7 @@ function DebtEditor({ debt, month, onSave, onDelete, onCancel }: { debt?: Debt; 
       aria-label={debt ? "Editar dívida" : "Nova dívida"}
     >
       <p className="mb-3 text-sm font-medium">{debt ? "Editar dívida" : "Nova dívida"}</p>
-      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-7">
+      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
         {inputs.map(([k, label, ph]) => (
           <label key={k}>
             <span className={smallLabel}>{label}</span>
@@ -650,6 +728,17 @@ function DebtEditor({ debt, month, onSave, onDelete, onCancel }: { debt?: Debt; 
         <p className="mt-3 px-1 text-sm text-neutral-600">
           Vai gerar {n} parcela(s) de <b>{brl.format(t / n)}</b> no Controle de pagamento, todo dia {d.dueDay || "?"}.
         </p>
+      )}
+      {startOk && (
+        <div className="mt-4 rounded-2xl bg-[#f6f6f3] p-3">
+          <p className="mb-2 px-1 text-sm font-medium">Quais parcelas já foram pagas?</p>
+          <ParcelGrid
+            debt={{ installments: n, start: d.start, dueDay: day }}
+            paid={paidSet}
+            onToggle={(k) => setD((x) => ({ ...x, paid: x.paid.includes(k) ? x.paid.filter((p) => p !== k) : [...x.paid, k] }))}
+            onAll={(all) => setD((x) => ({ ...x, paid: all ? Array.from({ length: n }, (_, i) => i + 1) : [] }))}
+          />
+        </div>
       )}
       {error && (
         <p role="alert" className="mt-3 text-sm text-red-600">

@@ -2,6 +2,7 @@
  * Fechamento do ano — estrutura para preencher à mão.
  * Nenhum dado vem preenchido; tudo que é "calculado" sai dos campos digitados.
  */
+import { SwipeHint } from "@/components/SwipeHint";
 import { useState, type ReactNode } from "react";
 import { BarChart3, Briefcase, CalendarClock, CalendarDays, Palmtree, Plus, Trash2, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -142,7 +143,7 @@ export function Fechamento({ store }: { store: StefaniniStore }) {
         </div>
         <div className="flex w-full flex-wrap gap-2">
           {sections.map(([id, label]) => (
-            <button key={id} onClick={() => jump(id)} className="rounded-full bg-[#f2f2ee] px-3 py-1.5 text-xs text-neutral-700 hover:bg-ink hover:text-white">
+            <button key={id} onClick={() => jump(id)} className="rounded-full bg-[#f2f2ee] px-3 py-2.5 text-xs md:py-1.5 text-neutral-700 hover:bg-ink hover:text-white">
               {label}
             </button>
           ))}
@@ -158,8 +159,9 @@ export function Fechamento({ store }: { store: StefaniniStore }) {
           <Stat label="GAP do ano" value={gapText(yearT.gap)} hint="meta − realizado" />
           <Stat label="New x Renew no ano" value={`${pctFmt(yearT.newShare)} · ${pctFmt(yearT.renewShare)}`} hint="participação no realizado" />
         </div>
-        <div className="mt-5 overflow-x-auto">
-          <table className="w-full min-w-[1120px] table-fixed border-separate border-spacing-x-1 border-spacing-y-1.5" data-testid="tabela-trimestres">
+        <SwipeHint className="mt-5" />
+        <div className="mt-2 overflow-x-auto overscroll-x-contain md:mt-5">
+          <table className="sticky-first w-full min-w-[1120px] table-fixed border-separate border-spacing-x-1 border-spacing-y-1.5" data-testid="tabela-trimestres">
             <thead>
               <tr>
                 <th className={cn(th, "w-20")}>Período</th>
@@ -355,11 +357,12 @@ function PipelineAtual({ store, gap }: { store: StefaniniStore; gap: number | nu
           <option key={n} value={n} />
         ))}
       </datalist>
-      <div className="mt-5 overflow-x-auto">
+      {items.length > 0 && <SwipeHint className="mt-5" />}
+      <div className={cn("overflow-x-auto overscroll-x-contain md:mt-5", items.length > 0 ? "mt-2" : "mt-5")}>
         {items.length === 0 ? (
           <Empty>Nenhuma oportunidade ainda. Clique em "Adicionar oportunidade" para criar a primeira linha.</Empty>
         ) : (
-          <table className="w-full min-w-[900px] border-separate border-spacing-x-1 border-spacing-y-1.5" data-testid="pipe-atual">
+          <table className="sticky-first w-full min-w-[900px] border-separate border-spacing-x-1 border-spacing-y-1.5" data-testid="pipe-atual">
             <thead>
               <tr>
                 <th className={th}>Cliente</th>
@@ -475,11 +478,12 @@ function PipelineProximo({ store, gap }: { store: StefaniniStore; gap: number | 
         </div>
       )}
       <PipeSummary total={total} open={open} gap={gap} biggest={biggest} label="proximo" />
-      <div className="mt-5 overflow-x-auto">
+      {items.length > 0 && <SwipeHint className="mt-5" />}
+      <div className={cn("overflow-x-auto overscroll-x-contain md:mt-5", items.length > 0 ? "mt-2" : "mt-5")}>
         {items.length === 0 ? (
           <Empty>Nenhuma oportunidade ainda. Clique em "Adicionar oportunidade" para criar a primeira linha.</Empty>
         ) : (
-          <table className="w-full min-w-[980px] border-separate border-spacing-x-1 border-spacing-y-1.5" data-testid="pipe-proximo">
+          <table className="sticky-first w-full min-w-[980px] border-separate border-spacing-x-1 border-spacing-y-1.5" data-testid="pipe-proximo">
             <thead>
               <tr>
                 <th className={th}>Cliente</th>
@@ -617,13 +621,14 @@ function Contas({ store }: { store: StefaniniStore }) {
           {list.length} de {f.accounts.length}
         </span>
       </div>
-      <div className="mt-3 overflow-x-auto">
+      {f.accounts.length > 0 && <SwipeHint className="mt-3" />}
+      <div className={cn("overflow-x-auto overscroll-x-contain md:mt-3", f.accounts.length > 0 ? "mt-2" : "mt-3")}>
         {f.accounts.length === 0 ? (
           <Empty>Nenhuma conta ainda. Clique em "Adicionar conta".</Empty>
         ) : list.length === 0 ? (
           <Empty>Nenhuma conta com esses filtros.</Empty>
         ) : (
-          <table className="w-full min-w-[960px] border-separate border-spacing-x-1 border-spacing-y-1.5" data-testid="contas">
+          <table className="sticky-first w-full min-w-[960px] border-separate border-spacing-x-1 border-spacing-y-1.5" data-testid="contas">
             <thead>
               <tr>
                 <th className={th}>Cliente</th>

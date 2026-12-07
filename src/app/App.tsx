@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { AuthCard, TEST_ACCOUNT, type CloudAuth, type UserAccount } from "@/features/auth/AuthCard";
 import { Dashboard } from "@/app/Dashboard";
+import { InstallHint } from "@/components/InstallHint";
 import { StarrySky } from "@/features/auth/StarrySky";
 import { load, localLoad, localRemove, localSave, save, startCloud, stopCloud } from "@/lib/storage";
 import { authError, supabase, type User } from "@/lib/supabase";
@@ -160,13 +161,14 @@ export default function App() {
           }}
         />
       ) : (
-        <div className="relative z-10 flex min-h-full flex-col">
-          <main className="flex flex-1 items-center justify-center px-4 py-16">
+        <div className="relative z-10 flex min-h-full flex-col pl-[var(--safe-left)] pr-[var(--safe-right)]">
+          <main className="flex flex-1 items-center justify-center px-4 pb-6 pt-[max(4rem,calc(var(--safe-top)+2rem))]">
             <AuthCard key={recovery ? "rec" : "login"} accounts={accounts} onLogin={setUser} cloud={cloud} recovery={recovery} notice={notice} />
           </main>
-          <p className="pointer-events-none absolute bottom-4 left-0 right-0 text-center font-mono text-[11px] text-white/45">
-            © {new Date().getFullYear()} Nox Aurea
-          </p>
+          <div className="space-y-4 px-4 pb-[max(1rem,var(--safe-bottom))]">
+            <InstallHint />
+            <p className="pointer-events-none text-center font-mono text-[11px] text-white/45">© {new Date().getFullYear()} Nox Aurea</p>
+          </div>
         </div>
       )}
     </>

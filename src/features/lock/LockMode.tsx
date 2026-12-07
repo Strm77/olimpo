@@ -6,30 +6,31 @@ export const PIN_MIN = 2;
 export const PIN_MAX = 8;
 
 /* ---------- botão Chill / Lock do topo ---------- */
-export function ModeToggle({ locked, onChill, onLock }: { locked: boolean; onChill: () => void; onLock: () => void }) {
+/**
+ * `adaptive`: no celular fica escuro e só com ícones (cabeçalho preto); a partir de `md` volta ao visual claro.
+ * Os nomes "Chill" e "Lock" continuam acessíveis em qualquer tamanho.
+ */
+export function ModeToggle({ locked, onChill, onLock, adaptive = false }: { locked: boolean; onChill: () => void; onLock: () => void; adaptive?: boolean }) {
+  const idle = adaptive ? "text-white/60 md:text-neutral-500 md:hover:text-ink" : "text-neutral-500 hover:text-ink";
+  const pad = adaptive ? "px-2.5 md:px-4" : "px-3 sm:px-4";
+  const text = adaptive ? "max-md:sr-only" : undefined;
   return (
-    <div role="radiogroup" aria-label="Modo de acesso" className="flex items-center rounded-full bg-white p-1">
+    <div role="radiogroup" aria-label="Modo de acesso" className={cn("flex items-center rounded-full p-1", adaptive ? "bg-white/10 md:bg-white" : "bg-white")}>
       <button
         role="radio"
         aria-checked={!locked}
         onClick={() => locked && onChill()}
-        className={cn(
-          "flex h-9 items-center gap-1.5 rounded-full px-3 text-sm transition-colors sm:px-4",
-          !locked ? "bg-acid text-ink" : "text-neutral-500 hover:text-ink"
-        )}
+        className={cn("flex h-9 items-center gap-1.5 rounded-full text-sm transition-colors", pad, !locked ? "bg-acid text-ink" : idle)}
       >
-        <Coffee className="h-4 w-4" /> Chill
+        <Coffee className="h-4 w-4" /> <span className={text}>Chill</span>
       </button>
       <button
         role="radio"
         aria-checked={locked}
         onClick={() => !locked && onLock()}
-        className={cn(
-          "flex h-9 items-center gap-1.5 rounded-full px-3 text-sm transition-colors sm:px-4",
-          locked ? "bg-ink text-acid" : "text-neutral-500 hover:text-ink"
-        )}
+        className={cn("flex h-9 items-center gap-1.5 rounded-full text-sm transition-colors", pad, locked ? (adaptive ? "bg-white text-ink md:bg-ink md:text-acid" : "bg-ink text-acid") : idle)}
       >
-        <Lock className="h-4 w-4" /> Lock
+        <Lock className="h-4 w-4" /> <span className={text}>Lock</span>
       </button>
     </div>
   );
@@ -194,7 +195,7 @@ export function GlassScreen(props: GlassProps) {
       role="dialog"
       aria-modal="true"
       aria-label={props.title}
-      className="fixed inset-0 z-50 grid place-items-center bg-white/10 p-4 backdrop-blur-xl animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 grid place-items-center overflow-y-auto overscroll-contain bg-white/10 p-4 pb-[max(1rem,var(--safe-bottom))] pl-[max(1rem,var(--safe-left))] pr-[max(1rem,var(--safe-right))] pt-[max(1rem,var(--safe-top))] backdrop-blur-xl animate-in fade-in duration-200"
     >
       <GlassPinCard {...props} />
     </div>
@@ -205,7 +206,7 @@ export function GlassScreen(props: GlassProps) {
 export function GlassLock({ menu, onUnlock }: { menu: string; onUnlock: (pin: string) => string | null }) {
   return (
     <div role="dialog" aria-label={`${menu} bloqueado`} className="absolute inset-0 z-30 rounded-[30px] bg-white/15 backdrop-blur-xl animate-in fade-in duration-200">
-      <div className="sticky top-6 flex justify-center px-3 pt-10 sm:pt-16">
+      <div className="sticky top-[calc(var(--safe-top)+7rem)] flex justify-center px-3 pt-10 sm:pt-16 md:top-6">
         <GlassPinCard mode="unlock" title={`${menu} bloqueado`} subtitle="Modo Lock ativo. Digite sua senha para acessar." onSubmit={onUnlock} />
       </div>
     </div>

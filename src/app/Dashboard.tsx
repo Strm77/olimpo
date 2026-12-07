@@ -3,8 +3,8 @@
  * detalhado), cabeçalho, navegação do celular, modo Lock e o conteúdo de cada menu.
  * Os estados dos menus ficam aqui para não se perderem ao trocar de menu.
  */
-import { useEffect, useState, type ReactNode } from "react";
-import { ArrowUpRight, Asterisk, Bell, ChevronDown, LogOut, MoreHorizontal, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowUpRight, Asterisk, Bell, ChevronDown, LogOut, MoreHorizontal, PanelLeftClose, PanelLeftOpen, WifiOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SidePanel } from "@/app/SidePanel";
@@ -22,6 +22,7 @@ import { TaskBlock, type Task } from "@/features/tarefas/TaskBlocks";
 import { MENUS, PROFILE_MENU, type MenuId } from "@/app/menus";
 import { Home } from "@/features/home/Home";
 import { Tarefas } from "@/features/tarefas/Tarefas";
+import { Diario } from "@/features/diario/Diario";
 import { load, save, usePersisted, STORAGE_PROBLEM } from "@/lib/storage";
 
 /* ======================= Estrutura (painel preto + conteúdo claro) ======================= */
@@ -43,10 +44,34 @@ export function Dashboard({
   const cofrinho = useCofrinhoStore(shark.incomes); // pagamentos do Shark entram como receita
   const stefanini = useStefaniniStore();
   const orbital = useOrbitalStore();
-  /* painel detalhado da lateral: começa sempre aberto */
-  const [panelOpen, setPanelOpen] = useState(true);
+  /* painel detalhado da lateral: começa aberto (no celular deitado, onde falta altura, começa fechado) */
+  const [panelOpen, setPanelOpen] = useState(() => !window.matchMedia?.("(max-height: 560px)").matches);
   const [drawer, setDrawer] = useState(false);
+  const swipe = useRef<number | null>(null);
   useEffect(() => setDrawer(false), [active]); // trocou de menu pela gaveta: fecha
+  /* trocou de menu: começa do topo, como nos apps */
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [active]);
+  /* gaveta: fecha com Esc */
+  useEffect(() => {
+    if (!drawer) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawer(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawer]);
+  /* sem internet: avisa (a conta da nuvem guarda as mudanças e reenvia quando a conexão voltar) */
+  const [online, setOnline] = useState(() => navigator.onLine !== false);
+  useEffect(() => {
+    const up = () => setOnline(true);
+    const down = () => setOnline(false);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", down);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", down);
+    };
+  }, []);
   /* modo Lock: cada menu pede a senha ao ser aberto */
   // gravado por usuário: atualizar a página não desliga o Lock
   const lockKey = `lock:${account.login}`;
@@ -105,6 +130,7 @@ export function Dashboard({
     shark: { text: `${artsOpen} arte(s) em andamento`, chip: "Design" },
     stefanini: { text: `${stefanini.clients.length} clientes · meta ${stefanini.plan.goal ? Math.round((stefanini.sold / stefanini.plan.goal) * 100) : 0}%`, chip: "CRM" },
     diario: { text: `${pending} tarefas pendentes`, chip: pending ? "Hoje" : "Ok" },
+    bordo: { text: "Protegido por senha", chip: "Cofre" },
     orbital: { text: orbital.msgs.length ? `${orbital.msgs.filter((m) => m.role === "user").length} pergunta(s) nesta sessão` : "Editais, PNCP e Lei 14.133", chip: "Claude" },
     perfil: { text: "Conta e preferências", chip: "Perfil" },
   };
@@ -121,6 +147,7 @@ export function Dashboard({
     ),
     stefanini: <Stefanini store={stefanini} tasks={tasks} setTasks={setTasks} />,
     diario: <Tarefas tasks={tasks} setTasks={setTasks} />,
+    bordo: <Diario cloud={!!account.cloud} email={account.cloud ? account.login : undefined} />,
     orbital: <Orbital store={orbital} />,
     perfil: (
       <Perfil
@@ -237,14 +264,34 @@ export function Dashboard({
         />
   );
 
+  const lockToggle = () => {
+    if (pin) {
+      setLocked(true);
+      setUnlocked(null);
+    } else setGlass("create");
+  };
+
   return (
-    <div className={cn("theme-lime min-h-full bg-[#e6e6e2] p-3 font-outfit sm:p-4", active === "stefanini" && "accent-stefanini", active === "shark" && "accent-shark", active === "orbital" && "accent-orbital")}>
+    <div
+      className={cn(
+        "theme-lime min-h-full bg-[#e6e6e2] font-outfit",
+        /* margens: no celular o cabeçalho cuida do topo e a barra de abas do rodapé; no modo paisagem respeita a Dynamic Island nas laterais */
+        "pb-[calc(var(--tabbar-h)+var(--safe-bottom)+1.25rem)] pl-[max(0.75rem,var(--safe-left))] pr-[max(0.75rem,var(--safe-right))]",
+        "md:pb-[max(1rem,var(--safe-bottom))] md:pl-[max(1rem,var(--safe-left))] md:pr-[max(1rem,var(--safe-right))] md:pt-[max(1rem,var(--safe-top))]",
+        active === "stefanini" && "accent-stefanini",
+        active === "shark" && "accent-shark",
+        active === "orbital" && "accent-orbital",
+        active === "bordo" && "accent-bordo"
+      )}
+    >
+      {/* faixa escura atrás da barra de status do iPhone (app instalado): o relógio e a bateria ficam sempre legíveis */}
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[var(--safe-top)] bg-ink" />
       <div className="flex gap-4">
         {/* ---------- painel lateral preto ---------- */}
-        <aside className="sticky top-4 hidden h-[calc(100vh-2rem)] shrink-0 overflow-hidden rounded-[30px] bg-ink text-white md:flex">
-          {/* trilho de ícones */}
-          <div className="flex w-[76px] flex-col items-center gap-3 border-r border-white/10 py-5">
-            <Asterisk className="mb-1 h-10 w-10 text-acid" strokeWidth={3} aria-label="Nox Aurea" />
+        <aside className="sticky top-[max(1rem,var(--safe-top))] hidden h-[calc(100dvh-max(1rem,var(--safe-top))-max(1rem,var(--safe-bottom)))] shrink-0 overflow-hidden rounded-[30px] bg-ink text-white md:flex">
+          {/* trilho de ícones (rola quando falta altura, como no celular deitado) */}
+          <div className="flex w-[76px] flex-col items-center gap-3 overflow-y-auto border-r [&>*]:shrink-0 border-white/10 py-5 [scrollbar-width:none]">
+            <Asterisk className="mb-1 h-10 w-10 shrink-0 text-acid" strokeWidth={3} aria-label="Nox Aurea" />
             <button
               onClick={() => setPanelOpen((o) => !o)}
               aria-label={panelOpen ? "Esconder painel" : "Mostrar painel"}
@@ -305,64 +352,62 @@ export function Dashboard({
 
         {/* ---------- área principal clara ---------- */}
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex flex-wrap items-start gap-4 px-1 pb-4 pt-2 sm:px-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <Asterisk className="h-9 w-9 shrink-0 rounded-full bg-ink p-1.5 text-acid md:hidden" strokeWidth={3} aria-hidden />
+          {/* celular: barra superior preta e fixa (abaixo da Dynamic Island); computador: cabeçalho claro de sempre */}
+          <header
+            className={cn(
+              "sticky top-0 z-30 -mx-3 mb-3 flex items-center gap-3 rounded-b-[28px] bg-ink px-4 pb-3.5 pt-[calc(var(--safe-top)+0.75rem)] text-white shadow-[0_10px_30px_-18px_rgba(0,0,0,0.6)]",
+              "md:static md:mx-0 md:mb-0 md:flex-wrap md:items-start md:gap-4 md:rounded-none md:bg-transparent md:px-3 md:pb-4 md:pt-2 md:text-inherit md:shadow-none"
+            )}
+          >
+            <div className="flex min-w-0 flex-1 items-center gap-2.5 md:flex-none">
+              <Asterisk className="h-8 w-8 shrink-0 text-acid max-[379px]:hidden md:hidden" strokeWidth={3} aria-hidden />
               <div className="min-w-0">
-                <p className="text-sm text-neutral-500">
+                <p className="truncate text-xs text-white/55 md:text-sm md:text-neutral-500">
                   {greeting}, {user.name}
                 </p>
-                <h1 className="truncate text-3xl font-light tracking-tight sm:text-4xl">{current.label}</h1>
+                <h1 className="truncate text-[26px] font-light leading-tight tracking-tight md:text-4xl">{current.label}</h1>
               </div>
             </div>
-            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 md:ml-auto md:flex-wrap md:justify-end md:gap-2">
               <button
                 onClick={() => setDrawer(true)}
                 aria-label="Abrir painel"
-                className="grid h-11 w-11 place-items-center rounded-full bg-ink text-acid md:hidden"
+                aria-expanded={drawer}
+                className="grid h-10 w-10 place-items-center rounded-full bg-white/10 text-acid md:hidden"
               >
                 <PanelLeftOpen className="h-[18px] w-[18px]" />
               </button>
-              <ModeToggle locked={locked} onLock={() => {
-                  if (pin) {
-                    setLocked(true);
-                    setUnlocked(null);
-                  } else setGlass("create");
-                }} onChill={() => setGlass("chill")} />
+              <ModeToggle adaptive locked={locked} onLock={lockToggle} onChill={() => setGlass("chill")} />
               <button
                 onClick={() => setActive("perfil")}
                 aria-label="Abrir meu perfil"
-                className="flex items-center gap-2.5 rounded-full bg-white p-1 transition-colors hover:bg-white/70 sm:py-1.5 sm:pl-1.5 sm:pr-3"
+                aria-current={active === "perfil" ? "page" : undefined}
+                className="flex items-center gap-2.5 rounded-full bg-white/10 p-0.5 transition-colors md:bg-white md:p-1 md:hover:bg-white/70 lg:py-1.5 lg:pl-1.5 lg:pr-3"
               >
                 <Avatar user={account} className="h-9 w-9" />
-                <span className="hidden text-left leading-tight sm:block">
+                <span className="hidden text-left leading-tight lg:block">
                   <span className="block text-[11px] text-neutral-500">@{account.login}</span>
                   <span className="block max-w-[140px] truncate text-sm">{user.name}</span>
                 </span>
-                <MoreHorizontal className="ml-2 hidden h-4 w-4 text-neutral-500 sm:block" />
+                <MoreHorizontal className="ml-2 hidden h-4 w-4 text-neutral-500 lg:block" />
               </button>
-              <Button variant="dark" onClick={onLogout} className="h-11 px-4">
-                <LogOut /> Sair
+              <Button variant="dark" onClick={onLogout} title="Sair" className="h-10 w-10 bg-white/10 px-0 md:h-11 md:w-auto md:bg-ink md:px-4">
+                <LogOut /> <span className="max-md:sr-only">Sair</span>
               </Button>
             </div>
           </header>
 
-          {/* abas: navegação no celular/tablet */}
-          <nav className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1 md:hidden [scrollbar-width:none]">
-            {MENUS.map((m) => (
-              <button
-                key={m.id}
-                onClick={() => setActive(m.id)}
-                className={cn(
-                  "flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm transition-colors [&_svg]:h-4 [&_svg]:w-4",
-                  m.id === "orbital" ? cn("bg-indigo-950 text-white", m.id === active && "ring-2 ring-indigo-400") : m.id === active ? "bg-ink text-white" : "bg-white text-neutral-700"
-                )}
-              >
-                <span className={m.id === "orbital" ? "text-indigo-300" : m.id === active ? "text-acid" : ""}>{m.icon}</span>
-                {m.label}
-              </button>
-            ))}
-          </nav>
+          {!online && (
+            <div role="status" className="mb-3 flex items-start gap-3 rounded-2xl bg-ink px-4 py-3 text-sm text-white animate-in fade-in slide-in-from-top-1">
+              <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-acid" />
+              <span className="flex-1">
+                Sem conexão com a internet.{" "}
+                {account.cloud
+                  ? "O que você mudar fica guardado nesta tela e é enviado quando a conexão voltar. Não feche o app até lá."
+                  : "A conta de teste continua funcionando neste aparelho."}
+              </span>
+            </div>
+          )}
 
           {storageProblem && (
             <div role="alert" className="mb-3 flex items-center gap-3 rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -391,6 +436,34 @@ export function Dashboard({
           </main>
         </div>
       </div>
+
+      {/* ---------- celular: barra de abas inferior (acima do indicador Home) ---------- */}
+      <nav aria-label="Menus" className="mobile-tabbar pointer-events-none fixed inset-x-0 bottom-0 z-40 pb-[max(0.5rem,var(--safe-bottom))] pl-[max(0.75rem,var(--safe-left))] pr-[max(0.75rem,var(--safe-right))] md:hidden">
+        <div className="pointer-events-auto mx-auto flex h-[var(--tabbar-h)] max-w-xl items-stretch gap-0.5 rounded-[28px] bg-ink/95 p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.55)] ring-1 ring-white/10 backdrop-blur-xl">
+          {MENUS.map((m) => {
+            const on = m.id === active;
+            const orb = m.id === "orbital";
+            return (
+              <button
+                key={m.id}
+                onClick={() => setActive(m.id)}
+                aria-current={on ? "page" : undefined}
+                className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[22px] leading-none"
+              >
+                <span
+                  className={cn(
+                    "grid h-7 w-12 max-w-full place-items-center rounded-full transition-colors duration-200 [&_svg]:h-[18px] [&_svg]:w-[18px]",
+                    on ? (orb ? "bg-indigo-500 text-white" : "bg-acid text-ink") : orb ? "text-indigo-300" : "text-white/60"
+                  )}
+                >
+                  {m.icon}
+                </span>
+                <span className={cn("max-w-full truncate text-[10.5px] tracking-tight", on ? "font-medium text-white" : "text-white/55")}>{m.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
 
       {glass === "create" && (
         <GlassScreen
@@ -424,14 +497,21 @@ export function Dashboard({
         />
       )}
 
-      {/* celular/tablet pequeno: o painel detalhado abre como gaveta */}
+      {/* celular/tablet pequeno: o painel detalhado abre como gaveta (fecha com toque fora, Esc ou deslizando para a esquerda) */}
       {drawer && (
-        <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="Painel">
-          <button aria-label="Fechar painel" onClick={() => setDrawer(false)} className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
-          <div className="absolute inset-y-0 left-0 flex w-[300px] max-w-[85vw] flex-col gap-3 overflow-y-auto rounded-r-[30px] bg-ink p-3 text-white [scrollbar-width:none]">
+        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Painel">
+          <button aria-label="Fechar painel" data-no-press onClick={() => setDrawer(false)} className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-in fade-in duration-200" />
+          <div
+            onTouchStart={(e) => (swipe.current = e.touches[0].clientX)}
+            onTouchEnd={(e) => {
+              if (swipe.current !== null && e.changedTouches[0].clientX - swipe.current < -70) setDrawer(false);
+              swipe.current = null;
+            }}
+            className="absolute inset-y-0 left-0 flex w-[320px] max-w-[86vw] flex-col gap-3 overflow-y-auto overscroll-contain rounded-r-[30px] bg-ink p-3 pb-[max(0.75rem,var(--safe-bottom))] pl-[max(0.75rem,var(--safe-left))] pt-[max(0.75rem,var(--safe-top))] text-white shadow-2xl animate-in slide-in-from-left duration-300 ease-out [scrollbar-width:none]"
+          >
             <div className="flex items-center justify-between px-1 pt-1">
               <Asterisk className="h-8 w-8 text-acid" strokeWidth={3} aria-hidden />
-              <button onClick={() => setDrawer(false)} aria-label="Fechar" className="grid h-9 w-9 place-items-center rounded-full bg-white/10 hover:bg-white/20">
+              <button onClick={() => setDrawer(false)} aria-label="Fechar" className="grid h-10 w-10 place-items-center rounded-full bg-white/10 hover:bg-white/20">
                 <X className="h-4 w-4" />
               </button>
             </div>

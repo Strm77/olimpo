@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d0d0d" />
+    <title>Olimpo · sem conexão</title>
+    <style>
+      :root { color-scheme: dark; }
+      html, body { margin: 0; height: 100%; background: #050505; color: #f5f5f5; font-family: "Outfit", "Inter", system-ui, -apple-system, sans-serif; }
+      main {
+        min-height: 100%; box-sizing: border-box; display: grid; place-items: center; text-align: center;
+        padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left));
+      }
+      img { width: 96px; height: 96px; border-radius: 22px; }
+      h1 { font-weight: 300; font-size: 1.6rem; margin: 20px 0 8px; }
+      p { color: rgba(255, 255, 255, 0.6); max-width: 22rem; margin: 0 auto; line-height: 1.5; }
+      button {
+        margin-top: 24px; min-height: 48px; padding: 0 28px; border: 0; border-radius: 999px; font: inherit; font-size: 1rem;
+        background: #d6f35b; color: #0d0d0d; cursor: pointer; -webkit-tap-highlight-color: transparent;
+      }
+      button:active { transform: scale(0.97); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div>
+        <img src="icons/icon-192.png" alt="" />
+        <h1>Sem conexão</h1>
+        <p>O Olimpo ainda não foi salvo neste aparelho e precisa da internet para abrir pela primeira vez. Confira a conexão e tente de novo.</p>
+        <button type="button" onclick="location.reload()">Tentar de novo</button>
+      </div>
+    </main>
+  </body>
+</html>

@@ -14,6 +14,13 @@ main.tsx → app/App.tsx ── não logado ─→ features/auth (login)
 - Cada menu tem uma **cor de destaque** própria. O Dashboard põe a classe `accent-stefanini`, `accent-shark` ou `accent-orbital` na raiz, e o Tailwind lê a cor `acid` de variáveis CSS (`src/styles/index.css`).
 - Os imports usam o atalho `@/` para `src/`.
 
+## Celular e PWA
+
+- `main.tsx` chama `setupPlatform()` (`lib/pwa.ts`): registra o Service Worker (só no site), marca app instalado/iOS no `<html>` e trata o teclado virtual (`data-keyboard`).
+- O Dashboard tem uma só árvore para todos os tamanhos. Abaixo de `md` o cabeçalho vira a barra preta fixa e a navegação vai para a barra de abas inferior (`nav.mobile-tabbar`). A partir de `md` fica o trilho lateral de sempre.
+- Regras globais de toque, áreas seguras, campos de 16 px e tabelas no celular (`.sticky-first`, `.table-cards`) ficam em `styles/index.css`.
+- Detalhes em [celular-e-pwa.md](celular-e-pwa.md).
+
 ## Ligações entre menus
 
 | De | Para | Como |

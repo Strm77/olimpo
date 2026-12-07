@@ -135,7 +135,7 @@ export function Atividades({ store, clientId }: { store: StefaniniStore; clientI
               key={s}
               onClick={() => setStatus(s)}
               aria-pressed={status === s}
-              className={cn("rounded-full px-3 py-1 text-xs", status === s ? "bg-ink text-white" : "bg-[#f2f2ee] text-neutral-600 hover:text-ink")}
+              className={cn("rounded-full px-3 py-2 text-xs md:py-1", status === s ? "bg-ink text-white" : "bg-[#f2f2ee] text-neutral-600 hover:text-ink")}
             >
               {s === "abertas" ? "Em aberto" : s === "todas" ? "Todas" : ACTIVITY_STATUS[s].label}
             </button>
