@@ -60,7 +60,7 @@ type Cloud = {
 let cloud: Cloud | null = null;
 
 /** gavetas de dados dos menus (o que existia só no navegador antes da nuvem) */
-const DATA_PREFIXES = ["cofrinho:", "shark:", "stefanini:", "fechamento:", "tarefas"];
+const DATA_PREFIXES = ["cofrinho:", "shark:", "stefanini:", "stefanini2:", "fechamento:", "tarefas"];
 /** avisa os componentes que um dado mudou por causa de outro aparelho */
 export const REMOTE_CHANGE = "olimpo:remote-change";
 const remoteChanged = (key: string) => window.dispatchEvent(new CustomEvent(REMOTE_CHANGE, { detail: key }));

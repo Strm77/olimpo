@@ -17,6 +17,8 @@ import { LeitorEdital } from "@/features/leitor/LeitorEdital";
 import { Avatar, Perfil } from "@/features/perfil/Perfil";
 import { Shark, useSharkStore } from "@/features/shark/Shark";
 import { Stefanini, useStefaniniStore } from "@/features/stefanini/Stefanini";
+import { Stefanini2 } from "@/features/stefanini2/Stefanini2";
+import { useStefanini2Store } from "@/features/stefanini2/data";
 import { TaskBlock, type Task } from "@/features/tarefas/TaskBlocks";
 import { MENUS, PROFILE_MENU, type MenuId } from "@/app/menus";
 import { Home } from "@/features/home/Home";
@@ -42,6 +44,7 @@ export function Dashboard({
   const shark = useSharkStore();
   const cofrinho = useCofrinhoStore(shark.incomes); // pagamentos do Shark entram como receita
   const stefanini = useStefaniniStore();
+  const stefanini2 = useStefanini2Store();
   /* painel detalhado da lateral: começa aberto (no celular deitado, onde falta altura, começa fechado) */
   const [panelOpen, setPanelOpen] = useState(() => !window.matchMedia?.("(max-height: 560px)").matches);
   const [drawer, setDrawer] = useState(false);
@@ -136,6 +139,7 @@ export function Dashboard({
     cofrinho: { text: fin.late.length ? `${fin.late.length} conta(s) atrasada(s)` : `Saldo ${brl.format(fin.balance)}`, chip: "R$" },
     shark: { text: `${artsOpen} arte(s) em andamento`, chip: "Design" },
     stefanini: { text: `${stefanini.clients.length} clientes · meta ${stefanini.plan.goal ? Math.round((stefanini.sold / stefanini.plan.goal) * 100) : 0}%`, chip: "CRM" },
+    stefanini2: { text: `${stefanini2.clients.length} clientes · ${stefanini2.opps.filter((o) => !o.final).length} oportunidades`, chip: "V1" },
     diario: { text: `${pending} tarefas pendentes`, chip: pending ? "Hoje" : "Ok" },
     bordo: { text: "Protegido por senha", chip: "Cofre" },
     orbital: { text: "Leitor de Edital · Lei 14.133", chip: "Claude" },
@@ -153,6 +157,7 @@ export function Dashboard({
       />
     ),
     stefanini: <Stefanini store={stefanini} tasks={tasks} setTasks={setTasks} />,
+    stefanini2: <Stefanini2 store={stefanini2} />,
     diario: <Tarefas tasks={tasks} setTasks={setTasks} />,
     bordo: <Diario cloud={!!account.cloud} email={account.cloud ? account.login : undefined} />,
     orbital: <LeitorEdital cloud={!!account.cloud} stefanini={stefanini} goStefanini={() => setActive("stefanini")} />,
@@ -285,7 +290,7 @@ export function Dashboard({
         /* margens: no celular o cabeçalho cuida do topo e a barra de abas do rodapé; no modo paisagem respeita a Dynamic Island nas laterais */
         "pb-[calc(var(--tabbar-h)+var(--safe-bottom)+1.25rem)] pl-[max(0.75rem,var(--safe-left))] pr-[max(0.75rem,var(--safe-right))]",
         "md:pb-[max(1rem,var(--safe-bottom))] md:pl-[max(1rem,var(--safe-left))] md:pr-[max(1rem,var(--safe-right))] md:pt-[max(1rem,var(--safe-top))]",
-        active === "stefanini" && "accent-stefanini",
+        (active === "stefanini" || active === "stefanini2") && "accent-stefanini",
         active === "shark" && "accent-shark",
         active === "orbital" && "accent-orbital",
         active === "bordo" && "accent-bordo"
