@@ -222,6 +222,84 @@ export function ContactCard({
   );
 }
 
+/** versão reduzida do perfil, para a página do cliente */
+export function ContactMini({
+  contact,
+  insight,
+  projects = [],
+  onEdit,
+}: {
+  contact: Contact;
+  insight: Insight;
+  projects?: { id: number; name: string }[];
+  onEdit?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const col = personColor(contact);
+  const t = tempInfo(insight.temp);
+  return (
+    <article data-contact={contact.name} className="overflow-hidden rounded-[22px] bg-white ring-1 ring-black/5">
+      <div className="flex">
+        <span className="grain w-2 shrink-0" style={{ background: `linear-gradient(${col.light}, ${col.base}, ${col.deep})` }} />
+        <div className="min-w-0 flex-1 p-3">
+          <div className="flex items-center gap-3">
+            <Mascote contact={contact} mood={insight.temp} className="h-12 w-12" />
+            <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="min-w-0 flex-1 text-left">
+              <p className="flex items-center gap-1.5 truncate font-medium leading-tight">
+                <span className="truncate">{contact.name}</span>
+                {contact.primary && <Star className="h-3.5 w-3.5 shrink-0 fill-ink text-ink" aria-label="Contato principal" />}
+              </p>
+              <p className="truncate text-xs text-neutral-500">{contact.role || "sem cargo"}</p>
+            </button>
+            <span className="shrink-0 text-xs font-medium tabular-nums" style={{ color: t.color === "#facc15" ? "#a16207" : t.color }}>
+              {insight.temp}°
+            </span>
+            <button
+              onClick={() => setOpen((o) => !o)}
+              aria-label={open ? `Recolher ${contact.name}` : `Expandir ${contact.name}`}
+              className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#f2f2ee] hover:bg-neutral-200"
+            >
+              <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
+            </button>
+          </div>
+          <div className="mt-2.5 flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <Termometro value={insight.temp} compact />
+            </div>
+            <NivelDots level={insight.level} />
+          </div>
+          {projects.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1">
+              {projects.map((p) => (
+                <span key={p.id} className="max-w-full truncate rounded-full bg-acid-soft px-2 py-0.5 text-[11px] text-ink">
+                  {p.name}
+                </span>
+              ))}
+            </div>
+          )}
+          {open && (
+            <div className="mt-3 space-y-2 border-t border-neutral-100 pt-3">
+              {contact.does && <p className="text-sm leading-snug text-neutral-700">{contact.does}</p>}
+              <p className="text-xs text-neutral-500">
+                {insight.talks} conversa{insight.talks === 1 ? "" : "s"} · {insight.daysSince === undefined ? "nunca registrada" : insight.daysSince === 0 ? "falamos hoje" : `última há ${insight.daysSince} dia${insight.daysSince === 1 ? "" : "s"}`}
+              </p>
+              <p className="font-mono text-[13px]">{contact.phone || "sem telefone"}</p>
+              <div className="flex items-center gap-2">
+                <ContactActions contact={contact} />
+                {onEdit && (
+                  <button onClick={onEdit} aria-label={`Editar ${contact.name}`} className="ml-auto grid h-9 w-9 place-items-center rounded-full bg-[#f2f2ee] hover:bg-neutral-200">
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
 /* ---------- formulário de contato ---------- */
 export function ContactEditor({
   contact,
@@ -422,6 +500,8 @@ export function OppEditor({
   opp,
   clients,
   clientId,
+  projects,
+  projectId,
   onSave,
   onDelete,
   onCancel,
@@ -429,6 +509,9 @@ export function OppEditor({
   opp?: Opportunity;
   clients?: Client[];
   clientId?: number;
+  /** projetos do cliente, para ligar a oportunidade a um deles */
+  projects?: { id: number; name: string }[];
+  projectId?: number;
   onSave: (o: Opportunity) => void;
   onDelete?: () => void;
   onCancel: () => void;
@@ -442,6 +525,7 @@ export function OppEditor({
     probability: String(opp?.probability ?? 10),
     closeDate: opp?.closeDate ?? todayIso(),
     notes: opp?.notes ?? "",
+    projectId: opp?.projectId ?? projectId ?? 0,
   });
   const [error, setError] = useState("");
   const set = (k: keyof typeof o, v: string | number) => setO((x) => ({ ...x, [k]: v }));
@@ -462,6 +546,7 @@ export function OppEditor({
       closeDate: o.closeDate,
       notes: o.notes.trim(),
       contactId: opp?.contactId,
+      projectId: o.projectId || undefined,
     });
   };
 
@@ -514,6 +599,19 @@ export function OppEditor({
           <span className={smallLabel}>Previsão de fechamento</span>
           <input type="date" value={o.closeDate} onChange={(e) => set("closeDate", e.target.value)} className={field} />
         </label>
+        {projects && projects.length > 0 && (
+          <label>
+            <span className={smallLabel}>Projeto</span>
+            <select value={o.projectId} onChange={(e) => set("projectId", Number(e.target.value))} className={field}>
+              <option value={0}>Sem projeto</option>
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label className="sm:col-span-2">
           <span className={smallLabel}>Anotações</span>
           <input value={o.notes} onChange={(e) => set("notes", e.target.value)} className={field} placeholder="Próximo passo, dor do cliente..." />

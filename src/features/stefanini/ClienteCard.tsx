@@ -36,6 +36,7 @@ export function BrandSeal({ client, size = 56 }: { client: Pick<Client, "name" |
 
 export interface ClientStats {
   people: number;
+  projects: number;
   open: number;
   acts: number;
   last?: string;
@@ -72,7 +73,7 @@ export function ClientBrandCard({ client, stats, onOpen }: { client: Client; sta
 
       <div className="mt-4 grid grid-cols-3 rounded-2xl py-2.5 text-center backdrop-blur-sm" style={{ background: glass }}>
         {[
-          [String(stats.people), "contatos"],
+          [String(stats.projects), stats.projects === 1 ? "projeto" : "projetos"],
           [String(stats.open), "oportunid."],
           [stats.last ? fmtDate(stats.last).slice(0, 6) : "—", "última conversa"],
         ].map(([v, k], i) => (
@@ -155,6 +156,12 @@ export function ClientMiniCard({ client, stats, onOpen }: { client: Client; stat
             {stats.open}
           </b>{" "}
           oport.
+        </span>
+        <span>
+          <b className="text-sm tabular-nums" style={{ color: b.ink }}>
+            {stats.projects}
+          </b>{" "}
+          proj.
         </span>
         <span>
           <b className="text-sm tabular-nums" style={{ color: b.ink }}>

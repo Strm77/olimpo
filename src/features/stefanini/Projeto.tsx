@@ -1,28 +1,44 @@
 import { useState, type ReactNode } from "react";
-import { ArrowRight, Boxes, Cpu, ExternalLink, FileText, GitBranch, Pencil, Plug, Server, TriangleAlert } from "lucide-react";
+import { ArrowRight, Boxes, Cpu, ExternalLink, FileText, GitBranch, Pencil, Plug, Server, TriangleAlert, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { field, smallLabel, whiteCard } from "@/features/cofrinho/ui";
-import { brl, fmtDate, parseBRL, todayIso, type Client, type StefaniniStore, type TechInfo } from "./data";
+import { PROJECT_HEALTH, PROJECT_STATUS, brl, fmtDate, parseBRL, todayIso, type Project, type ProjectHealth, type ProjectStatus, type StefaniniStore, type TechInfo } from "./data";
 import { EditorButtons } from "./parts";
 
-/** "Sobre o projeto" com duas visões: Negócio (do que se trata) e Técnico (como funciona por dentro). */
-export function ProjectPanel({ store, client, title = "Sobre o projeto", headerExtra }: { store: StefaniniStore; client: Client; title?: string; headerExtra?: ReactNode }) {
-  const { aboutView: view, setAboutView: setView, setClients } = store;
-  const [editing, setEditing] = useState(false);
+/** Um projeto do cliente com duas visões: Negócio (do que se trata) e Técnico (como funciona por dentro). */
+export function ProjectPanel({
+  store,
+  project,
+  title,
+  headerExtra,
+  startEditing = false,
+  onClose,
+}: {
+  store: StefaniniStore;
+  project: Project;
+  title?: string;
+  headerExtra?: ReactNode;
+  startEditing?: boolean;
+  onClose?: () => void;
+}) {
+  const { aboutView: view, setAboutView: setView, saveProject, removeProject } = store;
+  const [editing, setEditing] = useState(startEditing);
 
-  const save = (patch: Partial<Client>) => {
-    setClients((l) => l.map((x) => (x.id === client.id ? { ...x, ...patch } : x)));
+  const save = (patch: Partial<Project>) => {
+    saveProject({ ...project, ...patch });
     setEditing(false);
   };
 
   return (
-    <section className={whiteCard} aria-label={`${title} — ${client.name}`} data-testid="projeto">
+    <section className={whiteCard} aria-label={`Projeto ${project.name}`} data-testid="projeto">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#dfe7ff] text-[#2147c9] [&_svg]:h-4 [&_svg]:w-4">{view === "tecnico" ? <Cpu /> : <FileText />}</span>
-          <div>
-            <p className="text-xl font-light">{title}</p>
-            <p className="text-sm text-neutral-500">{view === "tecnico" ? `Como funciona tecnicamente · atualizado em ${fmtDate(client.tech.updatedAt)}` : "Do que se trata, escopo e contrato"}</p>
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-acid-soft text-ink [&_svg]:h-4 [&_svg]:w-4">
+            {view === "tecnico" ? <Cpu /> : <FileText />}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-xl font-light">{title ?? (project.name || "Projeto sem nome")}</p>
+            <p className="text-sm text-neutral-500">{view === "tecnico" ? `Como funciona tecnicamente · atualizado em ${fmtDate(project.tech.updatedAt)}` : "Do que se trata, escopo e contrato"}</p>
           </div>
           {headerExtra}
         </div>
@@ -44,8 +60,13 @@ export function ProjectPanel({ store, client, title = "Sobre o projeto", headerE
             ))}
           </div>
           {!editing && (
-            <button onClick={() => setEditing(true)} aria-label={view === "tecnico" ? "Editar visão técnica" : "Editar sobre o projeto"} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#f2f2ee] hover:bg-neutral-200">
+            <button onClick={() => setEditing(true)} aria-label={view === "tecnico" ? "Editar visão técnica" : "Editar projeto"} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#f2f2ee] hover:bg-neutral-200">
               <Pencil className="h-3.5 w-3.5" />
+            </button>
+          )}
+          {onClose && (
+            <button onClick={onClose} aria-label="Fechar projeto" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#f2f2ee] hover:bg-neutral-200">
+              <X className="h-4 w-4" />
             </button>
           )}
         </div>
@@ -53,30 +74,40 @@ export function ProjectPanel({ store, client, title = "Sobre o projeto", headerE
 
       {view === "negocio" ? (
         editing ? (
-          <AboutEditor client={client} onCancel={() => setEditing(false)} onSave={(about) => save({ about })} />
+          <ProjectEditor
+            store={store}
+            project={project}
+            onCancel={() => setEditing(false)}
+            onSave={(p) => save(p)}
+            onDelete={() => {
+              if (!window.confirm(`Excluir o projeto "${project.name}"? Oportunidades, atividades e histórico continuam no cliente.`)) return;
+              removeProject(project.id);
+              onClose?.();
+            }}
+          />
         ) : (
-          <BusinessView client={client} />
+          <BusinessView project={project} />
         )
       ) : editing ? (
-        <TechEditor tech={client.tech} onCancel={() => setEditing(false)} onSave={(tech) => save({ tech })} />
+        <TechEditor tech={project.tech} onCancel={() => setEditing(false)} onSave={(tech) => save({ tech })} />
       ) : (
-        <TechView tech={client.tech} onEdit={() => setEditing(true)} />
+        <TechView tech={project.tech} onEdit={() => setEditing(true)} />
       )}
     </section>
   );
 }
 
-function BusinessView({ client }: { client: Client }) {
+function BusinessView({ project }: { project: Project }) {
   return (
     <div className="mt-4 space-y-4">
-      <p className="leading-relaxed text-neutral-800">{client.about.summary || "Descreva aqui o projeto."}</p>
-      {client.about.scope.length > 0 && (
+      <p className="leading-relaxed text-neutral-800">{project.summary || "Descreva aqui do que se trata o projeto."}</p>
+      {project.scope.length > 0 && (
         <div>
           <p className="text-xs text-neutral-500">Escopo</p>
           <ul className="mt-1.5 space-y-1.5">
-            {client.about.scope.map((s) => (
+            {project.scope.map((s) => (
               <li key={s} className="flex gap-2 text-sm">
-                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#3b6cf6]" />
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-acid-600" />
                 {s}
               </li>
             ))}
@@ -85,10 +116,10 @@ function BusinessView({ client }: { client: Client }) {
       )}
       <dl className="grid grid-cols-2 gap-2 text-sm">
         {[
-          ["Tecnologias", client.about.stack],
-          ["Equipe", client.about.team],
-          ["Período", client.about.period],
-          ["Valor do contrato", client.about.contractValue ? brl.format(client.about.contractValue) : "—"],
+          ["Tecnologias", project.stack],
+          ["Equipe", project.team],
+          ["Período", project.period],
+          ["Valor do contrato", project.contractValue ? brl.format(project.contractValue) : "—"],
         ].map(([k, v]) => (
           <div key={k} className="rounded-2xl bg-[#f6f6f3] px-3 py-2">
             <dt className="text-[11px] text-neutral-500">{k}</dt>
@@ -287,30 +318,74 @@ function TechEditor({ tech, onSave, onCancel }: { tech: TechInfo; onSave: (t: Te
   );
 }
 
-function AboutEditor({ client, onSave, onCancel }: { client: Client; onSave: (a: Client["about"]) => void; onCancel: () => void }) {
-  const a = client.about;
-  const [summary, setSummary] = useState(a.summary);
-  const [scope, setScope] = useState(a.scope.join("\n"));
-  const [stack, setStack] = useState(a.stack);
-  const [period, setPeriod] = useState(a.period);
-  const [team, setTeam] = useState(a.team);
-  const [value, setValue] = useState(a.contractValue ? String(a.contractValue).replace(".", ",") : "");
+export function ProjectEditor({
+  store,
+  project,
+  onSave,
+  onCancel,
+  onDelete,
+}: {
+  store: StefaniniStore;
+  project: Project;
+  onSave: (p: Project) => void;
+  onCancel: () => void;
+  onDelete?: () => void;
+}) {
+  const [name, setName] = useState(project.name);
+  const [status, setStatus] = useState<ProjectStatus>(project.status);
+  const [health, setHealth] = useState<ProjectHealth>(project.health);
+  const [summary, setSummary] = useState(project.summary);
+  const [scope, setScope] = useState(project.scope.join("\n"));
+  const [stack, setStack] = useState(project.stack);
+  const [period, setPeriod] = useState(project.period);
+  const [team, setTeam] = useState(project.team);
+  const [value, setValue] = useState(project.contractValue ? String(project.contractValue).replace(".", ",") : "");
+  const [people, setPeople] = useState<number[]>(project.contactIds);
+  const [error, setError] = useState("");
+  const theirContacts = store.contacts.filter((c) => c.clientId === project.clientId);
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        onSave({ summary: summary.trim(), scope: lines(scope), stack, period, team, contractValue: parseBRL(value) ?? 0 });
+        if (!name.trim()) return setError("Dê um nome ao projeto.");
+        onSave({ ...project, name: name.trim(), status, health, summary: summary.trim(), scope: lines(scope), stack, period, team, contractValue: parseBRL(value) ?? 0, contactIds: people });
       }}
       className="mt-4 space-y-3"
-      aria-label="Editar sobre o projeto"
+      aria-label="Editar projeto"
     >
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <label className="sm:col-span-2">
+          <span className={smallLabel}>Nome do projeto</span>
+          <input autoFocus={!project.name} value={name} onChange={(e) => setName(e.target.value)} className={field} placeholder="Ex.: Sustentação do Portal" />
+        </label>
+        <label>
+          <span className={smallLabel}>Situação</span>
+          <select value={status} onChange={(e) => setStatus(e.target.value as ProjectStatus)} className={field}>
+            {Object.entries(PROJECT_STATUS).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className={smallLabel}>Saúde</span>
+          <select value={health} onChange={(e) => setHealth(e.target.value as ProjectHealth)} className={field}>
+            {Object.entries(PROJECT_HEALTH).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       <label className="block">
         <span className={smallLabel}>Do que se trata</span>
-        <textarea value={summary} onChange={(e) => setSummary(e.target.value)} rows={4} className={area} />
+        <textarea value={summary} onChange={(e) => setSummary(e.target.value)} rows={3} className={area} />
       </label>
       <label className="block">
         <span className={smallLabel}>Escopo (um item por linha)</span>
-        <textarea value={scope} onChange={(e) => setScope(e.target.value)} rows={4} className={area} />
+        <textarea value={scope} onChange={(e) => setScope(e.target.value)} rows={3} className={area} />
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
         <label>
@@ -323,14 +398,40 @@ function AboutEditor({ client, onSave, onCancel }: { client: Client; onSave: (a:
         </label>
         <label>
           <span className={smallLabel}>Período</span>
-          <input value={period} onChange={(e) => setPeriod(e.target.value)} className={field} />
+          <input value={period} onChange={(e) => setPeriod(e.target.value)} className={field} placeholder="jan/2025 a dez/2026" />
         </label>
         <label>
           <span className={smallLabel}>Valor do contrato</span>
           <input value={value} onChange={(e) => setValue(e.target.value)} className={field} inputMode="decimal" />
         </label>
       </div>
-      <EditorButtons onCancel={onCancel} />
+      {theirContacts.length > 0 && (
+        <div>
+          <span className={smallLabel}>Quem do cliente participa deste projeto</span>
+          <div className="flex flex-wrap gap-1.5">
+            {theirContacts.map((c) => {
+              const on = people.includes(c.id);
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setPeople((l) => (on ? l.filter((x) => x !== c.id) : [...l, c.id]))}
+                  className={cn("rounded-full px-3 py-1 text-xs", on ? "bg-ink text-white" : "bg-[#f2f2ee] text-neutral-600")}
+                >
+                  {c.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-red-600">
+          {error}
+        </p>
+      )}
+      <EditorButtons onCancel={onCancel} onDelete={onDelete} />
     </form>
   );
 }

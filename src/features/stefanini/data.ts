@@ -2,7 +2,7 @@
  * Stefanini — mini CRM: tipos, dados de exemplo e estado.
  * Tudo em memória (some ao recarregar). Os dados de exemplo são fictícios.
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePersisted } from "@/lib/storage";
 import { useFechamentoStore } from "./fechamentoStore";
 
@@ -61,6 +61,57 @@ export interface Contact {
   level?: number;
 }
 
+/* ---------- projetos: um cliente pode ter vários ---------- */
+export type ProjectStatus = "proposta" | "implantacao" | "andamento" | "pausado" | "encerrado";
+export type ProjectHealth = "verde" | "amarelo" | "vermelho";
+export interface Project {
+  id: number;
+  clientId: number;
+  name: string;
+  status: ProjectStatus;
+  health: ProjectHealth;
+  summary: string; // do que se trata
+  scope: string[];
+  stack: string;
+  period: string; // ex.: "jan/2025 a dez/2026"
+  contractValue: number;
+  team: string;
+  /** pessoas do cliente envolvidas neste projeto */
+  contactIds: number[];
+  /** visão técnica: como o projeto funciona por dentro */
+  tech: TechInfo;
+  createdAt: string;
+}
+export const PROJECT_STATUS: Record<ProjectStatus, { label: string; cls: string }> = {
+  proposta: { label: "Proposta", cls: "bg-[#dfe7ff] text-[#2147c9]" },
+  implantacao: { label: "Implantação", cls: "bg-amber-100 text-amber-800" },
+  andamento: { label: "Em andamento", cls: "bg-emerald-100 text-emerald-800" },
+  pausado: { label: "Pausado", cls: "bg-[#f2f2ee] text-neutral-600" },
+  encerrado: { label: "Encerrado", cls: "bg-neutral-200 text-neutral-600" },
+};
+export const PROJECT_HEALTH: Record<ProjectHealth, { label: string; color: string }> = {
+  verde: { label: "Saudável", color: "#22c55e" },
+  amarelo: { label: "Atenção", color: "#f59e0b" },
+  vermelho: { label: "Crítico", color: "#ef4444" },
+};
+export const isLiveProject = (p: Project) => p.status !== "encerrado";
+export const emptyProject = (clientId: number, name = ""): Project => ({
+  id: Date.now(),
+  clientId,
+  name,
+  status: "andamento",
+  health: "verde",
+  summary: "",
+  scope: [],
+  stack: "",
+  period: "",
+  contractValue: 0,
+  team: "",
+  contactIds: [],
+  tech: emptyTech(),
+  createdAt: todayIso(),
+});
+
 export interface TimelineEvent {
   id: number;
   clientId: number;
@@ -69,6 +120,7 @@ export interface TimelineEvent {
   title: string;
   text: string;
   contactId?: number;
+  projectId?: number;
 }
 
 export interface Opportunity {
@@ -81,6 +133,7 @@ export interface Opportunity {
   closeDate: string;
   notes: string;
   contactId?: number;
+  projectId?: number;
 }
 
 /* ---------- atividades (o que precisa ser feito) ---------- */
@@ -96,6 +149,7 @@ export interface Activity {
   clientId?: number;
   contactId?: number; // com quem (contato do cliente)
   oppId?: number; // oportunidade ligada
+  projectId?: number; // projeto do cliente
   createdAt: string;
   doneAt?: string;
   /** registro criado no Histórico do cliente quando a atividade foi concluída */
@@ -221,6 +275,35 @@ export function useStefaniniStore() {
   const [opps, setOpps] = usePersisted<Opportunity[]>("stefanini:oportunidades", []);
   const [plan, setPlan] = usePersisted<Plan>("stefanini:planejamento", emptyPlan);
   const [activities, setActivities] = usePersisted<Activity[]>("stefanini:atividades", []);
+  const [projects, setProjects] = usePersisted<Project[]>("stefanini:projetos", []);
+  /* antes cada cliente tinha um único "Sobre o projeto": se havia algo preenchido, vira o 1º projeto */
+  useEffect(() => {
+    if (projects.length) return;
+    const filled = clients.filter((c) => c.about && (c.about.scope?.length || c.about.stack || c.about.period || c.about.team || c.about.contractValue || c.tech?.overview || c.tech?.flow?.length || c.tech?.components?.length));
+    if (!filled.length) return;
+    setProjects(
+      filled.map((c, i) => ({
+        ...emptyProject(c.id, "Projeto principal"),
+        id: Date.now() + i,
+        summary: c.about.summary,
+        scope: c.about.scope ?? [],
+        stack: c.about.stack ?? "",
+        period: c.about.period ?? "",
+        contractValue: c.about.contractValue ?? 0,
+        team: c.about.team ?? "",
+        tech: c.tech ?? emptyTech(),
+      }))
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clients.length]);
+  const saveProject = (p: Project) => setProjects((l) => (l.some((x) => x.id === p.id) ? l.map((x) => (x.id === p.id ? p : x)) : [...l, p]));
+  const removeProject = (id: number) => {
+    setProjects((l) => l.filter((x) => x.id !== id));
+    const strip = <T extends { projectId?: number }>(l: T[]) => l.map((x) => (x.projectId === id ? { ...x, projectId: undefined } : x));
+    setOpps(strip);
+    setActivities(strip);
+    setEvents(strip);
+  };
   /* fechamento do ano: estrutura vazia, preenchida à mão */
   const fechamento = useFechamentoStore();
   /* navegação da Stefanini (o painel lateral também usa) */
@@ -264,7 +347,7 @@ export function useStefaniniStore() {
         next.eventId = eventId;
         setEvents((l) => [
           ...l,
-          { id: eventId, clientId: cur.clientId!, date: today, type: "entrega", title: `Atividade concluída: ${cur.title}`, text: cur.notes, contactId: cur.contactId },
+          { id: eventId, clientId: cur.clientId!, date: today, type: "entrega", title: `Atividade concluída: ${cur.title}`, text: cur.notes, contactId: cur.contactId, projectId: cur.projectId },
         ]);
       }
     } else if (status !== "feita" && was === "feita") {
@@ -282,6 +365,7 @@ export function useStefaniniStore() {
     setEvents((l) => l.filter((e) => e.clientId !== id));
     setOpps((l) => l.filter((o) => o.clientId !== id));
     setActivities((l) => l.filter((a) => a.clientId !== id));
+    setProjects((l) => l.filter((p) => p.clientId !== id));
     setPlan((p) => ({ ...p, actions: p.actions.map((a) => (a.clientId === id ? { ...a, clientId: undefined } : a)) }));
   };
 
@@ -292,6 +376,7 @@ export function useStefaniniStore() {
     setEvents([]);
     setOpps([]);
     setActivities([]);
+    setProjects([]);
     setPlan(emptyPlan());
   };
 
@@ -300,6 +385,7 @@ export function useStefaniniStore() {
   const sold = wonInYear.reduce((a, o) => a + o.value, 0);
 
   return { tab, setTab, openClient, setOpenClient, aboutView, setAboutView, goClient, clients, setClients, contacts, setContacts, events, setEvents, opps, setOpps, plan, setPlan, removeClient, clearAll, sold, wonInYear, fechamento,
+    projects, setProjects, saveProject, removeProject,
     activities, saveActivity, setActivityStatus, removeActivity, activityClient, setActivityClient, goActivities };
 }
 

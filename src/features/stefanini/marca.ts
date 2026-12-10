@@ -87,3 +87,31 @@ export function brandOf(client: Pick<Client, "name" | "color">): Brand {
   const primary = /^#[0-9a-f]{6}$/i.test(client.color) ? client.color : "#3b6cf6";
   return { primary, accent: mix(primary, "#ffffff", 0.55), ink: readableOn(primary), mark: shortMark(client.name) || "?" };
 }
+
+const rgb = (hex: string) =>
+  hex
+    .replace("#", "")
+    .match(/.{2}/g)!
+    .map((x) => parseInt(x, 16))
+    .join(" ");
+
+/**
+ * Variáveis CSS para pintar uma tela inteira com as cores do cliente:
+ * o destaque (--acid, usado nos botões e realces) vira a cor da marca,
+ * clareada quando for escura demais para texto preto em cima.
+ */
+export function brandVars(client: Pick<Client, "name" | "color">): Record<string, string> {
+  const b = brandOf(client);
+  // escolhe a cor mais clara entre principal e destaque, e garante contraste com texto preto
+  let base = luminance(b.accent) >= luminance(b.primary) ? b.accent : b.primary;
+  let guard = 0;
+  while (luminance(base) < 0.32 && guard++ < 8) base = mix(base, "#ffffff", 0.22);
+  return {
+    "--acid": rgb(base),
+    "--acid-600": rgb(mix(base, "#000000", 0.12)),
+    "--acid-soft": rgb(mix(base, "#ffffff", 0.78)),
+    "--brand": b.primary,
+    "--brand-accent": b.accent,
+    "--brand-ink": b.ink,
+  };
+}

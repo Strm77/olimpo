@@ -22,6 +22,10 @@ import {
   isActivityLate,
   isOpen,
   parseBRL,
+  PROJECT_HEALTH,
+  PROJECT_STATUS,
+  emptyProject,
+  type Project,
   type StefaniniStore,
   type StefTab,
 } from "./data";
@@ -29,7 +33,8 @@ import { ProjectPanel } from "./Projeto";
 import { Fechamento } from "./Fechamento";
 import { ClienteDetalhe, HeaderEditor, SectionTitle } from "./ClienteDetalhe";
 import { Atividades, activityGroup, dueText } from "./Atividades";
-import { brandOf } from "./marca";
+import { brandOf, brandVars } from "./marca";
+import { ProjectEditor } from "./Projeto";
 import { ClientAvatar, ContactActions, ContactCard, ContactEditor, OppCard, OppEditor } from "./parts";
 import { ClientBrandCard, ClientMiniCard, type ClientStats } from "./ClienteCard";
 import { Mascote, NivelDots, Termometro, contactInsight, tempInfo } from "./perfil";
@@ -54,7 +59,7 @@ export function Stefanini({ store, tasks, setTasks }: { store: StefaniniStore; t
   const counts: Partial<Record<Tab, number>> = {
     clientes: store.clients.length,
     atividades: store.activities.filter((a) => a.status !== "feita").length,
-    projetos: store.clients.length,
+    projetos: store.projects.length,
     contatos: store.contacts.length,
     oportunidades: store.opps.filter(isOpen).length,
   };
@@ -543,6 +548,7 @@ function clientStats(store: StefaniniStore, id: number): ClientStats {
   const last = store.events.filter((e) => e.clientId === id).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
   return {
     people: people.length,
+    projects: store.projects.filter((p) => p.clientId === id && p.status !== "encerrado").length,
     open: store.opps.filter((o) => o.clientId === id && isOpen(o)).length,
     acts: store.activities.filter((a) => a.clientId === id && a.status !== "feita").length,
     last: last?.date,
@@ -952,40 +958,102 @@ function Planejamento({ store }: { store: StefaniniStore }) {
 
 /* ======================= Projetos (todos os clientes) ======================= */
 function Projetos({ store }: { store: StefaniniStore }) {
-  const { clients, goClient } = store;
-  const [sel, setSel] = useState<number>(clients[0]?.id ?? 0);
-  const client = clients.find((c) => c.id === sel) ?? clients[0];
-  if (!client) return <p className="text-sm text-neutral-500">Cadastre um cliente para descrever o projeto.</p>;
+  const { clients, projects, goClient, saveProject } = store;
+  const [sel, setSel] = useState<number | null>(null);
+  const [draft, setDraft] = useState<Project | null>(null);
+  const [q, setQ] = useState("");
+  const project = projects.find((p) => p.id === sel) ?? projects[0];
+  const client = project && clients.find((c) => c.id === project.clientId);
+  if (!clients.length) return <p className="text-sm text-neutral-500">Cadastre um cliente para descrever os projetos.</p>;
+  const query = q.trim().toLowerCase();
+  const groups = clients
+    .map((c) => ({ c, items: projects.filter((p) => p.clientId === c.id && (!query || `${p.name} ${c.name}`.toLowerCase().includes(query))) }))
+    .filter((g) => g.items.length);
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-[260px_minmax(0,1fr)]">
-      <nav aria-label="Projetos por cliente" className="flex gap-2 overflow-x-auto pb-1 xl:flex-col xl:overflow-visible">
-        {clients.map((c) => (
-          <button
-            key={c.id}
-            onClick={() => setSel(c.id)}
-            aria-pressed={c.id === client.id}
-            className={cn("flex shrink-0 items-center gap-3 rounded-[20px] p-3 text-left transition-colors", c.id === client.id ? "bg-ink text-white" : "bg-white hover:bg-[#ecece7]")}
+    <div className="grid items-start gap-5 xl:grid-cols-[300px_minmax(0,1fr)]">
+      <nav aria-label="Projetos por cliente" className="space-y-3">
+        <div className="flex gap-2">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar projeto" aria-label="Buscar projeto" className={cn(field, "h-11 bg-white pl-10")} />
+          </div>
+          <select
+            value=""
+            onChange={(e) => e.target.value && setDraft(emptyProject(Number(e.target.value)))}
+            aria-label="Novo projeto para o cliente"
+            className="h-11 w-[120px] shrink-0 rounded-full bg-acid px-3 text-sm font-medium text-ink outline-none"
           >
-            <ClientAvatar client={c} size="sm" />
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-medium">{c.name}</span>
-              <span className={cn("block truncate text-xs", c.id === client.id ? "text-white/60" : "text-neutral-500")}>
-                {c.tech.overview ? `técnico atualizado em ${fmtDate(c.tech.updatedAt)}` : "sem visão técnica"}
-              </span>
-            </span>
-          </button>
-        ))}
+            <option value="">+ Projeto</option>
+            {clients.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </div>
+        {groups.length === 0 && <p className="px-1 text-sm text-neutral-500">{projects.length ? "Nada encontrado." : "Nenhum projeto ainda. Use + Projeto e escolha o cliente."}</p>}
+        <div className="flex gap-3 overflow-x-auto pb-1 xl:flex-col xl:overflow-visible">
+          {groups.map(({ c, items }) => {
+            const b = brandOf(c);
+            return (
+              <div key={c.id} className="w-[260px] shrink-0 overflow-hidden rounded-[20px] bg-white xl:w-auto">
+                <button onClick={() => goClient(c.id)} className="grain flex w-full items-center gap-2.5 px-3 py-2.5 text-left" style={{ background: b.primary, color: b.ink }} aria-label={`Abrir cliente ${c.name}`}>
+                  <ClientAvatar client={c} size="sm" />
+                  <span className="min-w-0 flex-1 truncate text-sm font-semibold">{c.name}</span>
+                  <span className="text-xs opacity-75">{items.length}</span>
+                </button>
+                <ul className="p-1.5">
+                  {items.map((p) => (
+                    <li key={p.id}>
+                      <button
+                        onClick={() => setSel(p.id)}
+                        aria-pressed={p.id === project?.id}
+                        className={cn("flex w-full items-center gap-2 rounded-2xl px-3 py-2 text-left text-sm", p.id === project?.id ? "bg-ink text-white" : "hover:bg-[#f2f2ee]")}
+                      >
+                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: PROJECT_HEALTH[p.health].color }} />
+                        <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                        <span className={cn("shrink-0 text-[11px]", p.id === project?.id ? "text-white/60" : "text-neutral-400")}>{PROJECT_STATUS[p.status].label}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
       </nav>
-      <ProjectPanel
-        store={store}
-        client={client}
-        title={client.name}
-        headerExtra={
-          <button onClick={() => goClient(client.id, store.aboutView)} className="text-sm text-[#2147c9] hover:underline">
-            abrir cliente →
-          </button>
-        }
-      />
+      <div className="space-y-5">
+        {draft && (
+          <section className={cn(whiteCard, "border-2 border-dashed border-neutral-300")}>
+            <p className="text-sm font-medium">Novo projeto · {clients.find((c) => c.id === draft.clientId)?.name}</p>
+            <ProjectEditor
+              store={store}
+              project={draft}
+              onCancel={() => setDraft(null)}
+              onSave={(p) => {
+                saveProject(p);
+                setDraft(null);
+                setSel(p.id);
+              }}
+            />
+          </section>
+        )}
+        {project && client && (
+          <div style={brandVars(client) as React.CSSProperties}>
+            <ProjectPanel
+              key={project.id}
+              store={store}
+              project={project}
+              title={`${project.name}`}
+              headerExtra={
+                <button onClick={() => goClient(client.id, store.aboutView)} className="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: brandOf(client).primary, color: brandOf(client).ink }}>
+                  {client.name} →
+                </button>
+              }
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

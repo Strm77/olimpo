@@ -211,6 +211,7 @@ function ActivityRow({ store, a, showClient, onEdit, onClient }: { store: Stefan
   const client = clients.find((c) => c.id === a.clientId);
   const who = contacts.find((c) => c.id === a.contactId);
   const opp = opps.find((o) => o.id === a.oppId);
+  const project = store.projects.find((p) => p.id === a.projectId);
   const done = a.status === "feita";
   const late = isActivityLate(a);
   return (
@@ -237,6 +238,7 @@ function ActivityRow({ store, a, showClient, onEdit, onClient }: { store: Stefan
               {client.name}
             </button>
           )}
+          {project && <span className="rounded-full bg-acid-soft px-2 py-0.5 text-ink">{project.name}</span>}
           {who && <span>com {who.name}</span>}
           {opp && <span className="truncate">· {opp.title}</span>}
           {done && a.doneAt && <span>· feita em {fmtDate(a.doneAt)}</span>}
@@ -282,10 +284,12 @@ function ActivityForm({ store, activity, fixedClient, onClose }: { store: Stefan
     clientId: activity?.clientId ?? fixedClient,
     contactId: activity?.contactId,
     oppId: activity?.oppId,
+    projectId: activity?.projectId,
   });
   const [err, setErr] = useState("");
   const people = contacts.filter((c) => c.clientId === d.clientId);
   const theirOpps = opps.filter((o) => o.clientId === d.clientId);
+  const theirProjects = store.projects.filter((p) => p.clientId === d.clientId);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -300,6 +304,7 @@ function ActivityForm({ store, activity, fixedClient, onClose }: { store: Stefan
       clientId: d.clientId,
       contactId: people.some((p) => p.id === d.contactId) ? d.contactId : undefined,
       oppId: theirOpps.some((o) => o.id === d.oppId) ? d.oppId : undefined,
+      projectId: theirProjects.some((p) => p.id === d.projectId) ? d.projectId : undefined,
     } as Activity);
     onClose();
   };
@@ -326,7 +331,7 @@ function ActivityForm({ store, activity, fixedClient, onClose }: { store: Stefan
           <select
             id="atv-cliente"
             value={d.clientId ?? ""}
-            onChange={(e) => setD({ ...d, clientId: e.target.value ? Number(e.target.value) : undefined, contactId: undefined, oppId: undefined })}
+            onChange={(e) => setD({ ...d, clientId: e.target.value ? Number(e.target.value) : undefined, contactId: undefined, oppId: undefined, projectId: undefined })}
             className={field}
           >
             <option value="">Sem cliente</option>
@@ -368,8 +373,23 @@ function ActivityForm({ store, activity, fixedClient, onClose }: { store: Stefan
           </select>
         </div>
       </div>
-      {d.clientId !== undefined && (people.length > 0 || theirOpps.length > 0) && (
-        <div className="grid gap-3 sm:grid-cols-2">
+      {d.clientId !== undefined && (people.length > 0 || theirOpps.length > 0 || theirProjects.length > 0) && (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {theirProjects.length > 0 && (
+            <div>
+              <label htmlFor="atv-projeto" className={smallLabel}>
+                Projeto
+              </label>
+              <select id="atv-projeto" value={d.projectId ?? ""} onChange={(e) => setD({ ...d, projectId: e.target.value ? Number(e.target.value) : undefined })} className={field}>
+                <option value="">Sem projeto</option>
+                {theirProjects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           {people.length > 0 && (
             <div>
               <label htmlFor="atv-contato" className={smallLabel}>
