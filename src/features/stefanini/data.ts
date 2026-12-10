@@ -55,6 +55,10 @@ export interface Contact {
   email: string;
   tags: ContactTag[];
   primary?: boolean;
+  /** temperatura do relacionamento 0–100 (manual); sem valor = automática */
+  temp?: number;
+  /** nível de relacionamento 1–5 (Conhecido → Parceiro) */
+  level?: number;
 }
 
 export interface TimelineEvent {

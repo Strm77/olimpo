@@ -2,8 +2,8 @@
  * Stefanini — mini CRM pessoal. O foco é o cliente: contatos, histórico,
  * projeto e oportunidades, mais a meta de vendas e o planejamento do ano.
  */
-import { useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import { ArrowUpRight, Building2, CalendarCheck, CalendarRange, Check, Cpu, Home, Lightbulb, ListChecks, Pencil, Plus, Search, Target, Trash2, Users } from "lucide-react";
+import { useState, type Dispatch, type FormEvent, type ReactNode, type SetStateAction } from "react";
+import { AlertTriangle, ArrowUpRight, Building2, CalendarCheck, CalendarRange, Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Clock, Cpu, Home, Inbox, Lightbulb, ListChecks, Pencil, Plus, Search, Target, Thermometer, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { field, whiteCard } from "@/features/cofrinho/ui";
@@ -12,11 +12,12 @@ import {
   EVENT_TYPES,
   MONTHS,
   STAGES,
-  STATUS,
   brl,
   brlShort,
   fmtDate,
+  ACTIVITY_PRIORITY,
   activityOrder,
+  toIso,
   fromIso,
   isActivityLate,
   isOpen,
@@ -27,8 +28,11 @@ import {
 import { ProjectPanel } from "./Projeto";
 import { Fechamento } from "./Fechamento";
 import { ClienteDetalhe, HeaderEditor, SectionTitle } from "./ClienteDetalhe";
-import { Atividades, dueText } from "./Atividades";
+import { Atividades, activityGroup, dueText } from "./Atividades";
+import { brandOf } from "./marca";
 import { ClientAvatar, ContactActions, ContactCard, ContactEditor, OppCard, OppEditor } from "./parts";
+import { ClientBrandCard, ClientMiniCard, type ClientStats } from "./ClienteCard";
+import { Mascote, NivelDots, Termometro, contactInsight, tempInfo } from "./perfil";
 
 export { useStefaniniStore } from "./data";
 
@@ -142,6 +146,9 @@ function Inicio({
 
   return (
     <div className="space-y-5">
+      {/* ---------- atividades em primeiro plano ---------- */}
+      <AtividadesPainel store={store} goClient={goClient} goTab={goTab} />
+
       {/* ---------- meta ---------- */}
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="min-w-0 rounded-[26px] bg-ink p-5 text-white sm:p-7" data-testid="meta">
@@ -219,42 +226,45 @@ function Inicio({
         </div>
       </div>
 
-      {/* ---------- clientes com acesso rápido ---------- */}
-      <section className={whiteCard}>
+      {/* ---------- clientes: visão rápida com as cores de cada um ---------- */}
+      <section className={whiteCard} data-testid="inicio-clientes">
         <div className="flex items-end justify-between gap-3">
-          <SectionTitle icon={<Building2 />} title="Meus clientes" subtitle="Clique para ver tudo sobre o cliente" />
-          <button onClick={() => goTab("clientes")} className="hidden text-sm text-neutral-500 hover:text-ink sm:block">
+          <SectionTitle icon={<Building2 />} title="Meus clientes" subtitle="Os mais movimentados primeiro · clique para abrir" />
+          <button onClick={() => goTab("clientes")} className="text-sm text-neutral-500 hover:text-ink">
             Ver todos →
           </button>
         </div>
-        <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {clients.map((c) => {
-            const primary = contacts.find((p) => p.clientId === c.id && p.primary) ?? contacts.find((p) => p.clientId === c.id);
-            return (
-              <div key={c.id} className="flex flex-col gap-3 rounded-[22px] bg-[#f6f6f3] p-3">
-                <button onClick={() => goClient(c.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`Abrir cliente ${c.name}`}>
-                  <ClientAvatar client={c} />
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">{c.name}</span>
-                    <span className="block truncate text-xs text-neutral-500">{primary ? `${primary.name} · ${primary.phone}` : c.segment}</span>
-                  </span>
-                </button>
-                {primary && (
-                  <div className="pl-[56px]">
-                    <ContactActions contact={primary} />
-                  </div>
-                )}
-              </div>
-            );
-          })}
+        <div className="-mx-5 mt-4 flex snap-x gap-3 overflow-x-auto px-5 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3 2xl:grid-cols-4">
+          {clients.length === 0 && <p className="text-sm text-neutral-500">Nenhum cliente cadastrado.</p>}
+          {clients
+            .map((c) => ({ c, st: clientStats(store, c.id) }))
+            .sort((x, y) => y.st.open + y.st.acts - (x.st.open + x.st.acts) || (y.st.temp ?? 0) - (x.st.temp ?? 0))
+            .map(({ c, st }) => (
+              <ClientMiniCard key={c.id} client={c} stats={st} onOpen={() => goClient(c.id)} />
+            ))}
         </div>
       </section>
 
-      <div className="grid items-start gap-5 md:grid-cols-2 2xl:grid-cols-4">
+      <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
+        {/* ações do mês (do planejamento) */}
+        <section className={whiteCard}>
+          <SectionTitle icon={<CalendarRange />} title={`Ações de ${MONTHS[now.getMonth()].toLowerCase()}`} subtitle="Do planejamento do ano" />
+          <ul className="mt-4 space-y-2">
+            {monthActions.length === 0 && <li className="text-sm text-neutral-500">Nada planejado para este mês.</li>}
+            {monthActions.map((a) => (
+              <ActionItem key={a.id} store={store} id={a.id} />
+            ))}
+          </ul>
+          <button onClick={() => goTab("planejamento")} className="mt-1 py-2 text-sm text-neutral-500 hover:text-ink md:mt-3 md:py-0">
+            Abrir planejamento →
+          </button>
+        </section>
+
         {/* últimos acontecimentos */}
         <section className={whiteCard}>
           <SectionTitle icon={<ArrowUpRight />} title="Últimos acontecimentos" />
           <ol className="mt-4 space-y-3">
+            {recent.length === 0 && <li className="text-sm text-neutral-500">Nada registrado ainda.</li>}
             {recent.map((e) => {
               const c = clients.find((x) => x.id === e.clientId);
               return (
@@ -277,67 +287,178 @@ function Inicio({
           </ol>
         </section>
 
-        {/* ações do mês (do planejamento) */}
-        <section className={whiteCard}>
-          <SectionTitle icon={<CalendarRange />} title={`Ações de ${MONTHS[now.getMonth()].toLowerCase()}`} subtitle="Do planejamento do ano" />
-          <ul className="mt-4 space-y-2">
-            {monthActions.length === 0 && <li className="text-sm text-neutral-500">Nada planejado para este mês.</li>}
-            {monthActions.map((a) => (
-              <ActionItem key={a.id} store={store} id={a.id} />
-            ))}
-          </ul>
-          <button onClick={() => goTab("planejamento")} className="mt-1 py-2 text-sm text-neutral-500 hover:text-ink md:mt-3 md:py-0">
-            Abrir planejamento →
-          </button>
-        </section>
-
-        <ProximasAtividades store={store} goClient={goClient} goTab={goTab} />
-
         <TaskBlock group="stefanini" tasks={tasks} setTasks={setTasks} />
       </div>
+
+      {/* ---------- contatos (recolhido) ---------- */}
+      <ContatosColapso store={store} goTab={goTab} goClient={goClient} />
     </div>
   );
 }
 
-/** card do Início: as próximas atividades em aberto, atrasadas primeiro */
-function ProximasAtividades({ store, goClient, goTab }: { store: StefaniniStore; goClient: (id: number) => void; goTab: (t: Tab) => void }) {
+/* ---------- Início: painel de atividades por prazo ---------- */
+const DUE_COLS = [
+  { id: "atrasadas", label: "Atrasadas", icon: <AlertTriangle />, tone: "text-red-600", bg: "bg-red-50" },
+  { id: "hoje", label: "Hoje", icon: <Clock />, tone: "text-ink", bg: "bg-acid-soft" },
+  { id: "semana", label: "Próximos 7 dias", icon: <CalendarRange />, tone: "text-[#2147c9]", bg: "bg-[#eef2ff]" },
+  { id: "depois", label: "Mais para frente", icon: <Inbox />, tone: "text-neutral-600", bg: "bg-[#f6f6f3]" },
+] as const;
+
+function AtividadesPainel({ store, goClient, goTab }: { store: StefaniniStore; goClient: (id: number) => void; goTab: (t: Tab) => void }) {
+  const [title, setTitle] = useState("");
+  const [clientId, setClientId] = useState(0);
   const open = store.activities.filter((a) => a.status !== "feita").sort(activityOrder);
-  const late = open.filter(isActivityLate).length;
+  const groups = Object.fromEntries(DUE_COLS.map((c) => [c.id, [] as typeof open])) as Record<(typeof DUE_COLS)[number]["id"], typeof open>;
+  for (const a of open) {
+    const g = activityGroup(a);
+    (g === "sem_prazo" ? groups.depois : groups[g as keyof typeof groups])?.push(a);
+  }
+  const doneWeek = store.activities.filter((a) => a.status === "feita" && a.doneAt && Date.now() - +fromIso(a.doneAt) < 7 * 86_400_000).length;
+
+  const add = (e: FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+    const today = toIso(new Date());
+    store.saveActivity({ id: Date.now(), title: title.trim(), notes: "", status: "a_fazer", priority: "media", due: today, clientId: clientId || undefined, createdAt: today });
+    setTitle("");
+  };
+
   return (
-    <section className={whiteCard} data-testid="inicio-atividades">
-      <SectionTitle icon={<ListChecks />} title="Próximas atividades" subtitle={open.length ? `${open.length} em aberto${late ? ` · ${late} atrasada${late > 1 ? "s" : ""}` : ""}` : "Nada pendente"} />
-      <ul className="mt-4 space-y-2">
-        {open.length === 0 && <li className="text-sm text-neutral-500">Nenhuma atividade em aberto.</li>}
-        {open.slice(0, 6).map((a) => {
-          const c = store.clients.find((x) => x.id === a.clientId);
+    <section className={cn(whiteCard, "p-4 sm:p-6")} data-testid="inicio-atividades">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <SectionTitle
+          icon={<ListChecks />}
+          title="Minhas atividades"
+          subtitle={open.length ? `${open.length} em aberto${groups.atrasadas.length ? ` · ${groups.atrasadas.length} atrasada${groups.atrasadas.length > 1 ? "s" : ""}` : ""} · ${doneWeek} feita${doneWeek === 1 ? "" : "s"} na semana` : "Nada pendente 🎉"}
+        />
+        <button onClick={() => goTab("atividades")} className="text-sm text-neutral-500 hover:text-ink">
+          Abrir atividades →
+        </button>
+      </div>
+
+      <form onSubmit={add} className="mt-4 flex flex-col gap-2 sm:flex-row">
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nova atividade para hoje…" aria-label="Nova atividade" className={cn(field, "h-11 flex-1")} />
+        <div className="flex gap-2">
+          <select value={clientId} onChange={(e) => setClientId(Number(e.target.value))} aria-label="Cliente da atividade" className={cn(field, "h-11 min-w-0 flex-1 pr-8 sm:w-48 sm:flex-none")}>
+            <option value={0}>Sem cliente</option>
+            {store.clients.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <Button type="submit" variant="lime" className="h-11 shrink-0 px-4" disabled={!title.trim()}>
+            <Plus /> Adicionar
+          </Button>
+        </div>
+      </form>
+
+      <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        {DUE_COLS.map((col) => {
+          const items = groups[col.id];
           return (
-            <li key={a.id} className="flex items-start gap-3">
-              <button
-                onClick={() => store.setActivityStatus(a.id, "feita")}
-                aria-label={`Concluir ${a.title}`}
-                className="mt-0.5 h-5 w-5 shrink-0 rounded-full border-2 border-neutral-300 hover:border-ink"
-              />
-              <div className="min-w-0">
-                <p className="text-sm font-medium">{a.title}</p>
-                <p className="text-xs text-neutral-500">
-                  <span className={cn(isActivityLate(a) && "font-medium text-red-600")}>{dueText(a)}</span>
-                  {c && (
-                    <>
-                      {" · "}
-                      <button onClick={() => goClient(c.id)} className="text-[#2147c9] hover:underline">
-                        {c.name}
+            <div key={col.id} className={cn("flex min-w-0 flex-col rounded-[22px] p-3", col.bg)}>
+              <p className={cn("flex items-center gap-1.5 px-1 text-sm font-medium [&_svg]:h-4 [&_svg]:w-4", col.tone)}>
+                {col.icon} {col.label}
+                <span className="ml-auto rounded-full bg-white px-2 text-xs text-neutral-600">{items.length}</span>
+              </p>
+              <ul className="mt-2 space-y-1.5">
+                {items.length === 0 && <li className="px-1 py-2 text-xs text-neutral-500">Nada aqui.</li>}
+                {items.slice(0, 5).map((a) => {
+                  const c = store.clients.find((x) => x.id === a.clientId);
+                  const b = c ? brandOf(c) : null;
+                  return (
+                    <li key={a.id} className="flex items-start gap-2.5 rounded-2xl bg-white p-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+                      <button
+                        onClick={() => store.setActivityStatus(a.id, "feita")}
+                        aria-label={`Concluir ${a.title}`}
+                        className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-neutral-300 text-transparent hover:border-ink hover:text-ink"
+                      >
+                        <Check className="h-3 w-3" />
                       </button>
-                    </>
-                  )}
-                </p>
-              </div>
-            </li>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium leading-snug">
+                          <span className={cn("mr-1.5 inline-block h-2 w-2 rounded-full align-middle", ACTIVITY_PRIORITY[a.priority].dot)} title={`Prioridade ${ACTIVITY_PRIORITY[a.priority].label}`} />
+                          {a.title}
+                        </p>
+                        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
+                          <span className={cn(isActivityLate(a) && "font-medium text-red-600")}>{dueText(a)}</span>
+                          {c && b && (
+                            <button onClick={() => goClient(c.id)} className="max-w-full truncate rounded-full px-2 py-0.5 text-[10px] font-semibold" style={{ background: b.primary, color: b.ink }}>
+                              {c.name}
+                            </button>
+                          )}
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })}
+                {items.length > 5 && (
+                  <li>
+                    <button onClick={() => goTab("atividades")} className="px-1 text-xs text-neutral-500 hover:text-ink">
+                      + {items.length - 5} outras
+                    </button>
+                  </li>
+                )}
+              </ul>
+            </div>
           );
         })}
-      </ul>
-      <button onClick={() => goTab("atividades")} className="mt-1 py-2 text-sm text-neutral-500 hover:text-ink md:mt-3 md:py-0">
-        Abrir atividades →
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Início: contatos recolhidos, com o termômetro de cada um ---------- */
+function ContatosColapso({ store, goTab, goClient }: { store: StefaniniStore; goTab: (t: Tab) => void; goClient: (id: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const list = store.contacts
+    .map((c) => ({ c, i: contactInsight(c, store.events, store.opps, store.activities) }))
+    .sort((a, b) => b.i.temp - a.i.temp);
+  const cold = list.filter(({ i }) => i.temp < 25).length;
+  return (
+    <section className={whiteCard} data-testid="inicio-contatos">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center gap-3 text-left">
+        <SectionTitle icon={<Users />} title="Contatos" subtitle={`${list.length} pessoas${cold ? ` · ${cold} esfriando` : ""}`} />
+        <span className="ml-auto hidden -space-x-3 sm:flex">
+          {list.slice(0, 6).map(({ c, i }) => (
+            <Mascote key={c.id} contact={c} mood={i.temp} ring className="h-10 w-10" />
+          ))}
+        </span>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-white">
+          <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
+        </span>
       </button>
+      {open && (
+        <>
+          <ul className="mt-4 grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
+            {list.map(({ c, i }) => {
+              const cl = store.clients.find((x) => x.id === c.clientId);
+              return (
+                <li key={c.id} className="flex items-center gap-3 rounded-2xl bg-[#f6f6f3] p-2.5">
+                  <Mascote contact={c} mood={i.temp} className="h-11 w-11" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{c.name}</p>
+                    <button onClick={() => goClient(c.clientId)} className="block max-w-full truncate text-xs text-neutral-500 hover:text-ink">
+                      {[c.role, cl?.name].filter(Boolean).join(" · ")}
+                    </button>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <div className="flex-1">
+                        <Termometro value={i.temp} compact />
+                      </div>
+                      <NivelDots level={i.level} />
+                    </div>
+                  </div>
+                  <ContactActions contact={c} />
+                </li>
+              );
+            })}
+          </ul>
+          <button onClick={() => goTab("contatos")} className="mt-3 text-sm text-neutral-500 hover:text-ink">
+            Ver perfis completos →
+          </button>
+        </>
+      )}
     </section>
   );
 }
@@ -379,7 +500,7 @@ function ActionItem({ store, id }: { store: StefaniniStore; id: number }) {
 
 /* ======================= Clientes ======================= */
 function Clientes({ store, onOpen }: { store: StefaniniStore; onOpen: (id: number) => void }) {
-  const { clients, setClients, contacts, opps, events } = store;
+  const { clients, setClients } = store;
   const [q, setQ] = useState("");
   const [creating, setCreating] = useState(false);
   const list = clients.filter((c) => `${c.name} ${c.segment} ${c.city}`.toLowerCase().includes(q.toLowerCase()));
@@ -407,63 +528,61 @@ function Clientes({ store, onOpen }: { store: StefaniniStore; onOpen: (id: numbe
       )}
       <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
         {list.length === 0 && <p className="text-sm text-neutral-500">Nenhum cliente encontrado.</p>}
-        {list.map((c) => {
-          const people = contacts.filter((p) => p.clientId === c.id);
-          const primary = people.find((p) => p.primary) ?? people[0];
-          const open = opps.filter((o) => o.clientId === c.id && isOpen(o));
-          const last = events.filter((e) => e.clientId === c.id).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
-          return (
-            <article key={c.id} className={cn(whiteCard, "flex flex-col")} data-client={c.name}>
-              <button onClick={() => onOpen(c.id)} className="flex items-start gap-3 text-left" aria-label={`Abrir cliente ${c.name}`}>
-                <ClientAvatar client={c} />
-                <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-2">
-                    <span className="truncate text-xl font-light">{c.name}</span>
-                    <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium", STATUS[c.status].cls)}>{STATUS[c.status].label}</span>
-                  </span>
-                  <span className="block truncate text-sm text-neutral-500">{c.segment}</span>
-                </span>
-                <ArrowUpRight className="h-5 w-5 shrink-0 text-neutral-400" />
-              </button>
-              <p className="mt-3 line-clamp-2 text-sm text-neutral-600">{c.about.summary}</p>
-              <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                {[
-                  [people.length, "contatos"],
-                  [open.length, "oportunidades"],
-                  [last ? fmtDate(last.date).slice(0, 6) : "—", "última conversa"],
-                ].map(([v, k]) => (
-                  <div key={String(k)} className="rounded-2xl bg-[#f6f6f3] px-2 py-2">
-                    <p className="font-medium">{v}</p>
-                    <p className="text-[11px] text-neutral-500">{k}</p>
-                  </div>
-                ))}
-              </div>
-              {primary && (
-                <div className="mt-4 flex items-center gap-3 rounded-2xl bg-ink p-3 text-white">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm">{primary.name}</p>
-                    <p className="truncate font-mono text-xs text-acid">{primary.phone}</p>
-                  </div>
-                  <ContactActions contact={primary} dark />
-                </div>
-              )}
-            </article>
-          );
-        })}
+        {list.map((c) => (
+          <ClientBrandCard key={c.id} client={c} stats={clientStats(store, c.id)} onOpen={() => onOpen(c.id)} />
+        ))}
       </div>
     </div>
   );
 }
 
+/** números de um cliente para os cards (contatos, oportunidades, atividades, temperatura) */
+function clientStats(store: StefaniniStore, id: number): ClientStats {
+  const people = store.contacts.filter((p) => p.clientId === id);
+  const temps = people.map((p) => contactInsight(p, store.events, store.opps, store.activities).temp);
+  const last = store.events.filter((e) => e.clientId === id).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+  return {
+    people: people.length,
+    open: store.opps.filter((o) => o.clientId === id && isOpen(o)).length,
+    acts: store.activities.filter((a) => a.clientId === id && a.status !== "feita").length,
+    last: last?.date,
+    temp: temps.length ? Math.max(...temps) : undefined,
+    primary: people.find((p) => p.primary) ?? people[0],
+  };
+}
+
 /* ======================= Contatos (todos os clientes) ======================= */
+const TEMP_BANDS = [
+  { id: "fervendo", label: "Fervendo", min: 75, max: 101 },
+  { id: "quente", label: "Quente", min: 50, max: 75 },
+  { id: "morno", label: "Morno", min: 25, max: 50 },
+  { id: "frio", label: "Frio", min: 0, max: 25 },
+] as const;
+
 function Contatos({ store, goClient }: { store: StefaniniStore; goClient: (id: number) => void }) {
-  const { contacts, setContacts, clients } = store;
+  const { contacts, setContacts, clients, events, opps, activities } = store;
   const [clientFilter, setClientFilter] = useState<number | 0>(0);
+  const [band, setBand] = useState<string>("");
   const [q, setQ] = useState("");
   const [editing, setEditing] = useState<number | "new" | null>(null);
-  const list = contacts.filter(
-    (c) => (!clientFilter || c.clientId === clientFilter) && `${c.name} ${c.role} ${c.does} ${c.phone} ${c.email}`.toLowerCase().includes(q.toLowerCase())
-  );
+  const [allOpen, setAllOpen] = useState(false);
+  const [order, setOrder] = useState<"temp" | "nome" | "cliente">("temp");
+  const withInsight = contacts.map((c) => ({ c, i: contactInsight(c, events, opps, activities) }));
+  const bandOf = (t: number) => TEMP_BANDS.find((b) => t >= b.min && t < b.max)!.id;
+  const list = withInsight
+    .filter(
+      ({ c, i }) =>
+        (!clientFilter || c.clientId === clientFilter) &&
+        (!band || bandOf(i.temp) === band) &&
+        `${c.name} ${c.role} ${c.does} ${c.phone} ${c.email}`.toLowerCase().includes(q.toLowerCase())
+    )
+    .sort((a, b) =>
+      order === "temp"
+        ? b.i.temp - a.i.temp
+        : order === "nome"
+          ? a.c.name.localeCompare(b.c.name)
+          : (clients.find((x) => x.id === a.c.clientId)?.name ?? "").localeCompare(clients.find((x) => x.id === b.c.clientId)?.name ?? "")
+    );
 
   const save = (c: (typeof contacts)[number]) => {
     setContacts((l) => {
@@ -476,20 +595,52 @@ function Contatos({ store, goClient }: { store: StefaniniStore; goClient: (id: n
 
   return (
     <div className="space-y-5">
+      {/* termômetro geral: quantas pessoas em cada faixa */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+        {TEMP_BANDS.map((b) => {
+          const n = withInsight.filter(({ i }) => bandOf(i.temp) === b.id).length;
+          const t = tempInfo(b.min);
+          return (
+            <button
+              key={b.id}
+              onClick={() => setBand((x) => (x === b.id ? "" : b.id))}
+              aria-pressed={band === b.id}
+              className={cn("flex items-center gap-3 rounded-[22px] bg-white p-3 text-left transition-shadow hover:shadow-md sm:p-4", band === b.id && "ring-2 ring-ink")}
+            >
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-lg" style={{ background: `${t.color}22`, color: t.color }}>
+                <Thermometer className="h-5 w-5" />
+              </span>
+              <span>
+                <span className="block text-2xl font-light leading-none">{n}</span>
+                <span className="text-xs text-neutral-500">{b.label}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative min-w-[200px] flex-1 sm:max-w-sm">
           <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar nome, cargo, telefone..." aria-label="Buscar contato" className={cn(field, "h-11 bg-white pl-10")} />
         </div>
         <ClientFilter clients={clients} value={clientFilter} onChange={setClientFilter} />
+        <select value={order} onChange={(e) => setOrder(e.target.value as typeof order)} aria-label="Ordenar contatos" className={cn(field, "h-11 w-auto bg-white pr-8")}>
+          <option value="temp">Mais quentes primeiro</option>
+          <option value="nome">Nome</option>
+          <option value="cliente">Cliente</option>
+        </select>
+        <Button variant="light" className="h-10 px-4" onClick={() => setAllOpen((o) => !o)}>
+          {allOpen ? <ChevronsDownUp /> : <ChevronsUpDown />} {allOpen ? "Recolher todos" : "Expandir todos"}
+        </Button>
         <Button variant="lime" className="ml-auto h-10 px-4" onClick={() => setEditing("new")} disabled={!clients.length}>
           <Plus /> Novo contato
         </Button>
       </div>
       {editing === "new" && <ContactEditor clients={clients} clientId={clientFilter || undefined} onCancel={() => setEditing(null)} onSave={save} />}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+      <div className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
         {list.length === 0 && <p className="text-sm text-neutral-500">Nenhum contato encontrado.</p>}
-        {list.map((c) =>
+        {list.map(({ c, i }) =>
           editing === c.id ? (
             <div key={c.id} className="sm:col-span-2">
               <ContactEditor
@@ -504,7 +655,15 @@ function Contatos({ store, goClient }: { store: StefaniniStore; goClient: (id: n
               />
             </div>
           ) : (
-            <ContactCard key={c.id} contact={c} client={clients.find((x) => x.id === c.clientId)} onOpenClient={() => goClient(c.clientId)} onEdit={() => setEditing(c.id)} />
+            <ContactCard
+              key={`${c.id}-${allOpen}`}
+              defaultOpen={allOpen}
+              contact={c}
+              insight={i}
+              client={clients.find((x) => x.id === c.clientId)}
+              onOpenClient={() => goClient(c.clientId)}
+              onEdit={() => setEditing(c.id)}
+            />
           )
         )}
       </div>

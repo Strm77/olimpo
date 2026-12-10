@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Check, Copy, Mail, MessageCircle, Pencil, Phone, Star, Trash2 } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Copy, Mail, MessageCircle, Pencil, Phone, Star, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { field, smallLabel } from "@/features/cofrinho/ui";
@@ -9,7 +9,6 @@ import {
   brl,
   digits,
   fmtDate,
-  initials,
   parseBRL,
   stageOf,
   todayIso,
@@ -19,17 +18,30 @@ import {
   type OppStage,
   type Opportunity,
 } from "./data";
+import { brandOf } from "./marca";
+import { LEVELS, Mascote, NivelDots, Termometro, personColor, tempInfo, type Insight } from "./perfil";
 
 export function ClientAvatar({ client, size = "md" }: { client: Pick<Client, "name" | "color">; size?: "sm" | "md" | "lg" }) {
+  const b = brandOf(client);
+  const long = b.mark.length > 3;
   return (
     <span
       className={cn(
-        "grid shrink-0 place-items-center rounded-2xl font-semibold text-ink",
-        size === "sm" ? "h-8 w-8 rounded-xl text-[11px]" : size === "lg" ? "h-16 w-16 text-xl" : "h-11 w-11 text-sm"
+        "relative grid shrink-0 place-items-center overflow-hidden rounded-2xl font-bold tracking-tight",
+        size === "sm" ? "h-8 w-8 rounded-xl" : size === "lg" ? "h-16 w-16" : "h-11 w-11"
       )}
-      style={{ background: client.color }}
+      style={{ background: b.primary, color: b.ink }}
+      aria-hidden
     >
-      {initials(client.name) || client.name[0]}
+      <span className="absolute -bottom-1/4 -right-1/4 h-3/4 w-3/4 rounded-full" style={{ background: b.accent, opacity: 0.9 }} />
+      <span
+        className={cn(
+          "relative leading-none",
+          size === "sm" ? (long ? "text-[6.5px]" : "text-[11px]") : size === "lg" ? (long ? "text-[12px]" : "text-xl") : long ? "text-[8.5px]" : "text-sm"
+        )}
+      >
+        {b.mark}
+      </span>
     </span>
   );
 }
@@ -75,45 +87,136 @@ export function ContactActions({ contact, dark }: { contact: Contact; dark?: boo
   );
 }
 
-export function ContactCard({ contact, onEdit, client, onOpenClient }: { contact: Contact; onEdit?: () => void; client?: Client; onOpenClient?: () => void }) {
+export function ContactCard({
+  contact,
+  onEdit,
+  client,
+  onOpenClient,
+  insight,
+  defaultOpen = false,
+}: {
+  contact: Contact;
+  onEdit?: () => void;
+  client?: Client;
+  onOpenClient?: () => void;
+  insight?: Insight;
+  defaultOpen?: boolean;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  const col = personColor(contact);
+  const temp = insight?.temp ?? contact.temp ?? 40;
+  const level = insight?.level ?? contact.level ?? 1;
+  const brand = client ? brandOf(client) : null;
+  const first = contact.name.split(/\s+/)[0];
+  const phone = digits(contact.phone);
+  const talkHref = phone ? `https://wa.me/55${phone}` : contact.email ? `mailto:${contact.email}` : undefined;
   return (
-    <article data-contact={contact.name} className={cn("flex flex-col rounded-[22px] p-4", contact.primary ? "bg-ink text-white" : "bg-[#f6f6f3]")}>
-      <div className="flex items-start gap-3">
-        <span className={cn("grid h-11 w-11 shrink-0 place-items-center rounded-full text-sm font-medium", contact.primary ? "bg-acid text-ink" : "bg-white text-ink")}>
-          {initials(contact.name)}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 font-medium leading-snug">
-            {contact.name}
-            {contact.primary && <Star className="h-3.5 w-3.5 shrink-0 fill-acid text-acid" aria-label="Contato principal" />}
-          </p>
-          <p className={cn("text-sm leading-snug", contact.primary ? "text-white/70" : "text-neutral-600")}>{contact.role}</p>
+    <article data-contact={contact.name} className="overflow-hidden rounded-[26px] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.05)]">
+      {/* faixa colorida, com textura */}
+      <div
+        className={cn("grain transition-[height] duration-300", open ? "h-24" : "h-16")}
+        style={{ background: `radial-gradient(120% 140% at 15% 0%, ${col.light} 0%, transparent 55%), radial-gradient(90% 120% at 100% 100%, ${col.deep} 0%, transparent 60%), ${col.base}` }}
+      >
+        <div className="flex items-start justify-end gap-1.5 p-2.5">
           {client && (
-            <button onClick={onOpenClient} className={cn("mt-0.5 truncate text-xs underline-offset-2 hover:underline", contact.primary ? "text-acid" : "text-[#2147c9]")}>
+            <button
+              onClick={onOpenClient}
+              className="max-w-[60%] truncate rounded-full px-2.5 py-1 text-[11px] font-semibold shadow-sm"
+              style={{ background: brand!.primary, color: brand!.ink }}
+              title={`Abrir ${client.name}`}
+            >
               {client.name}
             </button>
           )}
+          {contact.primary && (
+            <span className="grid h-6 w-6 place-items-center rounded-full bg-white/90" title="Contato principal">
+              <Star className="h-3.5 w-3.5 fill-ink text-ink" aria-label="Contato principal" />
+            </span>
+          )}
         </div>
-        {onEdit && (
-          <button onClick={onEdit} aria-label={`Editar ${contact.name}`} className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-full", contact.primary ? "bg-white/10 hover:bg-white/20" : "bg-white hover:bg-neutral-200")}>
-            <Pencil className="h-3.5 w-3.5" />
-          </button>
+      </div>
+
+      <div className="px-4 pb-4">
+        <div className="relative z-10 -mt-9 flex items-end gap-3">
+          <Mascote contact={contact} mood={temp} ring className={open ? "h-20 w-20" : "h-[68px] w-[68px]"} />
+          <div className="ml-auto flex gap-1.5 pb-1">
+            {onEdit && (
+              <button onClick={onEdit} aria-label={`Editar ${contact.name}`} className="grid h-8 w-8 place-items-center rounded-full bg-[#f2f2ee] hover:bg-neutral-200">
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
+            )}
+            <button
+              onClick={() => setOpen((o) => !o)}
+              aria-expanded={open}
+              aria-label={open ? `Recolher ${contact.name}` : `Expandir ${contact.name}`}
+              className="grid h-8 w-8 place-items-center rounded-full bg-ink text-white hover:bg-ink-700"
+            >
+              <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
+            </button>
+          </div>
+        </div>
+
+        <button onClick={() => setOpen((o) => !o)} className="mt-2 block w-full text-left">
+          <p className="truncate text-lg font-medium leading-tight">{contact.name}</p>
+          <p className="truncate text-sm text-neutral-500">{contact.role || "sem cargo"}</p>
+        </button>
+
+        <div className="mt-3 space-y-2">
+          <Termometro value={temp} compact={!open} />
+          <div className="flex items-center justify-between gap-2">
+            <NivelDots level={level} />
+            {!open && <span className="text-xs font-medium tabular-nums" style={{ color: tempInfo(temp).color === "#facc15" ? "#a16207" : tempInfo(temp).color }}>{temp}° {tempInfo(temp).label}</span>}
+          </div>
+        </div>
+
+        {open && (
+          <div className="mt-4 space-y-3">
+            {insight && (
+              <div className="grid grid-cols-3 divide-x divide-neutral-200 rounded-2xl bg-[#f6f6f3] py-2.5 text-center">
+                {[
+                  [String(insight.talks), "conversas"],
+                  [String(insight.opps), "oportunid."],
+                  [insight.daysSince === undefined ? "—" : insight.daysSince === 0 ? "hoje" : `${insight.daysSince}d`, "último papo"],
+                ].map(([v, k]) => (
+                  <div key={k} className="min-w-0 px-1">
+                    <p className="font-semibold tabular-nums">{v}</p>
+                    <p className="truncate text-[11px] text-neutral-500">{k}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+            {contact.does && <p className="text-sm leading-snug text-neutral-700">{contact.does}</p>}
+            {contact.tags.length > 0 && (
+              <div className="flex flex-wrap gap-1">
+                {contact.tags.map((t) => (
+                  <span key={t} className="rounded-full px-2 py-0.5 text-[11px]" style={{ background: `${col.light}66` }}>
+                    {t}
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="text-sm text-neutral-700">
+              <p className="font-mono text-[13px]">{contact.phone || "sem telefone"}</p>
+              <p className="truncate text-xs opacity-75">{contact.email}</p>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <ContactActions contact={contact} />
+              {talkHref && (
+                <a
+                  href={talkHref}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-ink pl-4 pr-1 text-sm text-white hover:bg-ink-700"
+                >
+                  Falar com {first}
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-white text-ink">
+                    <ArrowUpRight className="h-4 w-4" />
+                  </span>
+                </a>
+              )}
+            </div>
+          </div>
         )}
-      </div>
-      {contact.does && <p className={cn("mt-3 text-sm leading-snug", contact.primary ? "text-white/85" : "text-neutral-700")}>{contact.does}</p>}
-      <div className="mt-3 flex flex-wrap gap-1">
-        {contact.tags.map((t) => (
-          <span key={t} className={cn("rounded-full px-2 py-0.5 text-[11px]", contact.primary ? "bg-white/10" : "bg-white")}>
-            {t}
-          </span>
-        ))}
-      </div>
-      <div className={cn("mt-auto pt-3 text-sm", contact.primary ? "text-white/85" : "text-neutral-700")}>
-        <p className="font-mono text-[13px]">{contact.phone || "sem telefone"}</p>
-        <p className="truncate text-xs opacity-75">{contact.email}</p>
-      </div>
-      <div className="mt-3">
-        <ContactActions contact={contact} dark={contact.primary} />
       </div>
     </article>
   );
@@ -191,6 +294,41 @@ export function ContactEditor({
             className="w-full rounded-2xl bg-[#f2f2ee] px-4 py-2.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-acid"
             placeholder="Ex.: aprova orçamento, cuida das medições..."
           />
+        </label>
+      </div>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <div>
+          <span className={smallLabel}>
+            Termômetro {typeof c.temp === "number" ? `· ${c.temp}° ${tempInfo(c.temp).label}` : "· automático (pelo histórico)"}
+          </span>
+          <div className="flex items-center gap-2 px-1">
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={c.temp ?? 40}
+              onChange={(e) => set("temp", Number(e.target.value))}
+              aria-label="Temperatura do relacionamento"
+              className="h-2 flex-1 accent-[#ff8a1e]"
+            />
+            {typeof c.temp === "number" && (
+              <button type="button" onClick={() => set("temp", undefined)} className="text-xs text-neutral-500 underline">
+                auto
+              </button>
+            )}
+          </div>
+        </div>
+        <label>
+          <span className={smallLabel}>Nível de relacionamento</span>
+          <select value={c.level ?? 0} onChange={(e) => set("level", Number(e.target.value) || undefined)} className={field}>
+            <option value={0}>Automático</option>
+            {LEVELS.map((l) => (
+              <option key={l.n} value={l.n}>
+                {l.n} · {l.label} — {l.hint}
+              </option>
+            ))}
+          </select>
         </label>
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-1.5">

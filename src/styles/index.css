@@ -132,6 +132,13 @@ html[data-keyboard] .mobile-tabbar { transform: translateY(calc(100% + 40px)); p
 }
 
 @layer utilities {
+  /* textura granulada (cards de perfil e de cliente da Stefanini) */
+  .grain { position: relative; isolation: isolate; }
+  .grain::after {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: .35; mix-blend-mode: soft-light;
+  }
   .text-gold-gradient {
     background-image: linear-gradient(100deg, #b48526 0%, #f5dc8a 30%, #e9c45a 50%, #fff2c4 60%, #d4a73a 80%, #b48526 100%);
     background-size: 200% auto;

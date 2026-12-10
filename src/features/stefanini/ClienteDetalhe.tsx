@@ -18,6 +18,7 @@ import {
 } from "./data";
 import { ProjectPanel } from "./Projeto";
 import { Atividades } from "./Atividades";
+import { contactInsight } from "./perfil";
 import { ClientAvatar, ContactActions, ContactCard, ContactEditor, EditorButtons, OppCard, OppEditor } from "./parts";
 
 export function ClienteDetalhe({ store, clientId, onBack }: { store: StefaniniStore; clientId: number; onBack: () => void }) {
@@ -138,7 +139,7 @@ export function ClienteDetalhe({ store, clientId, onBack }: { store: StefaniniSt
             />
           </div>
         )}
-        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <div className="mt-4 grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {people.length === 0 && editContact !== "new" && <p className="text-sm text-neutral-500">Nenhum contato ainda.</p>}
           {people.map((p) =>
             editContact === p.id ? (
@@ -157,7 +158,7 @@ export function ClienteDetalhe({ store, clientId, onBack }: { store: StefaniniSt
                 />
               </div>
             ) : (
-              <ContactCard key={p.id} contact={p} onEdit={() => setEditContact(p.id)} />
+              <ContactCard key={p.id} contact={p} insight={contactInsight(p, store.events, store.opps, store.activities)} onEdit={() => setEditContact(p.id)} />
             )
           )}
         </div>
