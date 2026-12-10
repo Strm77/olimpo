@@ -30,7 +30,12 @@ store.msgs=async id=>{if(id==='exemplo')return MEM.exemplo||(MEM.exemplo=[]);if(
   return ok(await SB.from('leitor_edital_mensagem').select('role,texto,criado_em').eq('edital_id',id).order('criado_em')).map(m=>({role:m.role,text:m.texto,at:Date.parse(m.criado_em)}))};
 store.addMsg=async(id,m)=>{if(id==='exemplo'||!SB)return;try{ok(await SB.from('leitor_edital_mensagem').insert({edital_id:id,role:m.role,texto:m.text,criado_em:new Date(m.at).toISOString()}))}catch(e){toast('Mensagem não salva no histórico')}};
 /* texto por página: cria a análise primeiro (as páginas apontam para ela) e grava em lotes */
-store.putPages=async(e,pages)=>{try{OL&&OL.criado&&OL.criado(e.id,e.nome)}catch(_){}ok(await SB.from('leitor_edital').upsert(toRow(e)));
+store.putPages=async(e,pages)=>{
+  // reanálise ("refazer") chama putPages de novo para o mesmo edital: não é um edital novo e as páginas já existem
+  const ja=ok(await SB.from('leitor_edital').select('id').eq('id',e.id)).length>0;
+  ok(await SB.from('leitor_edital').upsert(toRow(e)));
+  if(!ja){try{OL&&OL.criado&&OL.criado(e.id,e.nome)}catch(_){}}
+  ok(await SB.from('leitor_edital_pagina').delete().eq('edital_id',e.id));
   for(let i=0;i<pages.length;i+=200)ok(await SB.from('leitor_edital_pagina').insert(pages.slice(i,i+200).map(p=>({edital_id:e.id,n:p.n,arquivo:p.file,texto:p.text}))))};
 store.pages=async e=>{if(PG[e.id])return PG[e.id];if(!SB||e.example)return null;const out=[];
   try{for(let de=0;;de+=1000){const q=ok(await SB.from('leitor_edital_pagina').select('n,arquivo,texto').eq('edital_id',e.id).order('n').range(de,de+999));out.push(...q.map(p=>({n:p.n,file:p.arquivo,text:p.texto})));if(q.length<1000)break}}catch(err){return null}
