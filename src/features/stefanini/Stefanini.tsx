@@ -35,6 +35,7 @@ import { ClienteDetalhe, HeaderEditor, SectionTitle } from "./ClienteDetalhe";
 import { Atividades, activityGroup, dueText } from "./Atividades";
 import { brandOf, brandVars } from "./marca";
 import { ProjectEditor } from "./Projeto";
+import { ProjetoPagina } from "./ProjetoPagina";
 import { ClientAvatar, ContactActions, ContactCard, ContactEditor, OppCard, OppEditor } from "./parts";
 import { ClientBrandCard, ClientMiniCard, type ClientStats } from "./ClienteCard";
 import { Mascote, NivelDots, Termometro, contactInsight, tempInfo } from "./perfil";
@@ -102,7 +103,13 @@ export function Stefanini({ store, tasks, setTasks }: { store: StefaniniStore; t
 
       {tab === "inicio" && <Inicio store={store} tasks={tasks} setTasks={setTasks} goClient={goClient} goTab={setTab} />}
       {tab === "clientes" &&
-        (openClient ? <ClienteDetalhe store={store} clientId={openClient} onBack={() => setOpenClient(null)} /> : <Clientes store={store} onOpen={setOpenClient} />)}
+        (store.openProject ? (
+          <ProjetoPagina store={store} projectId={store.openProject} onBack={() => store.setOpenProject(null)} />
+        ) : openClient ? (
+          <ClienteDetalhe store={store} clientId={openClient} onBack={() => setOpenClient(null)} />
+        ) : (
+          <Clientes store={store} onOpen={setOpenClient} />
+        ))}
       {tab === "atividades" && <Atividades store={store} />}
       {tab === "projetos" && <Projetos store={store} />}
       {tab === "contatos" && <Contatos store={store} goClient={goClient} />}
@@ -1046,9 +1053,14 @@ function Projetos({ store }: { store: StefaniniStore }) {
               project={project}
               title={`${project.name}`}
               headerExtra={
-                <button onClick={() => goClient(client.id, store.aboutView)} className="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: brandOf(client).primary, color: brandOf(client).ink }}>
-                  {client.name} →
-                </button>
+                <span className="flex shrink-0 gap-1.5">
+                  <button onClick={() => goClient(client.id, store.aboutView)} className="rounded-full px-2.5 py-1 text-xs font-semibold" style={{ background: brandOf(client).primary, color: brandOf(client).ink }}>
+                    {client.name}
+                  </button>
+                  <button onClick={() => store.goProject(project.id)} className="rounded-full bg-ink px-2.5 py-1 text-xs font-semibold text-white">
+                    Abrir tela do projeto →
+                  </button>
+                </span>
               }
             />
           </div>

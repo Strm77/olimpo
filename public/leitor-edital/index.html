@@ -659,7 +659,7 @@ store.msgs=async id=>{if(id==='exemplo')return MEM.exemplo||(MEM.exemplo=[]);if(
   return ok(await SB.from('leitor_edital_mensagem').select('role,texto,criado_em').eq('edital_id',id).order('criado_em')).map(m=>({role:m.role,text:m.texto,at:Date.parse(m.criado_em)}))};
 store.addMsg=async(id,m)=>{if(id==='exemplo'||!SB)return;try{ok(await SB.from('leitor_edital_mensagem').insert({edital_id:id,role:m.role,texto:m.text,criado_em:new Date(m.at).toISOString()}))}catch(e){toast('Mensagem não salva no histórico')}};
 /* texto por página: cria a análise primeiro (as páginas apontam para ela) e grava em lotes */
-store.putPages=async(e,pages)=>{ok(await SB.from('leitor_edital').upsert(toRow(e)));
+store.putPages=async(e,pages)=>{try{OL&&OL.criado&&OL.criado(e.id,e.nome)}catch(_){}ok(await SB.from('leitor_edital').upsert(toRow(e)));
   for(let i=0;i<pages.length;i+=200)ok(await SB.from('leitor_edital_pagina').insert(pages.slice(i,i+200).map(p=>({edital_id:e.id,n:p.n,arquivo:p.file,texto:p.text}))))};
 store.pages=async e=>{if(PG[e.id])return PG[e.id];if(!SB||e.example)return null;const out=[];
   try{for(let de=0;;de+=1000){const q=ok(await SB.from('leitor_edital_pagina').select('n,arquivo,texto').eq('edital_id',e.id).order('n').range(de,de+999));out.push(...q.map(p=>({n:p.n,file:p.arquivo,text:p.texto})));if(q.length<1000)break}}catch(err){return null}
@@ -712,6 +712,20 @@ const vigiando=new Set();
 async function vigiar(id){if(vigiando.has(id))return;vigiando.add(id);try{for(let n=0;n<240;n++){await new Promise(r=>setTimeout(r,5000));
   const q=await SB.from('leitor_edital').select('*').eq('id',id).maybeSingle();if(q.error)continue;if(!q.data)break;const s=fromRow(q.data);const i=listing.findIndex(x=>x.id===id);if(i<0)break;
   if(s.status!=='analisando'){Object.assign(listing[i],s);delete PG[id];renderAll();if(s.status==='pronto')toast('Análise pronta: '+s.nome);break}}}finally{vigiando.delete(id)}}
+
+/* ---------- vínculo com cliente/projeto da Stefanini (Olimpo) ---------- */
+const _renderAllOl=renderAll;renderAll=function(){_renderAllOl.apply(this,arguments);try{olVinculo()}catch(_){}};
+function olVinculo(){const A=document.getElementById('analysis');if(!A)return;let bar=document.getElementById('olVinc');
+  const pode=OL&&OL.vinculo&&cur&&!cur.example&&cur.id!=='exemplo';if(!pode){if(bar)bar.remove();return}
+  if(!bar){bar=document.createElement('div');bar.id='olVinc';A.parentNode.insertBefore(bar,A)}
+  const V=OL.vinculo(cur.id);
+  bar.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;padding:10px 12px 10px 16px;border-radius:18px;font:500 13px Manrope,system-ui,sans-serif;'+(V?'background:'+V.cor+';color:'+V.ink:'background:#1b1f24;color:#cfd6df;border:1px dashed #3a414a');
+  const btn='border:0;border-radius:999px;padding:7px 14px;font:600 12px Manrope,system-ui,sans-serif;cursor:pointer;';
+  if(V){bar.innerHTML=`<span style="flex:1;min-width:200px">Vinculado a <b>${esc(V.cliente)}</b> › <b>${esc(V.projeto)}</b></span><button id="olAbrir" style="${btn}background:#fff;color:#0d0d0d">Abrir projeto →</button><button id="olTirar" style="${btn}background:rgba(255,255,255,.18);color:inherit">Desvincular</button>`;
+    bar.querySelector('#olAbrir').onclick=()=>OL.abrirProjeto(V.projectId);bar.querySelector('#olTirar').onclick=()=>{OL.desvincular(cur.id);olVinculo()};return}
+  const P=OL.projetos?OL.projetos():[],C=OL.clientes?OL.clientes():[];
+  bar.innerHTML=`<span style="flex:1;min-width:200px">Este edital ainda não está ligado a um cliente/projeto da Stefanini.</span><select id="olSel" style="max-width:260px;border-radius:999px;padding:7px 10px;background:#0f1216;color:#e8edf2;border:1px solid #3a414a;font:500 12px Manrope,system-ui,sans-serif"><option value="">Vincular a…</option>${P.length?`<optgroup label="Projeto existente">${P.map(p=>`<option value="p:${p.id}">${esc(p.label)}</option>`).join('')}</optgroup>`:''}${C.length?`<optgroup label="Novo projeto no cliente">${C.map(c=>`<option value="c:${c.id}">+ ${esc(c.nome)}</option>`).join('')}</optgroup>`:''}</select>`;
+  bar.querySelector('#olSel').onchange=ev=>{const v=ev.target.value;if(!v)return;const [k,id]=v.split(':');if(k==='p')OL.vincular(cur.id,+id);else OL.novoProjeto(cur.id,+id,cur.nome);toast('Edital vinculado');olVinculo()}}
 
 /* ---------- boot ---------- */
 boot=async()=>{F.sort=LS.get('edx-sort','sessao');$('#fsort').value=F.sort;open(LS.get('edx-cur','exemplo'));

@@ -26,7 +26,7 @@ import {
   type EventType,
   type StefaniniStore,
 } from "./data";
-import { ProjectEditor, ProjectPanel } from "./Projeto";
+import { ProjectEditor } from "./Projeto";
 import { brandOf, brandVars, mix } from "./marca";
 import { readLogo } from "./logo";
 import { BrandSeal, brandBackground } from "./ClienteCard";
@@ -42,7 +42,6 @@ export function ClienteDetalhe({ store, clientId, onBack }: { store: StefaniniSt
   const [editHeader, setEditHeader] = useState(false);
   const [typeFilter, setTypeFilter] = useState<EventType | "todos">("todos");
   const [projectFilter, setProjectFilter] = useState<number>(0);
-  const [selProject, setSelProject] = useState<number | null>(null);
   const [draftProject, setDraftProject] = useState<Project | null>(null);
 
   if (!client) return null;
@@ -69,7 +68,6 @@ export function ClienteDetalhe({ store, clientId, onBack }: { store: StefaniniSt
   const relTemp = temps.length ? Math.round(temps.reduce((a, b) => a + b, 0) / temps.length) : 0;
   const bestLevel = Math.max(1, ...[...insights.values()].map((i) => i.level));
   const talks90 = history.filter((e) => Date.now() - +fromIso(e.date) < 90 * 86_400_000).length;
-  const focus = theirProjects.find((p) => p.id === selProject);
   const projectOptions = theirProjects.map((p) => ({ id: p.id, name: p.name }));
   const projectsOf = (contactId: number) => theirProjects.filter((p) => p.contactIds.includes(contactId));
 
@@ -80,10 +78,7 @@ export function ClienteDetalhe({ store, clientId, onBack }: { store: StefaniniSt
       return next;
     });
 
-  const openProject = (id: number) => {
-    setSelProject((cur) => (cur === id ? null : id));
-    setTimeout(() => document.getElementById("projeto-foco")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
-  };
+  const openProject = (id: number) => store.goProject(id);
 
   const oppEditor = (o?: Opportunity, projectId?: number) => (
     <OppEditor
@@ -229,7 +224,7 @@ export function ClienteDetalhe({ store, clientId, onBack }: { store: StefaniniSt
       {/* ---------- projetos (1 cliente → N projetos) ---------- */}
       <section className={whiteCard} aria-labelledby="projetos-titulo" data-testid="cliente-projetos">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <BrandTitle id="projetos-titulo" icon={<FolderKanban />} title="Projetos" subtitle={theirProjects.length ? `${theirProjects.length} projeto(s) · ${theirProjects.filter(isLiveProject).length} ativo(s) · clique para ver por dentro` : "Cada cliente pode ter vários projetos"} />
+          <BrandTitle id="projetos-titulo" icon={<FolderKanban />} title="Projetos" subtitle={theirProjects.length ? `${theirProjects.length} projeto(s) · ${theirProjects.filter(isLiveProject).length} ativo(s) · clique para abrir a tela do projeto` : "Cada cliente pode ter vários projetos"} />
           <Button variant="lime" className="h-9 px-4" onClick={() => setDraftProject(emptyProject(client.id))}>
             <Plus /> Novo projeto
           </Button>
@@ -244,7 +239,6 @@ export function ClienteDetalhe({ store, clientId, onBack }: { store: StefaniniSt
               onSave={(p) => {
                 saveProject(p);
                 setDraftProject(null);
-                setSelProject(p.id);
               }}
             />
           </div>
@@ -256,60 +250,10 @@ export function ClienteDetalhe({ store, clientId, onBack }: { store: StefaniniSt
             </button>
           )}
           {theirProjects.map((p) => (
-            <ProjectCard key={p.id} store={store} project={p} brandColor={brand.primary} insights={insights} selected={p.id === selProject} onOpen={() => openProject(p.id)} />
+            <ProjectCard key={p.id} store={store} project={p} brandColor={brand.primary} insights={insights} selected={false} onOpen={() => openProject(p.id)} />
           ))}
         </div>
       </section>
-
-      {/* ---------- projeto aberto: tudo dele num lugar ---------- */}
-      {focus && (
-        <div id="projeto-foco" className="grid scroll-mt-4 items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-          <ProjectPanel key={focus.id} store={store} project={focus} onClose={() => setSelProject(null)} />
-          <div className="space-y-5">
-            <section className={whiteCard}>
-              <BrandTitle icon={<Users />} title="Pessoas neste projeto" subtitle={people.some((c) => focus.contactIds.includes(c.id)) ? `${people.filter((c) => focus.contactIds.includes(c.id)).length} pessoa(s)` : "Edite o projeto (lápis) para vincular as pessoas"} />
-              <div className="mt-3 grid gap-2">
-                {people
-                  .filter((c) => focus.contactIds.includes(c.id))
-                  .map((c) => (
-                    <ContactMini key={c.id} contact={c} insight={insights.get(c.id)!} />
-                  ))}
-              </div>
-            </section>
-            <section className={whiteCard}>
-              <div className="flex items-end justify-between gap-3">
-                <BrandTitle icon={<Lightbulb />} title="Oportunidades do projeto" subtitle={brl.format(theirOpps.filter((o) => o.projectId === focus.id && isOpen(o)).reduce((a, o) => a + o.value, 0)) + " em aberto"} />
-                <Button variant="light" className="h-9 px-3" onClick={() => setEditOpp("new")} aria-label="Nova oportunidade no projeto">
-                  <Plus />
-                </Button>
-              </div>
-              <div className="mt-3 space-y-3">
-                {editOpp === "new" && oppEditor(undefined, focus.id)}
-                {theirOpps.filter((o) => o.projectId === focus.id).length === 0 && editOpp !== "new" && <p className="text-sm text-neutral-500">Nenhuma oportunidade ligada a este projeto.</p>}
-                {theirOpps.filter((o) => o.projectId === focus.id).map(oppCard)}
-              </div>
-            </section>
-            <section className={whiteCard}>
-              <BrandTitle icon={<History />} title="Últimos acontecimentos" subtitle="Só deste projeto" />
-              <ol className="mt-3 space-y-2.5">
-                {history.filter((e) => e.projectId === focus.id).length === 0 && <li className="text-sm text-neutral-500">Nada registrado neste projeto. Ao registrar no histórico, escolha o projeto.</li>}
-                {history
-                  .filter((e) => e.projectId === focus.id)
-                  .slice(0, 5)
-                  .map((e) => (
-                    <li key={e.id} className="flex gap-3">
-                      <span className={cn("mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full", EVENT_TYPES[e.type].dot)} />
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium">{e.title}</p>
-                        <p className="text-xs text-neutral-500">{fmtDate(e.date)}</p>
-                      </div>
-                    </li>
-                  ))}
-              </ol>
-            </section>
-          </div>
-        </div>
-      )}
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         {/* ---------- oportunidades, por projeto ---------- */}
@@ -321,7 +265,7 @@ export function ClienteDetalhe({ store, clientId, onBack }: { store: StefaniniSt
             </Button>
           </div>
           <div className="mt-4 space-y-5">
-            {editOpp === "new" && !focus && oppEditor()}
+            {editOpp === "new" && oppEditor()}
             {theirOpps.length === 0 && editOpp !== "new" && <p className="text-sm text-neutral-500">Nenhuma oportunidade anotada.</p>}
             {[...theirProjects.map((p) => ({ id: p.id, name: p.name })), { id: 0, name: "Sem projeto" }].map((g) => {
               const items = theirOpps.filter((o) => (o.projectId ?? 0) === g.id || (g.id === 0 && o.projectId && !theirProjects.some((p) => p.id === o.projectId)));
@@ -509,7 +453,8 @@ function ProjectCard({
         <p className="min-w-0 flex-1 text-lg font-medium leading-snug">{project.name}</p>
         <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium", st.cls)}>{st.label}</span>
       </div>
-      <p className="mt-1 flex items-center gap-1.5 text-xs text-neutral-500">
+      <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
+        <span className="rounded-full bg-white px-2 py-0.5 text-[11px] text-ink">{project.kind === "edital" ? "📜 Edital" : "Demanda"}{project.editalIds?.length ? ` · ${project.editalIds.length} leitura(s)` : ""}</span>
         <span className="h-2 w-2 rounded-full" style={{ background: hl.color }} /> {hl.label}
         {project.period && <span>· {project.period}</span>}
       </p>
@@ -565,16 +510,19 @@ export function SectionTitle({ id, icon, title, subtitle }: { id?: string; icon:
 }
 
 /* ---------- novo registro no histórico ---------- */
-function EventForm({
+export function EventForm({
   people,
   projects = [],
+  projectId: fixedProject,
   onAdd,
 }: {
   people: { id: number; name: string }[];
   projects?: { id: number; name: string }[];
+  /** dentro da tela de um projeto: o registro já vai para ele */
+  projectId?: number;
   onAdd: (e: { date: string; type: EventType; title: string; text: string; contactId?: number; projectId?: number }) => void;
 }) {
-  const [projectId, setProjectId] = useState<string>("");
+  const [projectId, setProjectId] = useState<string>(fixedProject ? String(fixedProject) : "");
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(todayIso());
   const [type, setType] = useState<EventType>("reunião");
@@ -626,7 +574,7 @@ function EventForm({
             ))}
           </select>
         </label>
-        {projects.length > 0 && (
+        {projects.length > 0 && !fixedProject && (
           <label className="sm:col-span-3">
             <span className={smallLabel}>Projeto</span>
             <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className={field}>

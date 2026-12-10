@@ -68,10 +68,19 @@ export interface Contact {
 /* ---------- projetos: um cliente pode ter vários ---------- */
 export type ProjectStatus = "proposta" | "implantacao" | "andamento" | "pausado" | "encerrado";
 export type ProjectHealth = "verde" | "amarelo" | "vermelho";
+/** de onde o projeto nasceu: um edital (licitação) ou uma demanda de cliente já ativo */
+export type ProjectKind = "edital" | "demanda";
+export const PROJECT_KIND: Record<ProjectKind, { label: string; hint: string }> = {
+  edital: { label: "Licitação / edital", hint: "nasceu de um edital lido pelo robô" },
+  demanda: { label: "Demanda do cliente", hint: "cliente ativo, projeto sobre um assunto" },
+};
 export interface Project {
   id: number;
   clientId: number;
   name: string;
+  kind?: ProjectKind;
+  /** análises do Leitor de Edital ligadas a este projeto (ids de leitor_edital) */
+  editalIds?: string[];
   status: ProjectStatus;
   health: ProjectHealth;
   summary: string; // do que se trata
@@ -114,6 +123,8 @@ export const emptyProject = (clientId: number, name = ""): Project => ({
   contactIds: [],
   tech: emptyTech(),
   createdAt: todayIso(),
+  kind: "demanda",
+  editalIds: [],
 });
 
 export interface TimelineEvent {
@@ -300,6 +311,24 @@ export function useStefaniniStore() {
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clients.length]);
+  const goProject = (id: number) => {
+    const p = projects.find((x) => x.id === id);
+    if (!p) return;
+    setTab("clientes");
+    setOpenClientRaw(p.clientId);
+    setOpenProject(id);
+    window.scrollTo({ top: 0 });
+  };
+  /** liga uma análise do Leitor de Edital a um projeto (cada edital fica em um projeto só) */
+  const linkEdital = (projectId: number, editalId: string) =>
+    setProjects((l) =>
+      l.map((p) => {
+        const ids = (p.editalIds ?? []).filter((x) => x !== editalId);
+        return p.id === projectId ? { ...p, editalIds: [...ids, editalId], kind: p.kind ?? "edital" } : { ...p, editalIds: ids };
+      })
+    );
+  const unlinkEdital = (projectId: number, editalId: string) =>
+    setProjects((l) => l.map((p) => (p.id === projectId ? { ...p, editalIds: (p.editalIds ?? []).filter((x) => x !== editalId) } : p)));
   const saveProject = (p: Project) => setProjects((l) => (l.some((x) => x.id === p.id) ? l.map((x) => (x.id === p.id ? p : x)) : [...l, p]));
   const removeProject = (id: number) => {
     setProjects((l) => l.filter((x) => x.id !== id));
@@ -312,7 +341,13 @@ export function useStefaniniStore() {
   const fechamento = useFechamentoStore();
   /* navegação da Stefanini (o painel lateral também usa) */
   const [tab, setTab] = useState<StefTab>("inicio");
-  const [openClient, setOpenClient] = useState<number | null>(null);
+  const [openClient, setOpenClientRaw] = useState<number | null>(null);
+  /* tela de um projeto (fica dentro da aba Clientes, abaixo do cliente) */
+  const [openProject, setOpenProject] = useState<number | null>(null);
+  const setOpenClient = (id: number | null) => {
+    setOpenClientRaw(id);
+    setOpenProject(null);
+  };
   const [aboutView, setAboutView] = useState<"negocio" | "tecnico">("negocio");
   const goClient = (id: number, view: "negocio" | "tecnico" = "negocio") => {
     setTab("clientes");
@@ -389,7 +424,7 @@ export function useStefaniniStore() {
   const sold = wonInYear.reduce((a, o) => a + o.value, 0);
 
   return { tab, setTab, openClient, setOpenClient, aboutView, setAboutView, goClient, clients, setClients, contacts, setContacts, events, setEvents, opps, setOpps, plan, setPlan, removeClient, clearAll, sold, wonInYear, fechamento,
-    projects, setProjects, saveProject, removeProject,
+    projects, setProjects, saveProject, removeProject, openProject, setOpenProject, goProject, linkEdital, unlinkEdital,
     activities, saveActivity, setActivityStatus, removeActivity, activityClient, setActivityClient, goActivities };
 }
 

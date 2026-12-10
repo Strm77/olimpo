@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { ArrowRight, Boxes, Cpu, ExternalLink, FileText, GitBranch, Pencil, Plug, Server, TriangleAlert, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { field, smallLabel, whiteCard } from "@/features/cofrinho/ui";
-import { PROJECT_HEALTH, PROJECT_STATUS, brl, fmtDate, parseBRL, todayIso, type Project, type ProjectHealth, type ProjectStatus, type StefaniniStore, type TechInfo } from "./data";
+import { PROJECT_HEALTH, PROJECT_KIND, PROJECT_STATUS, type ProjectKind, brl, fmtDate, parseBRL, todayIso, type Project, type ProjectHealth, type ProjectStatus, type StefaniniStore, type TechInfo } from "./data";
 import { EditorButtons } from "./parts";
 
 /** Um projeto do cliente com duas visões: Negócio (do que se trata) e Técnico (como funciona por dentro). */
@@ -333,6 +333,7 @@ export function ProjectEditor({
 }) {
   const [name, setName] = useState(project.name);
   const [status, setStatus] = useState<ProjectStatus>(project.status);
+  const [kind, setKind] = useState<ProjectKind>(project.kind ?? "demanda");
   const [health, setHealth] = useState<ProjectHealth>(project.health);
   const [summary, setSummary] = useState(project.summary);
   const [scope, setScope] = useState(project.scope.join("\n"));
@@ -348,7 +349,7 @@ export function ProjectEditor({
       onSubmit={(e) => {
         e.preventDefault();
         if (!name.trim()) return setError("Dê um nome ao projeto.");
-        onSave({ ...project, name: name.trim(), status, health, summary: summary.trim(), scope: lines(scope), stack, period, team, contractValue: parseBRL(value) ?? 0, contactIds: people });
+        onSave({ ...project, name: name.trim(), kind, status, health, summary: summary.trim(), scope: lines(scope), stack, period, team, contractValue: parseBRL(value) ?? 0, contactIds: people });
       }}
       className="mt-4 space-y-3"
       aria-label="Editar projeto"
@@ -378,6 +379,23 @@ export function ProjectEditor({
             ))}
           </select>
         </label>
+      </div>
+      <div>
+        <span className={smallLabel}>De onde vem este projeto</span>
+        <div className="flex flex-wrap gap-2">
+          {(Object.keys(PROJECT_KIND) as ProjectKind[]).map((k) => (
+            <button
+              key={k}
+              type="button"
+              aria-pressed={kind === k}
+              onClick={() => setKind(k)}
+              className={cn("rounded-2xl px-4 py-2 text-left text-sm", kind === k ? "bg-ink text-white" : "bg-[#f2f2ee] text-neutral-700")}
+            >
+              <span className="block font-medium">{PROJECT_KIND[k].label}</span>
+              <span className={cn("block text-xs", kind === k ? "text-white/60" : "text-neutral-500")}>{PROJECT_KIND[k].hint}</span>
+            </button>
+          ))}
+        </div>
       </div>
       <label className="block">
         <span className={smallLabel}>Do que se trata</span>

@@ -36,3 +36,14 @@ Olimpo (React)  ── menu "Editais" ──►  iframe ./leitor-edital/index.ht
 
 Depois de salvar a variável, faça um novo deploy (Deployments → ⋯ → Redeploy) para a função passar a enxergar a chave.
 A função pode rodar até 300 s por volta (`vercel.json`).
+
+## Ligação com a Stefanini (cliente › projeto › edital)
+
+- Um cliente tem vários projetos; cada projeto é **Licitação / edital** ou **Demanda do cliente** (cliente ativo, assunto qualquer).
+- Um projeto pode ter uma ou mais leituras do robô (`Project.editalIds`, ids de `leitor_edital`); cada leitura fica em um projeto só.
+- **Na tela do projeto** (`src/features/stefanini/ProjetoPagina.tsx`): resumo da leitura (score, recomendação, decisão da equipe,
+  sessão, valor, riscos), "Abrir leitura completa no robô" (abre o menu Editais já no edital), "Vincular edital já lido" e
+  "Ler novo edital com o robô" (o próximo edital enviado entra sozinho no projeto).
+- **No robô**: uma faixa acima da análise mostra a que cliente/projeto o edital pertence (com "Abrir projeto →") ou deixa
+  vincular a um projeto existente ou criar um projeto novo no cliente. A ponte é `window.olimpoLeitor` (ver `LeitorEdital.tsx`).
+- O resumo é lido direto da tabela `leitor_edital` (RLS por usuário), em `src/features/stefanini/editais.ts`.

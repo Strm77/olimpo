@@ -47,6 +47,15 @@ export function Dashboard({
   const [drawer, setDrawer] = useState(false);
   const swipe = useRef<number | null>(null);
   useEffect(() => setDrawer(false), [active]); // trocou de menu pela gaveta: fecha
+  /* outras telas pedem troca de menu (ex.: projeto da Stefanini abre o Leitor de Edital) */
+  useEffect(() => {
+    const on = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (MENUS.some((m) => m.id === id)) setActive(id as MenuId);
+    };
+    window.addEventListener("olimpo:menu", on);
+    return () => window.removeEventListener("olimpo:menu", on);
+  }, []);
   /* trocou de menu: começa do topo, como nos apps */
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -146,7 +155,7 @@ export function Dashboard({
     stefanini: <Stefanini store={stefanini} tasks={tasks} setTasks={setTasks} />,
     diario: <Tarefas tasks={tasks} setTasks={setTasks} />,
     bordo: <Diario cloud={!!account.cloud} email={account.cloud ? account.login : undefined} />,
-    orbital: <LeitorEdital cloud={!!account.cloud} />,
+    orbital: <LeitorEdital cloud={!!account.cloud} stefanini={stefanini} goStefanini={() => setActive("stefanini")} />,
     perfil: (
       <Perfil
         user={account}

@@ -58,7 +58,7 @@ export function dueText(a: Activity) {
 
 type StatusFilter = "abertas" | ActivityStatus | "todas";
 
-export function Atividades({ store, clientId }: { store: StefaniniStore; clientId?: number }) {
+export function Atividades({ store, clientId, projectId }: { store: StefaniniStore; clientId?: number; projectId?: number }) {
   const { activities, clients, activityClient, setActivityClient, goClient, goActivities } = store;
   const fixed = clientId !== undefined; // dentro da página do cliente
   const filterClient = fixed ? clientId : activityClient;
@@ -67,7 +67,10 @@ export function Atividades({ store, clientId }: { store: StefaniniStore; clientI
   const [editing, setEditing] = useState<number | "new" | null>(null);
   const [showDone, setShowDone] = useState(false);
 
-  const scoped = useMemo(() => activities.filter((a) => filterClient == null || a.clientId === filterClient), [activities, filterClient]);
+  const scoped = useMemo(
+    () => activities.filter((a) => (filterClient == null || a.clientId === filterClient) && (projectId == null || a.projectId === projectId)),
+    [activities, filterClient, projectId]
+  );
   const query = q.trim().toLowerCase();
   const clientName = (id?: number) => clients.find((c) => c.id === id)?.name ?? "";
   const shown = scoped
@@ -163,7 +166,7 @@ export function Atividades({ store, clientId }: { store: StefaniniStore; clientI
       </div>
 
       {editing === "new" && (
-        <ActivityForm store={store} fixedClient={fixed ? clientId : (activityClient ?? undefined)} onClose={() => setEditing(null)} />
+        <ActivityForm store={store} fixedClient={fixed ? clientId : (activityClient ?? undefined)} fixedProject={projectId} onClose={() => setEditing(null)} />
       )}
 
       {/* lista agrupada */}
@@ -273,7 +276,7 @@ function ActivityRow({ store, a, showClient, onEdit, onClient }: { store: Stefan
   );
 }
 
-function ActivityForm({ store, activity, fixedClient, onClose }: { store: StefaniniStore; activity?: Activity; fixedClient?: number; onClose: () => void }) {
+function ActivityForm({ store, activity, fixedClient, fixedProject, onClose }: { store: StefaniniStore; activity?: Activity; fixedClient?: number; fixedProject?: number; onClose: () => void }) {
   const { clients, contacts, opps, saveActivity } = store;
   const [d, setD] = useState({
     title: activity?.title ?? "",
@@ -284,7 +287,7 @@ function ActivityForm({ store, activity, fixedClient, onClose }: { store: Stefan
     clientId: activity?.clientId ?? fixedClient,
     contactId: activity?.contactId,
     oppId: activity?.oppId,
-    projectId: activity?.projectId,
+    projectId: activity?.projectId ?? fixedProject,
   });
   const [err, setErr] = useState("");
   const people = contacts.filter((c) => c.clientId === d.clientId);
