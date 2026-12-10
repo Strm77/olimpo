@@ -20,6 +20,10 @@ export interface Client {
   status: ClientStatus;
   since: string; // AAAA-MM-DD
   color: string;
+  /** logo enviado pelo usuário (imagem pequena em data URL) */
+  logo?: string;
+  /** cores da marca tiradas do logo (ou escolhidas à mão) */
+  brand?: { primary: string; accent: string };
   about: {
     summary: string;
     scope: string[];

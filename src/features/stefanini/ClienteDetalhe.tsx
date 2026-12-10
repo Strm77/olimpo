@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { ArrowLeft, Building2, CalendarDays, FolderKanban, HeartHandshake, History, Lightbulb, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { ArrowLeft, Building2, CalendarDays, FolderKanban, ImagePlus, Pipette, HeartHandshake, History, Lightbulb, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { field, smallLabel, whiteCard } from "@/features/cofrinho/ui";
@@ -27,7 +27,8 @@ import {
   type StefaniniStore,
 } from "./data";
 import { ProjectEditor, ProjectPanel } from "./Projeto";
-import { brandOf, brandVars } from "./marca";
+import { brandOf, brandVars, mix } from "./marca";
+import { readLogo } from "./logo";
 import { BrandSeal, brandBackground } from "./ClienteCard";
 import { Atividades } from "./Atividades";
 import { Mascote, NivelDots, Termometro, contactInsight, type Insight } from "./perfil";
@@ -676,7 +677,6 @@ export function HeaderEditor({ client, onSave, onDelete, onCancel }: { client?: 
   );
   const [error, setError] = useState("");
   const set = <K extends keyof Client>(k: K, v: Client[K]) => setC((x) => ({ ...x, [k]: v }));
-  const colors = ["#d6f35b", "#f5c400", "#3b6cf6", "#7c4ddb", "#ff7a00", "#14b8a6", "#ec4899", "#a3a3a3"];
   return (
     <form
       onSubmit={(e) => {
@@ -728,20 +728,8 @@ export function HeaderEditor({ client, onSave, onDelete, onCancel }: { client?: 
             placeholder="O que o cliente faz, como se organiza, o que é importante para ele..."
           />
         </label>
-        <div className="sm:col-span-2 lg:col-span-3">
-          <span className={smallLabel}>Cor (para clientes sem marca conhecida)</span>
-          <div className="flex flex-wrap gap-2">
-            {colors.map((col) => (
-              <button
-                key={col}
-                type="button"
-                onClick={() => set("color", col)}
-                aria-label={`Cor ${col}`}
-                className={cn("h-8 w-8 rounded-full", c.color === col && "ring-2 ring-ink ring-offset-2")}
-                style={{ background: col }}
-              />
-            ))}
-          </div>
+        <div className="sm:col-span-2 lg:col-span-4">
+          <LogoField client={c} onChange={(patch) => setC((x) => ({ ...x, ...patch }))} />
         </div>
       </div>
       {error && (
@@ -751,5 +739,98 @@ export function HeaderEditor({ client, onSave, onDelete, onCancel }: { client?: 
       )}
       <EditorButtons onDelete={onDelete} onCancel={onCancel} />
     </form>
+  );
+}
+
+/* ---------- logo do cliente: envio + cores tiradas da imagem ---------- */
+function LogoField({ client, onChange }: { client: Client; onChange: (patch: Partial<Client>) => void }) {
+  const [palette, setPalette] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const b = brandOf(client);
+  const preview = { ...client, name: client.name || "Cliente" };
+
+  const upload = async (file?: File) => {
+    if (!file) return;
+    setErr("");
+    setBusy(true);
+    try {
+      const { dataUrl, palette: pal } = await readLogo(file);
+      setPalette(pal);
+      const primary = pal[0] ?? b.primary;
+      const accent = pal.find((x) => x !== primary) ?? mix(primary, "#ffffff", 0.55);
+      onChange({ logo: dataUrl, brand: { primary, accent }, color: primary });
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Não consegui ler essa imagem.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const setBrand = (k: "primary" | "accent", v: string) => {
+    const cur = client.brand ?? { primary: b.primary, accent: b.accent };
+    onChange({ brand: { ...cur, [k]: v }, ...(k === "primary" ? { color: v } : {}) });
+  };
+  const swatches = [...new Set([...palette, b.primary, b.accent])];
+
+  return (
+    <div className="grid gap-4 rounded-[22px] bg-[#f6f6f3] p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] sm:p-4">
+      <div>
+        <span className={smallLabel}>Logo do cliente</span>
+        <div className="flex items-center gap-3">
+          <label
+            className="grid h-24 w-24 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-2xl border-2 border-dashed border-neutral-300 bg-white text-center text-[11px] text-neutral-500 hover:border-ink"
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              upload(e.dataTransfer.files?.[0]);
+            }}
+          >
+            {client.logo ? <img src={client.logo} alt="Logo do cliente" className="h-[80%] w-[80%] object-contain" /> : busy ? "Lendo…" : (
+              <span className="flex flex-col items-center gap-1 px-2">
+                <ImagePlus className="h-5 w-5" /> Enviar logo
+              </span>
+            )}
+            <input type="file" accept="image/*" className="sr-only" aria-label="Enviar logo do cliente" onChange={(e) => upload(e.target.files?.[0])} />
+          </label>
+          <div className="min-w-0 space-y-1.5 text-xs text-neutral-500">
+            <p>PNG, JPG, SVG ou WebP. As cores da página do cliente vêm do logo.</p>
+            {client.logo && (
+              <button type="button" onClick={() => onChange({ logo: undefined, brand: undefined })} className="text-red-600 underline">
+                Remover logo e cores
+              </button>
+            )}
+            {err && <p className="text-red-600">{err}</p>}
+          </div>
+        </div>
+      </div>
+
+      <div className="min-w-0">
+        <span className={smallLabel}>Cores do cliente {palette.length > 0 && "· tiradas do logo"}</span>
+        <div className="grain flex items-center gap-3 rounded-2xl p-3" style={brandBackground(preview)}>
+          <BrandSeal client={preview} size={44} />
+          <span className="min-w-0 flex-1 truncate font-semibold">{preview.name}</span>
+          <span className="rounded-full bg-white px-3 py-1 text-xs font-medium text-ink">prévia</span>
+        </div>
+        {(["primary", "accent"] as const).map((k) => (
+          <div key={k} className="mt-2 flex flex-wrap items-center gap-1.5">
+            <span className="w-16 text-xs text-neutral-500">{k === "primary" ? "Principal" : "Destaque"}</span>
+            {swatches.map((col) => (
+              <button
+                key={col}
+                type="button"
+                onClick={() => setBrand(k, col)}
+                aria-label={`${k === "primary" ? "Cor principal" : "Cor de destaque"} ${col}`}
+                className={cn("h-7 w-7 rounded-full ring-1 ring-black/10", b[k].toLowerCase() === col.toLowerCase() && "ring-2 ring-ink ring-offset-2")}
+                style={{ background: col }}
+              />
+            ))}
+            <label className="relative grid h-7 w-7 cursor-pointer place-items-center rounded-full bg-white text-neutral-500 ring-1 ring-black/10" title="Escolher outra cor">
+              <Pipette className="h-3.5 w-3.5" />
+              <input type="color" value={b[k]} onChange={(e) => setBrand(k, e.target.value)} className="absolute inset-0 cursor-pointer opacity-0" aria-label={`Escolher ${k === "primary" ? "cor principal" : "cor de destaque"}`} />
+            </label>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

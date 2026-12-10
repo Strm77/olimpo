@@ -5,6 +5,8 @@
  */
 import type { Client } from "./data";
 
+export type BrandSource = Pick<Client, "name" | "color" | "brand" | "logo">;
+
 export interface Brand {
   /** cor principal (fundo do card) */
   primary: string;
@@ -14,6 +16,8 @@ export interface Brand {
   ink: string;
   /** sigla mostrada no selo */
   mark: string;
+  /** logo enviado (quando houver, aparece no lugar da sigla) */
+  logo?: string;
 }
 
 const norm = (s: string) =>
@@ -77,15 +81,22 @@ function shortMark(name: string) {
     .toUpperCase();
 }
 
-export function brandOf(client: Pick<Client, "name" | "color">): Brand {
+const HEX = /^#[0-9a-f]{6}$/i;
+export function brandOf(client: BrandSource): Brand {
   const key = norm(client.name);
   const hit = BRANDS.find(([re]) => re.test(key));
+  // cores vindas do logo enviado têm prioridade sobre as conhecidas
+  if (client.brand && HEX.test(client.brand.primary)) {
+    const primary = client.brand.primary;
+    const accent = HEX.test(client.brand.accent) ? client.brand.accent : mix(primary, "#ffffff", 0.55);
+    return { primary, accent, ink: readableOn(primary), mark: hit?.[1].mark ?? (shortMark(client.name) || "?"), logo: client.logo };
+  }
   if (hit) {
     const b = hit[1];
-    return { ...b, ink: b.ink ?? readableOn(b.primary) };
+    return { ...b, ink: b.ink ?? readableOn(b.primary), logo: client.logo };
   }
   const primary = /^#[0-9a-f]{6}$/i.test(client.color) ? client.color : "#3b6cf6";
-  return { primary, accent: mix(primary, "#ffffff", 0.55), ink: readableOn(primary), mark: shortMark(client.name) || "?" };
+  return { primary, accent: mix(primary, "#ffffff", 0.55), ink: readableOn(primary), mark: shortMark(client.name) || "?", logo: client.logo };
 }
 
 const rgb = (hex: string) =>
@@ -100,7 +111,7 @@ const rgb = (hex: string) =>
  * o destaque (--acid, usado nos botões e realces) vira a cor da marca,
  * clareada quando for escura demais para texto preto em cima.
  */
-export function brandVars(client: Pick<Client, "name" | "color">): Record<string, string> {
+export function brandVars(client: BrandSource): Record<string, string> {
   const b = brandOf(client);
   // escolhe a cor mais clara entre principal e destaque, e garante contraste com texto preto
   let base = luminance(b.accent) >= luminance(b.primary) ? b.accent : b.primary;

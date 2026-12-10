@@ -18,12 +18,19 @@ import {
   type OppStage,
   type Opportunity,
 } from "./data";
-import { brandOf } from "./marca";
+import { brandOf, type BrandSource } from "./marca";
 import { LEVELS, Mascote, NivelDots, Termometro, personColor, tempInfo, type Insight } from "./perfil";
 
-export function ClientAvatar({ client, size = "md" }: { client: Pick<Client, "name" | "color">; size?: "sm" | "md" | "lg" }) {
+export function ClientAvatar({ client, size = "md" }: { client: BrandSource; size?: "sm" | "md" | "lg" }) {
   const b = brandOf(client);
   const long = b.mark.length > 3;
+  const box = size === "sm" ? "h-8 w-8 rounded-xl" : size === "lg" ? "h-16 w-16 rounded-2xl" : "h-11 w-11 rounded-2xl";
+  if (b.logo)
+    return (
+      <span className={cn("grid shrink-0 place-items-center overflow-hidden bg-white ring-2", box)} style={{ ["--tw-ring-color" as string]: b.primary }} aria-hidden>
+        <img src={b.logo} alt="" className="h-[78%] w-[78%] object-contain" />
+      </span>
+    );
   return (
     <span
       className={cn(

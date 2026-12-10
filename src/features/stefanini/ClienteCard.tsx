@@ -6,10 +6,10 @@
 import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { STATUS, digits, fmtDate, type Client, type Contact } from "./data";
-import { brandOf, mix } from "./marca";
+import { brandOf, mix, type BrandSource } from "./marca";
 import { Mascote, tempInfo } from "./perfil";
 
-export function brandBackground(client: Pick<Client, "name" | "color">) {
+export function brandBackground(client: BrandSource) {
   const b = brandOf(client);
   return {
     background: `radial-gradient(120% 90% at 100% 0%, ${b.accent} 0%, transparent 46%), radial-gradient(90% 80% at 0% 100%, ${mix(b.primary, "#000000", 0.35)} 0%, transparent 70%), linear-gradient(160deg, ${mix(b.primary, "#ffffff", 0.12)} 0%, ${b.primary} 55%, ${mix(b.primary, "#000000", 0.2)} 100%)`,
@@ -18,9 +18,15 @@ export function brandBackground(client: Pick<Client, "name" | "color">) {
 }
 
 /** selo redondo com a sigla do cliente (lembra a marca sem copiar o logotipo) */
-export function BrandSeal({ client, size = 56 }: { client: Pick<Client, "name" | "color">; size?: number }) {
+export function BrandSeal({ client, size = 56 }: { client: BrandSource; size?: number }) {
   const b = brandOf(client);
   const fs = b.mark.length > 4 ? size * 0.2 : b.mark.length > 2 ? size * 0.27 : size * 0.38;
+  if (b.logo)
+    return (
+      <span className="grid shrink-0 place-items-center overflow-hidden rounded-full bg-white ring-4" style={{ width: size, height: size, ["--tw-ring-color" as string]: `${b.ink}33` }} aria-hidden>
+        <img src={b.logo} alt="" className="h-[74%] w-[74%] object-contain" />
+      </span>
+    );
   return (
     <span
       className="relative grid shrink-0 place-items-center overflow-hidden rounded-full font-black tracking-tight ring-4"
