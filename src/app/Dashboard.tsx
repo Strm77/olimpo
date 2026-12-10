@@ -13,8 +13,7 @@ import { Cofrinho, useCofrinhoStore } from "@/features/cofrinho/Cofrinho";
 import { brl } from "@/features/cofrinho/data";
 import { cofrinhoMonth } from "@/features/home/HomePainel";
 import { GlassLock, GlassScreen, ModeToggle } from "@/features/lock/LockMode";
-import { Orbital } from "@/features/orbital/Orbital";
-import { useOrbitalStore } from "@/features/orbital/engine";
+import { LeitorEdital } from "@/features/leitor/LeitorEdital";
 import { Avatar, Perfil } from "@/features/perfil/Perfil";
 import { Shark, useSharkStore } from "@/features/shark/Shark";
 import { Stefanini, useStefaniniStore } from "@/features/stefanini/Stefanini";
@@ -43,7 +42,6 @@ export function Dashboard({
   const shark = useSharkStore();
   const cofrinho = useCofrinhoStore(shark.incomes); // pagamentos do Shark entram como receita
   const stefanini = useStefaniniStore();
-  const orbital = useOrbitalStore();
   /* painel detalhado da lateral: começa aberto (no celular deitado, onde falta altura, começa fechado) */
   const [panelOpen, setPanelOpen] = useState(() => !window.matchMedia?.("(max-height: 560px)").matches);
   const [drawer, setDrawer] = useState(false);
@@ -131,7 +129,7 @@ export function Dashboard({
     stefanini: { text: `${stefanini.clients.length} clientes · meta ${stefanini.plan.goal ? Math.round((stefanini.sold / stefanini.plan.goal) * 100) : 0}%`, chip: "CRM" },
     diario: { text: `${pending} tarefas pendentes`, chip: pending ? "Hoje" : "Ok" },
     bordo: { text: "Protegido por senha", chip: "Cofre" },
-    orbital: { text: orbital.msgs.length ? `${orbital.msgs.filter((m) => m.role === "user").length} pergunta(s) nesta sessão` : "Editais, PNCP e Lei 14.133", chip: "Claude" },
+    orbital: { text: "Leitor de Edital · Lei 14.133", chip: "Claude" },
     perfil: { text: "Conta e preferências", chip: "Perfil" },
   };
 
@@ -148,7 +146,7 @@ export function Dashboard({
     stefanini: <Stefanini store={stefanini} tasks={tasks} setTasks={setTasks} />,
     diario: <Tarefas tasks={tasks} setTasks={setTasks} />,
     bordo: <Diario cloud={!!account.cloud} email={account.cloud ? account.login : undefined} />,
-    orbital: <Orbital store={orbital} />,
+    orbital: <LeitorEdital cloud={!!account.cloud} />,
     perfil: (
       <Perfil
         user={account}

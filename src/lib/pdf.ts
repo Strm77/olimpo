@@ -1,5 +1,5 @@
 /**
- * pdf.js compartilhado (faturas do Cofrinho e editais do Orbital).
+ * pdf.js compartilhado (faturas do Cofrinho e editais do Leitor de Edital).
  * O worker roda no mesmo processo da página: o app é um arquivo único
  * e o claude.ai não deixa a página carregar workers externos.
  */

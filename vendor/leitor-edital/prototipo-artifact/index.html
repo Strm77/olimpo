@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analista de editais</title>
+<meta name="claude:search" content="Agente especialista em leitura e análise de editais de licitação pela Lei 14.133/2021, em um painel escuro com destaque verde-limão. Envie o PDF, veja score, prazos calculados por regra, habilitação, riscos e checklist em abas com a página de origem, converse com o documento e gerencie o histórico: renomeie, refaça ou exclua análises, uma a uma ou em lote.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a night-mode operations console for a bidding team, calm and exact
+   IDEA the billing console: KPI strip, a white ledger of analyses with a dark detail slip, actions on the slip
+   PICTURE the white ledger card: list of editais left, dark detail slip right with value, score and the lime action
+   COLOUR near-black ground, graphite cards, one white card, lime #b4f22e for the active thing; amber and red only for status
+   TYPE Manrope, light 300 for the big titles and figures, 600 for labels
+   LAYOUT top bar, title row, KPI cards, filter pills, ledger card, analysis tabs below; chat in a right drawer; phone stacks */
+:root{color-scheme:dark;--bg:#0b0d10;--s1:#14171c;--s2:#1b1f25;--s3:#23282f;--line:#2b3038;--ink:#f2f4f6;--mute:#8d939d;--lime:#b4f22e;--lime2:#d6ff7a;--onl:#0b0d10;--w:#ffffff;--wink:#14171c;--wmute:#7c828c;--wline:#eceef1;--ok:#b4f22e;--warn:#f6b93b;--bad:#ff5e5e;--na:#6b7280}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{margin:0;line-height:1.1;letter-spacing:-.02em}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;padding:0 max(16px,2.4vw) 48px;container-type:inline-size}
+.top{display:flex;align-items:center;gap:12px;padding:16px 0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;margin-right:auto}
+.ic{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--s1);display:grid;place-items:center;flex:none;color:var(--ink)}
+.ic:hover{border-color:var(--mute)}
+.ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ic.bad:hover{border-color:var(--bad);color:var(--bad)}
+.pbtn{border:1px solid var(--line);background:var(--s1);border-radius:999px;padding:10px 18px;min-height:44px;font-weight:600;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.pbtn:hover{border-color:var(--mute)}
+.pbtn.lime{background:var(--lime);border-color:var(--lime);color:var(--onl)}
+.pbtn.lime:hover{background:var(--lime2)}
+.pbtn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.pbtn:disabled{opacity:.45;cursor:not-allowed}
+.pbtn.sm{min-height:36px;padding:6px 14px;font-size:14px}
+.title{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 22px}
+.title h1{font-weight:300;font-size:clamp(34px,4.4vw,48px);margin-right:auto}
+.kpis{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:14px;margin-bottom:18px}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:28px;padding:22px 24px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.lab{font-size:13px;color:var(--mute);font-weight:500}
+.fig{font-weight:300;font-size:clamp(26px,2.8vw,34px);letter-spacing:-.02em;white-space:nowrap;line-height:1.15;margin-top:4px}
+.fig small{font-size:15px;color:var(--mute);font-weight:400}
+.months{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px}
+.mo .lab{display:block;margin-bottom:8px}
+.track{height:8px;border-radius:4px;background:var(--s3);overflow:hidden}
+.track i{display:block;height:100%;border-radius:4px;background:repeating-linear-gradient(135deg,var(--lime) 0 6px,#9fdc1f 6px 12px)}
+.faces{display:flex;margin-top:12px;min-height:38px}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:var(--onl);border:2px solid var(--s1);flex:none}
+.faces .av+.av{margin-left:-10px}
+.next{display:flex;flex-direction:column}
+.next .row1{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.chip{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:500;white-space:nowrap;color:var(--ink)}
+.stackc{display:flex;gap:8px;align-items:flex-end;margin-top:auto;padding-top:18px}
+.mini{flex:1;background:var(--s3);border-radius:18px 18px 0 0;padding:12px;height:78px;font-size:13px;display:flex;flex-direction:column;justify-content:space-between;border:0;text-align:left;color:var(--ink)}
+.mini b{font-weight:700}
+.mini span{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mini.on{background:var(--lime);color:var(--onl);height:96px}
+.mini.on span{color:#24300a}
+.filters{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.filters .lab{color:var(--ink);font-size:15px;font-weight:600;display:flex;gap:8px;align-items:center;margin-right:6px}
+.cnt{background:var(--ink);color:var(--onl);border-radius:999px;font-size:12px;font-weight:700;padding:0 7px}
+.fin{background:var(--s2);border:1px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px;font-size:15px}
+.fin::placeholder{color:var(--mute)}
+select.fin{appearance:none;padding-right:34px;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+input.fin{flex:1 1 220px}
+.ledger{background:var(--w);color:var(--wink);border-radius:30px;padding:18px;position:relative;margin-bottom:28px}
+.lhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:4px 6px 14px}
+.lhead h2{font-size:18px;font-weight:600;margin-right:auto}
+.notch{background:var(--bg);border-radius:999px;padding:5px;display:flex;gap:4px}
+.notch button{border:0;background:var(--s2);color:var(--ink);border-radius:999px;padding:7px 14px;min-height:38px;font-size:14px;display:flex;gap:6px;align-items:center}
+.notch button[aria-pressed=true]{background:var(--lime);color:var(--onl);font-weight:700}
+.notch .cnt{background:var(--s3);color:var(--ink)}
+.notch button[aria-pressed=true] .cnt{background:var(--onl);color:var(--lime)}
+.lhead .ic{background:var(--w);border-color:var(--wline);color:var(--wink)}
+.lhead .ic[aria-pressed=true]{background:var(--wink);color:var(--w)}
+.lbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:18px;align-items:start}
+.list{display:flex;flex-direction:column;gap:2px;max-height:520px;overflow:auto;padding:2px}
+.item{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto auto;gap:12px;align-items:center;border:0;background:none;text-align:left;border-radius:999px;padding:8px 14px 8px 8px;color:var(--wink);min-height:58px}
+.item:hover{background:#f3f4f6}
+.item.on{background:var(--wink);color:var(--w)}
+.item .ckb{width:20px;height:20px;accent-color:var(--wink);display:none}
+.sel .item .ckb{display:block}
+.item .av{border-color:var(--w)}
+.item b{display:block;font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item small{display:block;color:var(--wmute);font-size:13px}
+.item.on small{color:#a3a9b3}
+.item .st{justify-self:end;border:1px solid var(--wline);border-radius:999px;padding:3px 12px;font-size:12px;font-weight:600;white-space:nowrap}
+.item.on .st{background:var(--w);color:var(--wink)}
+.item .val{font-weight:600;font-size:15px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.item .val small{text-align:right}
+.selbar{display:flex;gap:8px;align-items:center;padding:10px 6px 0;flex-wrap:wrap;color:var(--wmute);font-size:14px}
+.selbar .pbtn{background:var(--w);border-color:var(--wline);color:var(--wink)}
+.selbar .pbtn.danger{background:var(--bad);border-color:var(--bad);color:#fff}
+.lempty{color:var(--wmute);padding:24px 12px;font-size:14px}
+.lempty button{border:0;background:none;color:var(--wink);text-decoration:underline;padding:0;font-weight:600}
+.slip{background:var(--s1);color:var(--ink);border-radius:26px;padding:20px;display:grid;gap:14px}
+.slip .r1{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+.slip h3{font-weight:300;font-size:clamp(24px,2.6vw,32px);display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px}
+.slip h3 .h{overflow-wrap:anywhere}
+.org{font-weight:600;font-size:15px;line-height:1.35;margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.tile{background:var(--s2);border:1px solid var(--line);border-radius:18px;padding:14px;min-height:104px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;color:var(--ink)}
+.tile:hover{border-color:var(--mute)}
+.tile .t1{display:flex;justify-content:space-between;gap:6px;align-items:flex-start}
+.tile .v{font-size:19px;font-weight:600;letter-spacing:-.01em;line-height:1.15}
+.tile .v small{font-size:13px;color:var(--mute);font-weight:400}
+.tile .arr{color:var(--mute);font-size:15px}
+.tile.add{border-style:dashed;background:repeating-linear-gradient(135deg,var(--s1) 0 8px,var(--s2) 8px 16px);align-items:center;justify-content:center;gap:6px;color:var(--mute);font-size:13px}
+.tile.add i{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:20px;color:var(--ink);background:var(--s1)}
+.sbar{background:var(--s3);border-radius:20px;padding:12px 12px 12px 18px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.sbar .kv{flex:1 1 110px}
+.sbar .kv b{display:block;font-size:17px;font-weight:600;white-space:nowrap}
+.sbar .acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sbar .ic{background:var(--s2)}
+.tabs{display:flex;gap:4px;background:var(--w);border-radius:999px;padding:5px;overflow-x:auto;scrollbar-width:none;margin-bottom:18px}
+.tab{flex:none;border:0;background:none;color:var(--wink);border-radius:999px;padding:8px 16px;min-height:40px;font-size:14px;font-weight:500;display:flex;gap:6px;align-items:center}
+.tab:hover{background:#f1f3f5}
+.tab[aria-selected=true]{background:var(--lime);font-weight:700}
+.tab .n{font-size:11px;border-radius:999px;padding:0 6px;background:var(--bad);color:#fff}
+.atitle{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.atitle h2{font-weight:300;font-size:30px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+.box{background:var(--s1);border:1px solid var(--line);border-radius:24px;padding:20px 22px;margin-bottom:14px}
+.grid2 .box{margin-bottom:0}
+.box h3{font-size:17px;font-weight:700;margin-bottom:4px}
+.box>.lab{display:block;margin-bottom:12px}
+.verd{font-weight:300;font-size:30px;margin:6px 0 10px}
+.box ul{margin:6px 0 0;padding-left:18px}
+.box li{margin-bottom:4px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:4px 10px;align-items:center;margin-bottom:10px;font-size:14px}
+.bar .t{display:flex;justify-content:space-between;gap:8px}
+.bar .tr{grid-column:1;height:8px;border-radius:4px;background:var(--s3);overflow:hidden}
+.bar .tr i{display:block;height:100%;background:var(--lime);border-radius:4px}
+.bar .v{grid-row:1/3;grid-column:2;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.ficha{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.cell{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.cell .lab b{color:var(--lime);margin-right:6px;font-weight:800}
+.cell .val{font-weight:600;line-height:1.4}
+.cell .val span{font-weight:400;color:var(--mute)}
+.cell .src{align-self:flex-start;margin-top:auto}
+.risk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:12px 0;border-top:1px solid var(--line)}
+.risk:first-of-type{border-top:0;padding-top:4px}
+.risk p{margin:2px 0 6px;font-size:14px;color:var(--mute)}
+.sev{font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;align-self:start;white-space:nowrap;color:var(--onl)}
+.sev.alta{background:var(--bad);color:#fff}.sev.media{background:var(--warn)}.sev.baixa{background:var(--s3);color:var(--ink)}
+.src{border:1px solid var(--line);background:var(--s2);color:var(--lime);border-radius:999px;font-size:12px;padding:2px 10px;min-height:26px;white-space:nowrap;font-weight:600}
+.src:hover{border-color:var(--lime)}
+.nosrc{font-size:12px;color:var(--mute);font-style:italic}
+.pill{border:0;border-radius:999px;font-size:12px;font-weight:700;padding:4px 12px;min-height:30px;white-space:nowrap;color:var(--onl)}
+.pill.ok{background:var(--ok)}.pill.atencao{background:var(--warn)}.pill.impeditivo{background:var(--bad);color:#fff}.pill.verificar,.pill.na{background:var(--s3);color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+td small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.scroll{overflow-x:auto}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.sum span{background:var(--s1);border:1px solid var(--line);border-radius:18px;padding:14px 16px;font-size:13px;color:var(--mute)}
+.sum b{display:block;font-weight:300;font-size:30px;color:var(--ink);line-height:1.1}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:grid;grid-template-columns:104px 18px minmax(0,1fr);gap:0 14px;padding-bottom:18px}
+.tl .d{text-align:right}
+.tl .d b{display:block;font-weight:300;font-size:26px;line-height:1.05;white-space:nowrap}
+.tl .d span{font-size:12px;color:var(--mute);white-space:nowrap}
+.tl .ln{position:relative}
+.tl .ln::before{content:"";position:absolute;left:8px;top:8px;bottom:-18px;width:2px;background:var(--line)}
+.tl li:last-child .ln::before{display:none}
+.tl .ln i{position:absolute;left:2px;top:8px;width:14px;height:14px;border-radius:50%;background:var(--bg);border:3px solid var(--mute)}
+.tl li.fatal .ln i{border-color:var(--lime);background:var(--lime)}
+.tl li.past{opacity:.45}
+.tl .ev b{font-size:16px}
+.tl .ev p{margin:2px 0 8px;color:var(--mute);font-size:14px}
+.tag{font-size:12px;border-radius:999px;padding:2px 10px;background:var(--s3);white-space:nowrap;margin-right:6px}
+.tag.rule{background:var(--lime);color:var(--onl);font-weight:700}
+.ck{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.ck input{width:22px;height:22px;accent-color:var(--lime);flex:none}
+.ck.done span:first-of-type{text-decoration:line-through;color:var(--mute)}
+.prog{height:10px;border-radius:5px;background:var(--s3);overflow:hidden;margin:10px 0 14px}
+.prog i{display:block;height:100%;background:var(--lime)}
+.dec{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 10px}
+.dec button{border:1px solid var(--line);background:var(--s2);border-radius:999px;padding:8px 16px;min-height:42px}
+.dec button[aria-pressed=true]{color:var(--onl);font-weight:700}
+.dec button[data-v=participar][aria-pressed=true]{background:var(--ok);border-color:var(--ok)}
+.dec button[data-v=condicoes][aria-pressed=true]{background:var(--warn);border-color:var(--warn)}
+.dec button[data-v=descartar][aria-pressed=true]{background:var(--bad);border-color:var(--bad);color:#fff}
+textarea.fx,input.fx{width:100%;background:var(--s2);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:16px}
+.log{list-style:none;padding:0;margin:0;font-size:14px}
+.log li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.log time{color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.work{display:grid;gap:10px}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.steps li{display:flex;gap:10px;align-items:center}
+.steps i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);flex:none}
+.steps li.run i{border-color:var(--lime);border-top-color:transparent;animation:sp 1s linear infinite}
+.steps li.ok i{background:var(--lime);border-color:var(--lime)}
+.steps li.err i{background:var(--bad);border-color:var(--bad)}
+@keyframes sp{to{transform:rotate(360deg)}}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--s1);border-left:1px solid var(--line);display:flex;flex-direction:column;z-index:20;transform:translateX(105%);transition:transform .25s ease;visibility:hidden}
+.drawer.open{transform:none;visibility:visible}
+.scrim{position:fixed;inset:0;background:#000a;z-index:19;display:none}
+.scrim.open{display:block}
+.drawer header{display:flex;gap:12px;align-items:flex-start;padding:18px 18px 10px}
+.drawer header div{flex:1}
+.drawer h2{font-weight:400;font-size:24px}
+.drawer header p{margin:4px 0 0;font-size:13px;color:var(--mute)}
+.msgs{flex:1;overflow:auto;padding:6px 18px 10px;display:flex;flex-direction:column;gap:12px}
+.m{max-width:92%;border-radius:20px;padding:10px 14px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.m.user{align-self:flex-end;background:var(--lime);color:var(--onl);border-bottom-right-radius:6px;font-weight:500}
+.m.assistant{align-self:flex-start;background:var(--s2);border:1px solid var(--line);border-bottom-left-radius:6px}
+.m p{margin:0 0 8px}.m p:last-child{margin:0}
+.m ul{margin:4px 0 8px;padding-left:18px}
+.m h4{font-size:14px;margin:8px 0 4px}
+.m .src{font-size:11px;min-height:22px;padding:0 8px}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 10px}
+.sugg button{border:1px solid var(--line);background:var(--s2);border-radius:999px;padding:7px 12px;font-size:13px;min-height:36px;text-align:left}
+.sugg button:hover{border-color:var(--lime)}
+.composer{display:flex;gap:8px;padding:12px 18px 18px;border-top:1px solid var(--line)}
+.composer textarea{flex:1;resize:none;background:var(--s2);border:1px solid var(--line);border-radius:22px;padding:11px 16px;font-size:16px;min-height:48px;max-height:140px}
+.note{font-size:13px;color:var(--mute);padding:0 18px 8px;margin:0}
+.empty{color:var(--mute);font-size:14px}
+dialog{border:1px solid var(--line);border-radius:28px;padding:0;background:var(--s1);color:var(--ink);width:min(600px,calc(100vw - 24px));max-height:calc(100% - 24px)}
+dialog::backdrop{background:#000b}
+.dlg{padding:24px;display:grid;gap:14px}
+.dlg h2{font-weight:400;font-size:26px}
+.dlg p{margin:0;color:var(--mute)}
+.drop{border:1.5px dashed var(--line);border-radius:22px;padding:26px;text-align:center;background:repeating-linear-gradient(135deg,var(--s1) 0 8px,var(--s2) 8px 16px)}
+.drop.over{border-color:var(--lime)}
+.drop b{display:block;font-size:17px;margin-bottom:4px}
+label.f{display:grid;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}
+.files{font-size:14px;color:var(--mute)}
+details summary{cursor:pointer;font-weight:600}
+.row-end{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.pv pre{white-space:pre-wrap;font:14px/1.65 Manrope,sans-serif;margin:0;max-height:60vh;overflow:auto;background:var(--s2);border-radius:18px;padding:16px}
+.dl{margin:0;padding-left:18px;color:var(--ink);font-size:14px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--lime);color:var(--onl);font-weight:600;padding:10px 18px;border-radius:999px;font-size:14px;z-index:30;max-width:90vw;display:flex;gap:12px;align-items:center}
+.toast button{border:0;background:var(--onl);color:var(--lime);border-radius:999px;padding:4px 12px;font-weight:700}
+@container (max-width:1060px){.kpis{grid-template-columns:minmax(0,1fr)}.lbody{grid-template-columns:minmax(0,1fr)}.list{max-height:none}}
+@container (max-width:900px){.ficha{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:760px){.stats{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.stats>div:last-child{grid-column:1/-1}.months{grid-template-columns:repeat(2,minmax(0,1fr))}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.slip .r1,.grid2{grid-template-columns:minmax(0,1fr)}.sum{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container (max-width:520px){.item{grid-template-columns:auto auto minmax(0,1fr) auto;border-radius:22px}.item .st{display:none}.ledger{padding:12px;border-radius:24px}.card{padding:18px;border-radius:24px}.tl li{grid-template-columns:76px 18px minmax(0,1fr);gap:0 10px}.tl .d b{font-size:20px}.brand span{display:none}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:12px;flex:none}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.steps li.run i{animation:none}.drawer{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path d="M5 3h14l6 6v18H5z" fill="#f2f4f6"/><path d="M19 3v6h6" fill="#8d939d"/><path d="M9 14h12M9 18h12M9 22h7" stroke="#0b0d10" stroke-width="2"/><circle cx="22" cy="22" r="6" fill="#b4f22e"/><path d="m19.3 22 1.8 1.8 3.4-3.6" stroke="#0b0d10" stroke-width="2" fill="none"/></svg><span>Analista de editais</span></div>
+    <button class="ic" id="chatTop" title="Perguntar ao edital" aria-label="Perguntar ao edital"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></button>
+    <button class="pbtn lime" id="newBtn">+ Nova análise</button>
+  </header>
+
+  <div class="title"><h1>Editais</h1><span class="lab" id="sync">Carregando histórico…</span></div>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="filters" aria-label="Filtros">
+    <span class="lab">Filtros ativos <span class="cnt" id="fcount">0</span></span>
+    <input class="fin" id="fq" placeholder="Buscar por nome, órgão ou objeto" aria-label="Buscar">
+    <select class="fin" id="fdec" aria-label="Decisão"><option value="all">Todas as decisões</option><option value="none">Sem decisão</option><option value="participar">Participar</option><option value="condicoes">Com condições</option><option value="descartar">Descartar</option></select>
+    <select class="fin" id="fsort" aria-label="Ordenar"><option value="sessao">Sessão mais próxima</option><option value="recente">Mais recentes</option><option value="score">Maior score</option><option value="nome">Nome (A–Z)</option></select>
+    <button class="pbtn sm" id="fclear">Limpar</button>
+  </section>
+
+  <section class="ledger" aria-label="Análises">
+    <div class="lhead"><h2>Análises de editais</h2><div class="notch" id="notch"></div>
+      <button class="ic" id="selBtn" aria-pressed="false" title="Selecionar várias para excluir" aria-label="Selecionar várias"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></button>
+    </div>
+    <div class="lbody"><div><div class="list" id="list"></div><div class="selbar" id="selbar" hidden></div></div><div class="slip" id="slip"></div></div>
+  </section>
+
+  <section id="analysis"></section>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" aria-label="Perguntar ao edital">
+  <header><div><h2>Pergunte ao edital</h2><p id="chatSub"></p></div><button class="ic" id="chatClose" aria-label="Fechar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <div class="msgs" id="msgs" aria-live="polite"></div>
+  <div class="sugg" id="sugg"></div>
+  <p class="note" id="chatNote" hidden></p>
+  <form class="composer" id="ask"><textarea id="q" rows="1" placeholder="Ex.: exige visita técnica?" aria-label="Pergunta"></textarea><button class="pbtn lime" id="sendBtn">Enviar</button></form>
+</aside>
+
+<dialog id="dNew"><form class="dlg" method="dialog">
+  <h2>Nova análise</h2>
+  <div class="drop" id="drop"><b>Arraste o PDF do edital e dos anexos</b><span class="lab">Termo de referência, minuta e planilhas podem ir juntos</span><br><br><label class="pbtn" for="file">Escolher arquivos</label><input type="file" id="file" accept="application/pdf,.pdf" multiple hidden></div>
+  <div class="files" id="files">Nenhum arquivo selecionado.</div>
+  <label class="f">Nome da análise<input class="fx" id="nome" placeholder="Ex.: PE 12/2026 · Prefeitura de Itu"></label>
+  <details><summary>Perfil da empresa (melhora o score de aderência)</summary><label class="f" style="margin-top:8px">Ramo, produtos, região, porte, certidões e atestados que vocês têm<textarea class="fx" id="perfil" rows="4" placeholder="Ex.: EPP de Campinas/SP, revenda de informática, atestados de 300 notebooks, PL de R$ 600 mil, CNDs válidas até 03/2027."></textarea></label></details>
+  <ul class="steps" id="steps" hidden></ul>
+  <p class="note" id="newNote" style="padding:0" hidden></p>
+  <div class="row-end"><button class="pbtn" value="cancel">Fechar</button><button class="pbtn lime" id="goNew" type="button" disabled>Analisar edital</button></div>
+</form></dialog>
+
+<dialog id="dEdit"><form class="dlg" id="fEdit">
+  <h2>Editar análise</h2>
+  <label class="f">Nome da análise<input class="fx" id="eNome" required maxlength="120"></label>
+  <label class="f">Anotações da equipe<textarea class="fx" id="eNota" rows="4" placeholder="Responsáveis, pendências, contatos do órgão"></textarea></label>
+  <div class="row-end"><button class="pbtn" type="button" id="eDel" style="margin-right:auto;color:var(--bad)">Excluir</button><button class="pbtn" type="button" id="eCancel">Cancelar</button><button class="pbtn lime" id="eSave">Salvar</button></div>
+</form></dialog>
+
+<dialog id="dDel"><div class="dlg">
+  <h2 id="delT">Excluir análise?</h2>
+  <p id="delP"></p>
+  <ul class="dl" id="delL"></ul>
+  <p>Serão apagados a análise, as conversas com o agente, as marcações e os arquivos enviados. Não dá para desfazer.</p>
+  <div class="row-end"><button class="pbtn" id="delNo">Cancelar</button><button class="pbtn danger" id="delYes">Excluir</button></div>
+</div></dialog>
+
+<dialog id="dPv" class="pv"><div class="dlg">
+  <h2 id="pvT">Página</h2>
+  <pre id="pvB"></pre>
+  <div class="row-end"><button class="pbtn" id="pvPrev">‹ Anterior</button><button class="pbtn" id="pvNext">Próxima ›</button><button class="pbtn lime" id="pvClose">Fechar</button></div>
+</div></dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const toast=(t,act)=>{document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.textContent=t;if(act){const b=document.createElement('button');b.textContent=act[0];b.onclick=()=>{act[1]();d.remove()};d.append(b)}document.body.append(d);setTimeout(()=>d.remove(),act?7000:4200)};
+/* ---------- datas e prazos por regra ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseD=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const fmtD=d=>d?pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear():'—';
+const fmtT=ms=>{const d=new Date(ms);return fmtD(d)+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
+const WD=['dom','seg','ter','qua','qui','sex','sáb'];
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;return new Date(y,mo-1,da)}
+const HC={};
+function hol(y){if(HC[y])return HC[y];const s=new Set(['01-01','04-21','05-01','09-07','10-12','11-02','11-15','11-20','12-25'].map(x=>y+'-'+x));const e=easter(y);for(const o of[-48,-47,-2,60]){const d=new Date(e);d.setDate(d.getDate()+o);s.add(ymd(d))}return HC[y]=s}
+const util=d=>d.getDay()%6!==0&&!hol(d.getFullYear()).has(ymd(d));
+function addUteis(d,n){const r=new Date(d),st=n<0?-1:1;let c=0;while(c<Math.abs(n)){r.setDate(r.getDate()+st);if(util(r))c++}return r}
+const dd=(a,b)=>Math.round((b-a)/864e5);
+const emDias=d=>{const n=dd(today(),d);return n<0?'encerrado':n===0?'hoje':n===1?'amanhã':'em '+n+' dias'};
+
+/* ---------- score ---------- */
+const W={objeto:[25,'Aderência do objeto'],habilitacao:[25,'Habilitação atendida'],financeiro:[20,'Viabilidade financeira'],prazos:[10,'Prazos factíveis'],riscos:[10,'Riscos contratuais'],competitividade:[10,'Competitividade']};
+const score=sc=>sc?Math.round(Object.keys(W).reduce((t,k)=>t+W[k][0]*Math.max(0,Math.min(100,+sc[k]?.n||0))/100,0)):null;
+const rec=s=>s==null?['Aguardando análise','na']:s>=75?['Participar','ok']:s>=50?['Participar com condições','warn']:['Descartar','bad'];
+const ST={ok:'Conforme',atencao:'Atenção',impeditivo:'Impeditivo',verificar:'Verificar',na:'Não se aplica'};
+const CYC=['verificar','ok','atencao','impeditivo','na'];
+const DEC={participar:['Participar','var(--ok)'],condicoes:['Com condições','var(--warn)'],descartar:['Descartar','var(--bad)']};
+
+/* ---------- exemplo fictício ---------- */
+const EXP=[
+'PREFEITURA MUNICIPAL DE SERRA ALTA\nSECRETARIA MUNICIPAL DE EDUCAÇÃO\n\nEDITAL DE PREGÃO ELETRÔNICO Nº 90.031/2026\nProcesso Administrativo nº 4.512/2026\nSISTEMA DE REGISTRO DE PREÇOS\n\nObjeto: registro de preços para aquisição de notebooks, monitores e kits de periféricos destinados às unidades escolares da rede municipal.\nCritério de julgamento: menor preço por lote. Modo de disputa: aberto.\nValor total estimado: R$ 1.284.500,00 (orçamento não sigiloso).\nSessão pública: 12/01/2027, às 09h00 (horário de Brasília), no Compras.gov.br, UASG 987654.\nFundamento: Lei nº 14.133/2021, Decreto Municipal nº 1.204/2023 e LC nº 123/2006.',
+'1. DO OBJETO\n1.1 Lote 1 – 420 notebooks, processador mínimo 8 núcleos, 16 GB RAM, SSD 512 GB, garantia on-site de 36 meses. Valor estimado: R$ 1.008.000,00.\n1.2 Lote 2 – 150 monitores 24", marca de referência Visionmax VX24 ou superior. Valor estimado: R$ 186.000,00.\n1.3 Lote 3 – 300 kits teclado e mouse USB. Valor estimado: R$ 90.500,00.\n2. DA PARTICIPAÇÃO\n2.4 O Lote 3 é de participação exclusiva para ME/EPP, nos termos do art. 48, I, da LC 123/2006.\n2.6 É vedada a participação de empresas reunidas em consórcio.\n2.7 Locais de entrega: Almoxarifado Central, Rua das Acácias, 300, Serra Alta.',
+'5. DA PROPOSTA\n5.2 Validade mínima da proposta: 90 dias.\n5.4 A proposta ajustada deverá vir acompanhada de catálogo ou ficha técnica de cada item, em até 2 horas após convocação no sistema.\n5.6 Intervalo mínimo entre lances: R$ 50,00.\n6. DA IMPUGNAÇÃO E DOS ESCLARECIMENTOS\n6.1 Qualquer pessoa poderá impugnar o edital ou pedir esclarecimentos até 3 (três) dias úteis antes da data da sessão, pelo e-mail licitacao@serraalta.example.gov.br.\n6.3 A resposta será divulgada em até 3 dias úteis, limitada ao último dia útil anterior à sessão.',
+'8. DA HABILITAÇÃO\n8.2 Jurídica: ato constitutivo e alterações; documento do representante; procuração, se for o caso.\n8.3 Fiscal, social e trabalhista: CNPJ; inscrição estadual; certidão conjunta federal; CRF do FGTS; CNDT; certidão municipal da sede; declaração do art. 7º, XXXIII, da Constituição.\n8.4 Econômico-financeira: balanço patrimonial dos 2 últimos exercícios; certidão negativa de falência; LG, SG e LC iguais ou superiores a 1,0; patrimônio líquido mínimo de 10% do valor estimado do lote.\n8.5 Técnica: atestado de capacidade técnica de fornecimento de no mínimo 50% do quantitativo do lote.\n8.5.2 Lote 1: declaração de visita técnica obrigatória às 12 escolas, agendada até 05/01/2027.',
+'10. DA ENTREGA\n10.1 Prazo de entrega: 15 dias corridos a partir do recebimento da nota de empenho.\n10.3 Recebimento provisório na entrega e definitivo em até 10 dias úteis.\n11. DO PAGAMENTO\n11.1 Pagamento em até 30 dias após o atesto da nota fiscal.\n11.4 Reajuste pelo IPCA após 12 meses da data do orçamento estimado.\n12. DA GARANTIA CONTRATUAL\n12.1 Garantia de 5% do valor do contrato, em qualquer modalidade do art. 96, apresentada em até 10 dias úteis após a assinatura.',
+'14. DAS SANÇÕES\n14.2 Multa moratória de 0,5% por dia de atraso sobre o valor da parcela inadimplida.\n14.3 Multa compensatória de 20% sobre o valor do contrato.\n14.5 Impedimento de licitar e contratar por até 3 anos.\n15. DOS RECURSOS\n15.1 Intenção de recurso manifestada imediatamente após a habilitação, com razões em 3 dias úteis.\n16. DA ATA DE REGISTRO DE PREÇOS\n16.1 Validade de 1 ano, prorrogável por igual período.\n16.2 Assinatura da ata em até 5 dias úteis após a convocação.'];
+const EXAMPLE={id:'exemplo',type:'edital',example:true,nome:'Pregão Eletrônico 90.031/2026',createdAt:Date.parse('2026-12-08T10:12:00'),status:'pronto',nPages:6,files:[{name:'edital-pe-90031-2026.pdf',pages:6}],marks:{},check:{},decisao:null,log:[{at:Date.parse('2026-12-08T10:12:00'),ev:'Edital enviado (6 páginas) e análise gerada'}],
+analysis:{
+a:{resumo:{orgao:'Prefeitura Municipal de Serra Alta · Secretaria de Educação',objeto:'Registro de preços de 420 notebooks, 150 monitores e 300 kits de periféricos para escolas',modalidade:'Pregão eletrônico (SRP)',numero:'90.031/2026 · Processo 4.512/2026',valorTotal:'R$ 1.284.500,00',sessaoData:'2027-01-12',sessaoHora:'09:00',criterio:'Menor preço por lote',modoDisputa:'Aberto, intervalo mínimo de R$ 50,00',plataforma:'Compras.gov.br · UASG 987654',local:'Almoxarifado Central, Serra Alta',prazoExecucao:'15 dias corridos após o empenho',garantia:'Contrato: 5% (art. 96). Proposta: não exigida',meEpp:'Lote 3 exclusivo ME/EPP; lotes 1 e 2 abertos',atestado:'50% do quantitativo do lote, no limite legal',fontes:{orgao:'p. 1',objeto:'p. 1, item 1',modalidade:'p. 1',numero:'p. 1',valorTotal:'p. 1',sessaoData:'p. 1',criterio:'p. 1',modoDisputa:'p. 3, item 5.6',plataforma:'p. 1',local:'p. 2, item 2.7',prazoExecucao:'p. 5, item 10.1',garantia:'p. 5, item 12.1',meEpp:'p. 2, item 2.4',atestado:'p. 4, item 8.5'}},
+scores:{objeto:{n:85,porque:'Itens padrão de informática, sem especificação exótica.'},habilitacao:{n:70,porque:'Exigências usuais, mas visita técnica obrigatória no lote 1.'},financeiro:{n:72,porque:'Margem possível; PL de 10% do lote 1 exige R$ 100,8 mil.'},prazos:{n:80,porque:'33 dias até a sessão; entrega de 15 dias é apertada.'},riscos:{n:60,porque:'Multa moratória sem teto e compensatória de 20%.'},competitividade:{n:65,porque:'Lote 1 grande atrai fabricantes e grandes revendas.'}},
+riscos:[{titulo:'Visita técnica obrigatória às 12 escolas',detalhe:'Restringe a disputa; a lei permite substituir por declaração de conhecimento (art. 63, §3º). Prazo de agendamento: 05/01/2027.',fonte:'p. 4, item 8.5.2',gravidade:'alta'},{titulo:'Multa moratória sem limite',detalhe:'0,5% ao dia sem teto, somada à compensatória de 20%: risco desproporcional em atraso de importação.',fonte:'p. 6, item 14.2',gravidade:'alta'},{titulo:'Marca de referência no lote 2',detalhe:'Visionmax VX24 "ou superior" sem critério objetivo de equivalência.',fonte:'p. 2, item 1.2',gravidade:'media'},{titulo:'Entrega de 420 notebooks em 15 dias',detalhe:'Exige estoque prévio ou fornecedor com pronta entrega.',fonte:'p. 5, item 10.1',gravidade:'media'},{titulo:'Atestado no teto de 50%',detalhe:'Dentro do limite legal, mas elimina quem só forneceu lotes menores.',fonte:'p. 4, item 8.5',gravidade:'baixa'}],
+prazos:[{evento:'Agendamento da visita técnica (lote 1)',data:'2027-01-05',hora:'',fonte:'p. 4, item 8.5.2',obs:'Sem a visita, a empresa é inabilitada no lote 1.'},{evento:'Sessão pública e envio de propostas',data:'2027-01-12',hora:'09:00',fonte:'p. 1',obs:'Propostas até a abertura, no Compras.gov.br.'},{evento:'Proposta ajustada e catálogo',data:'',hora:'',fonte:'p. 3, item 5.4',obs:'Até 2 horas após a convocação no sistema.'},{evento:'Razões de recurso',data:'',hora:'',fonte:'p. 6, item 15.1',obs:'3 dias úteis após a intenção manifestada na sessão.'},{evento:'Assinatura da ata',data:'',hora:'',fonte:'p. 6, item 16.2',obs:'5 dias úteis após a convocação.'},{evento:'Garantia contratual',data:'',hora:'',fonte:'p. 5, item 12.1',obs:'10 dias úteis após a assinatura.'},{evento:'Entrega',data:'',hora:'',fonte:'p. 5, item 10.1',obs:'15 dias corridos após o empenho.'}],
+condicoes:['Agendar a visita técnica até 05/01/2027 ou impugnar pedindo declaração substitutiva','Confirmar atestado com ao menos 210 notebooks para o lote 1','Garantir estoque ou pronta entrega para 15 dias']},
+b:{habilitacao:{juridica:[{exigencia:'Ato constitutivo e alterações',detalhe:'Contrato social consolidado',fonte:'p. 4, item 8.2',status:'verificar',nota:'Conferir se o objeto social inclui comércio de informática.'},{exigencia:'Documento do representante e procuração',detalhe:'Procuração apenas se não for sócio',fonte:'p. 4, item 8.2',status:'ok',nota:'Exigência usual (art. 66).'}],fiscal:[{exigencia:'CNPJ e inscrição estadual',detalhe:'Comprovantes de inscrição',fonte:'p. 4, item 8.3',status:'ok',nota:''},{exigencia:'Certidão conjunta federal',detalhe:'Tributos federais e dívida ativa',fonte:'p. 4, item 8.3',status:'verificar',nota:'Validar a data contra a sessão de 12/01/2027.'},{exigencia:'CRF do FGTS e CNDT',detalhe:'Regularidade trabalhista',fonte:'p. 4, item 8.3',status:'verificar',nota:'CRF vale 30 dias: renovar perto da sessão.'},{exigencia:'Certidão municipal da sede',detalhe:'Tributos municipais',fonte:'p. 4, item 8.3',status:'verificar',nota:''}],economica:[{exigencia:'Balanço dos 2 últimos exercícios',detalhe:'Art. 69, I',fonte:'p. 4, item 8.4',status:'ok',nota:''},{exigencia:'Índices LG, SG e LC ≥ 1,0',detalhe:'Índices usuais',fonte:'p. 4, item 8.4',status:'ok',nota:''},{exigencia:'Patrimônio líquido de 10% do lote',detalhe:'Lote 1: R$ 100.800,00',fonte:'p. 4, item 8.4',status:'atencao',nota:'No teto legal; confirmar PL do último balanço.'}],tecnica:[{exigencia:'Atestado de 50% do quantitativo',detalhe:'Lote 1: 210 notebooks; lote 2: 75 monitores',fonte:'p. 4, item 8.5',status:'atencao',nota:'Limite máximo do art. 67, §2º.'},{exigencia:'Visita técnica obrigatória',detalhe:'12 escolas, agendar até 05/01/2027',fonte:'p. 4, item 8.5.2',status:'impeditivo',nota:'Restritiva; cabe pedido de substituição por declaração.'}]},
+checklist:[{doc:'Contrato social consolidado',frente:'juridica',fonte:'p. 4'},{doc:'Documento do representante',frente:'juridica',fonte:'p. 4'},{doc:'Certidão conjunta federal',frente:'fiscal',fonte:'p. 4'},{doc:'CRF do FGTS',frente:'fiscal',fonte:'p. 4'},{doc:'CNDT',frente:'fiscal',fonte:'p. 4'},{doc:'Certidão municipal',frente:'fiscal',fonte:'p. 4'},{doc:'Balanço 2024 e 2025',frente:'economica',fonte:'p. 4'},{doc:'Certidão de falência',frente:'economica',fonte:'p. 4'},{doc:'Atestado de capacidade técnica',frente:'tecnica',fonte:'p. 4'},{doc:'Declaração de visita técnica',frente:'tecnica',fonte:'p. 4'},{doc:'Catálogos e fichas técnicas',frente:'proposta',fonte:'p. 3'},{doc:'Declaração do art. 7º, XXXIII',frente:'declaracao',fonte:'p. 4'}]},
+c:{objeto:{resumo:'Ata de registro de preços por 1 ano para equipamentos de informática das escolas municipais, dividida em 3 lotes; o lote 3 é exclusivo para ME/EPP e consórcios são vedados.',itens:[{item:'Lote 1',descricao:'Notebook 8 núcleos, 16 GB, SSD 512 GB, garantia on-site 36 meses',qtd:'420',unidade:'un',valor:'R$ 1.008.000,00'},{item:'Lote 2',descricao:'Monitor 24", ref. Visionmax VX24 ou superior',qtd:'150',unidade:'un',valor:'R$ 186.000,00'},{item:'Lote 3',descricao:'Kit teclado e mouse USB (exclusivo ME/EPP)',qtd:'300',unidade:'kit',valor:'R$ 90.500,00'}]},
+secoes:{proposta:[{campo:'Validade da proposta',valor:'90 dias',fonte:'p. 3, item 5.2',status:'ok'},{campo:'Documentos da proposta',valor:'Catálogo ou ficha técnica em até 2 h após convocação',fonte:'p. 3, item 5.4',status:'atencao'},{campo:'Intervalo entre lances',valor:'R$ 50,00',fonte:'p. 3, item 5.6',status:'ok'}],valores:[{campo:'Valor total estimado',valor:'R$ 1.284.500,00, não sigiloso',fonte:'p. 1',status:'ok'},{campo:'Pagamento',valor:'Até 30 dias após o atesto',fonte:'p. 5, item 11.1',status:'ok'},{campo:'Reajuste',valor:'IPCA após 12 meses do orçamento',fonte:'p. 5, item 11.4',status:'ok'}],contrato:[{campo:'Vigência da ata',valor:'1 ano, prorrogável por igual período',fonte:'p. 6, item 16.1',status:'ok'},{campo:'Recebimento',valor:'Provisório na entrega, definitivo em 10 dias úteis',fonte:'p. 5, item 10.3',status:'ok'},{campo:'Prazo de entrega',valor:'15 dias corridos após o empenho',fonte:'p. 5, item 10.1',status:'atencao'}],garantias:[{campo:'Garantia de contrato',valor:'5%, qualquer modalidade do art. 96, em 10 dias úteis',fonte:'p. 5, item 12.1',status:'ok'},{campo:'Garantia de proposta',valor:'Não exigida',fonte:'não localizado',status:'na'}],sancoes:[{campo:'Multa moratória',valor:'0,5% ao dia, sem teto',fonte:'p. 6, item 14.2',status:'impeditivo'},{campo:'Multa compensatória',valor:'20% do contrato',fonte:'p. 6, item 14.3',status:'atencao'},{campo:'Impedimento',valor:'Até 3 anos',fonte:'p. 6, item 14.5',status:'ok'}]},
+impugnacao:{pontos:[{ponto:'Visita técnica obrigatória sem alternativa',fundamento:'Art. 63, §3º: deve ser admitida declaração de pleno conhecimento das condições.',fonte:'p. 4, item 8.5.2'},{ponto:'Multa moratória sem limite',fundamento:'Proporcionalidade das sanções (art. 156) e necessidade de teto.',fonte:'p. 6, item 14.2'},{ponto:'Marca de referência sem critério de equivalência',fundamento:'Art. 41, I: indicação de marca exige justificativa e aceite de similar.',fonte:'p. 2, item 1.2'}],perguntas:['A visita técnica pode ser substituída por declaração de conhecimento das condições?','Quais critérios objetivos definem um monitor "superior" ao Visionmax VX24?','Existe teto para a multa moratória de 0,5% ao dia?']}}}};
+
+/* ---------- estado ---------- */
+let db=null,uid=null,assets=null,sample=null,listing=[],cur=null,tab='bate',msgs=[],profile=LS.get('edx-profile','');
+const PG={exemplo:EXP.map((t,i)=>({n:i+1,file:'edital-pe-90031-2026.pdf',text:t}))};
+const MEM={};
+
+/* ---------- armazenamento (db privado por pessoa, com fallback local) ---------- */
+const col=()=>db.collection('data/users/'+uid);
+const chatCol=id=>db.collection('data/users/'+uid+'/lists/chat-'+id);
+const store={
+  async list(){if(db){const q=await col().get();return q.docs.map(d=>d.data()).filter(x=>x&&x.type==='edital')}return LS.get('edx-list',[])},
+  pend:{},busy:{},t:{},
+  save(e){if(e.example)return;this.pend[e.id]=JSON.parse(JSON.stringify(e));clearTimeout(this.t[e.id]);this.t[e.id]=setTimeout(()=>this.flush(e.id),400)},
+  async flush(id){if(this.busy[id]){this.t[id]=setTimeout(()=>this.flush(id),300);return}const e=this.pend[id];if(!e)return;delete this.pend[id];this.busy[id]=1;
+    try{if(db)await col().doc(id).set(e);else{const l=LS.get('edx-list',[]).filter(x=>x.id!==id);l.unshift(e);if(!LS.set('edx-list',l))toast('Armazenamento local cheio')}}catch(err){toast('Não foi possível salvar: '+(err.message||err.code||'erro'))}finally{this.busy[id]=0}},
+  async del(id){if(db){await col().doc(id).delete()}else LS.set('edx-list',LS.get('edx-list',[]).filter(x=>x.id!==id));try{localStorage.removeItem('edx-p-'+id);localStorage.removeItem('edx-c-'+id)}catch(e){}},
+  async msgs(id){if(id==='exemplo')return MEM.exemplo||(MEM.exemplo=[]);if(db){const q=await chatCol(id).get();return q.docs.map(d=>d.data()).sort((a,b)=>a.at-b.at)}return LS.get('edx-c-'+id,[])},
+  async addMsg(id,m){if(id==='exemplo')return;try{if(db)await chatCol(id).doc('m'+m.at+m.role[0]).set(m);else{const l=LS.get('edx-c-'+id,[]);l.push(m);LS.set('edx-c-'+id,l.slice(-80))}}catch(e){toast('Mensagem não salva no histórico')}},
+  async putPages(e,pages){const blob=new Blob([JSON.stringify(pages)],{type:'application/json'});if(assets){try{const r=await assets.upload(blob);e.textId=r.id;return}catch(err){}}LS.set('edx-p-'+e.id,pages)||toast('Texto do edital guardado só nesta sessão')},
+  async pages(e){if(PG[e.id])return PG[e.id];let p=null;if(e.textId){try{const r=await fetch('/_blob/'+e.textId);if(r.ok)p=await r.json()}catch(err){}}if(!p)p=LS.get('edx-p-'+e.id,null);if(p)PG[e.id]=p;return p}
+};
+
+/* ---------- PDF → texto por página ---------- */
+async function readPdfs(files,onP){
+  if(!window.pdfjsLib)throw new Error('Leitor de PDF não carregou');
+  if(!window.pdfjsWorker){await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';s.onload=ok;s.onerror=()=>no(new Error('Worker do PDF não carregou'));document.head.append(s)})}
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const out=[];
+  for(const f of files){const doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;
+    for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i);const tc=await pg.getTextContent();let s='',y=null;for(const it of tc.items){const yy=it.transform?it.transform[5]:y;if(y!==null&&Math.abs(yy-y)>2)s+='\n';else if(s&&!s.endsWith(' '))s+=' ';s+=it.str;y=yy}
+      out.push({n:out.length+1,file:f.name,text:s.replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim()});onP(f.name,i,doc.numPages)}}
+  return out}
+
+/* ---------- contexto e ferramentas do agente ---------- */
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function ctx(pages){const all=pages.map(p=>`[[p.${p.n} · ${p.file}]]\n${p.text}`);const full=all.join('\n\n');if(full.length<=110000)return{text:full,partial:false};let t='',i=0;while(i<all.length&&t.length+all[i].length<60000)t+=all[i++]+'\n\n';return{text:t+`\n[O documento continua até a p.${pages.length}. Use as ferramentas buscar e ler_paginas para consultar o restante antes de concluir.]`,partial:true}}
+function tools(pages){return[
+  {name:'buscar',description:'Busca um termo ou expressão em todas as páginas do edital e anexos. Retorna trechos com o número da página.',inputSchema:{type:'object',properties:{termo:{type:'string'}},required:['termo']},execute:({termo})=>{const q=norm(termo||'');if(!q)return'termo vazio';const hits=[];for(const p of pages){const t=norm(p.text);let i=t.indexOf(q);while(i>-1&&hits.length<10){hits.push(`p.${p.n}: …${p.text.slice(Math.max(0,i-220),i+260)}…`);i=t.indexOf(q,i+q.length+200)}if(hits.length>=10)break}return hits.length?hits.join('\n\n'):'Nada encontrado para "'+termo+'".'}},
+  {name:'ler_paginas',description:'Lê o texto integral de um intervalo de páginas (no máximo 6 por chamada).',inputSchema:{type:'object',properties:{de:{type:'integer'},ate:{type:'integer'}},required:['de']},execute:({de,ate})=>{de=Math.max(1,+de||1);ate=Math.min(pages.length,Math.max(de,+ate||de),de+5);return pages.slice(de-1,ate).map(p=>`[[p.${p.n} · ${p.file}]]\n${p.text.slice(0,7000)}`).join('\n\n')||'Página inexistente.'}}]}
+const BASE='Você é um especialista sênior em licitações públicas brasileiras (Lei nº 14.133/2021, LC 123/2006). Leia o edital e anexos abaixo; cada página começa com a marcação [[p.N · arquivo]]. Regras: cite a fonte como "p. N" e o item/cláusula quando houver; se não encontrar uma informação, escreva "" e use a fonte "não localizado" — nunca invente. Prazos legais você só extrai do texto; cálculos de dias úteis são feitos pelo sistema.';
+const PERF=()=>profile?`\n\nPERFIL DA EMPRESA (use para aderência e status):\n${profile}`:'\n\nPERFIL DA EMPRESA: não informado — avalie de forma genérica e marque status "verificar" quando depender da empresa.';
+const PA=`${BASE}\nDevolva SOMENTE um JSON válido, sem texto fora dele:\n{"resumo":{"orgao":"","objeto":"uma frase","modalidade":"","numero":"edital e processo","valorTotal":"R$ ...","sessaoData":"AAAA-MM-DD","sessaoHora":"HH:MM","criterio":"","modoDisputa":"","plataforma":"","local":"local de entrega/execução","prazoExecucao":"","garantia":"proposta e contrato","meEpp":"exclusivo, cota, benefício ou aberto + detalhe","atestado":"resumo do atestado técnico exigido","fontes":{"orgao":"p. N","objeto":"","modalidade":"","numero":"","valorTotal":"","sessaoData":"","criterio":"","modoDisputa":"","plataforma":"","local":"","prazoExecucao":"","garantia":"","meEpp":"","atestado":""}},"scores":{"objeto":{"n":0,"porque":""},"habilitacao":{"n":0,"porque":""},"financeiro":{"n":0,"porque":""},"prazos":{"n":0,"porque":""},"riscos":{"n":0,"porque":""},"competitividade":{"n":0,"porque":""}},"riscos":[{"titulo":"","detalhe":"","fonte":"","gravidade":"alta|media|baixa"}],"prazos":[{"evento":"","data":"AAAA-MM-DD ou vazio","hora":"","fonte":"","obs":""}],"condicoes":["o que precisa acontecer para participar"]}\nScores de 0 a 100 (100 = muito favorável). Riscos: até 6, do mais grave ao menos grave, procurando: atestados desproporcionais ou acima de 50% do quantitativo, documentos fora dos arts. 62 a 70, garantia acima do teto (5%, até 10% em grande vulto), capital ou PL acima de 10%, marca sem justificativa, visita técnica obrigatória, ausência de benefício ME/EPP, índices não usuais, faturamento mínimo, contradições entre edital, TR e minuta, prazos inexequíveis, multas sem teto. Prazos: todos os eventos do certame e da execução citados no texto.`;
+const PB=`${BASE}\nDevolva SOMENTE um JSON válido:\n{"habilitacao":{"juridica":[IT],"fiscal":[IT],"economica":[IT],"tecnica":[IT]},"checklist":[{"doc":"","frente":"juridica|fiscal|economica|tecnica|proposta|declaracao","fonte":""}]}\nIT = {"exigencia":"","detalhe":"valores, quantitativos, prazos de validade","fonte":"","status":"ok|atencao|impeditivo|verificar","nota":"por que esse status"}\njuridica = art. 66; fiscal = art. 68; economica = art. 69; tecnica = art. 67. status: ok se o perfil da empresa atende ou é exigência usual; atencao se é restritiva, no limite legal ou fora do rol; impeditivo se o perfil claramente não atende ou é ilegal; verificar se depende de documento da empresa. checklist: todos os documentos a enviar (habilitação, proposta e declarações).`;
+const PC=`${BASE}\nDevolva SOMENTE um JSON válido:\n{"objeto":{"resumo":"2 a 3 frases","itens":[{"item":"","descricao":"","qtd":"","unidade":"","valor":""}]},"secoes":{"proposta":[F],"valores":[F],"contrato":[F],"garantias":[F],"sancoes":[F]},"impugnacao":{"pontos":[{"ponto":"","fundamento":"artigo da lei","fonte":""}],"perguntas":["pedido de esclarecimento sugerido"]}}\nF = {"campo":"","valor":"","fonte":"","status":"ok|atencao|impeditivo|na"}\nproposta: validade, documentos, amostra, exequibilidade, empate, lances. valores: valor estimado, sigilo, pagamento, medição, reajuste, retenções. contrato: vigência, obrigações, fiscalização, recebimento, matriz de riscos, rescisão. garantias: percentuais e prazos conferidos com os limites legais. sancoes: multas e tetos, impedimento, inidoneidade. itens: até 40 linhas (agrupe se houver mais).`;
+const CHAT=`${BASE}\nVocê é o agente que responde perguntas sobre ESTE edital. Responda em português, direto ao ponto, em poucos parágrafos ou lista curta, sempre citando "p. N". Se a informação não estiver no documento, diga que não encontrou e sugira um pedido de esclarecimento. Diferencie o que o edital diz da sua opinião técnica.`;
+const parseJ=t=>{let s=String(t||'').replace(/```json|```/g,'');const a=s.indexOf('{'),b=s.lastIndexOf('}');return JSON.parse(s.slice(a,b+1))};
+
+async function runAnalysis(E,step){
+  const pages=await store.pages(E);if(!pages)throw new Error('Texto do edital indisponível');
+  const c=ctx(pages);E.partial=c.partial;E.analysis=E.analysis||{};const tl=tools(pages);
+  const job=async(k,P,label)=>{step(k,'run',label);for(let a=0;a<2;a++){try{const r=await sample(P+PERF()+'\n\nDOCUMENTO:\n'+c.text,{tools:tl,modelTier:'default'});E.analysis[k]=parseJ(r.text);step(k,'ok',label);return}catch(err){if(err?.code==='not_granted'){step(k,'err',label+' — permissão negada');throw err}if(a===0&&err?.code!=='rate_limited'){continue}if(a===0){await new Promise(r=>setTimeout(r,5000));continue}step(k,'err',label+' — '+(err?.message||'falhou'))}}};
+  await Promise.all([job('a',PA,'Ficha bate-pronto, score, riscos e prazos'),job('b',PB,'Habilitação nas 4 frentes e checklist'),job('c',PC,'Objeto, proposta, contrato, garantias e impugnação')]);
+  E.status=E.analysis.a?'pronto':'erro';E.log=(E.log||[]).concat({at:Date.now(),ev:E.status==='pronto'?'Análise gerada pelo agente':'Análise falhou'}).slice(-60)}
+
+/* ---------- helpers de render ---------- */
+const pnum=f=>{const m=/p\.?\s*(\d{1,4})/i.exec(f||'');return m?+m[1]:null};
+const src=f=>{const n=pnum(f);return n?`<button class="src" data-p="${n}" title="Abrir a página no edital">${esc(String(f).slice(0,40))}</button>`:`<span class="nosrc">${esc(f||'não localizado')}</span>`};
+const pill=(st,key)=>{st=ST[st]?st:'verificar';return key?`<button class="pill ${st}" data-mk="${esc(key)}" title="Clique para alterar o status">${ST[st]}</button>`:`<span class="pill ${st}">${ST[st]}</span>`};
+const mk=(key,st)=>cur.marks?.[key]||st;
+function md(t){const lines=esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').split('\n');let h='',ul=false;for(let l of lines){l=l.replace(/[\[(]?\bp\.\s?(\d{1,4})[\])]?/g,(m,n)=>`<button class="src" data-p="${n}">p. ${n}</button>`);const li=/^\s*([-*•]|\d+[.)])\s+(.*)/.exec(l);if(li){if(!ul){h+='<ul>';ul=true}h+='<li>'+li[2]+'</li>';continue}if(ul){h+='</ul>';ul=false}if(/^#{1,4}\s/.test(l))h+='<h4>'+l.replace(/^#+\s/,'')+'</h4>';else if(l.trim())h+='<p>'+l+'</p>'}return h+(ul?'</ul>':'')}
+function deadlines(E){const A=E.analysis?.a;if(!A)return[];const out=(A.prazos||[]).map(p=>({...p,d:parseD(p.data)}));const s=parseD(A.resumo?.sessaoData);if(s){out.push({evento:'Limite para impugnação e esclarecimento',d:addUteis(s,-3),hora:'',fonte:'Lei 14.133, art. 164',obs:'3 dias úteis antes da sessão, descontados fins de semana e feriados nacionais.',rule:true})}return out}
+function fatal(E){const t=today(),s=parseD(E.analysis?.a?.resumo?.sessaoData);return deadlines(E).filter(p=>p.d&&p.d>=t&&!(s&&+p.d===+s)).sort((a,b)=>a.d-b.d)[0]}
+function habAll(E){const H=E.analysis?.b?.habilitacao||{};const r=[];for(const f of['juridica','fiscal','economica','tecnica'])(H[f]||[]).forEach((it,i)=>r.push({...it,key:'hab.'+f+'.'+i,st:mk('hab.'+f+'.'+i,it.status)}));return r}
+
+/* ---------- CRUD: excluir de verdade (doc, conversa e arquivos) ---------- */
+store.del=async function(e){
+  if(db){await col().doc(e.id).delete();try{const q=await chatCol(e.id).get();for(const d of q.docs)await chatCol(e.id).doc(d.id).delete()}catch(err){}}
+  else LS.set('edx-list',LS.get('edx-list',[]).filter(x=>x.id!==e.id));
+  if(assets){for(const id of [e.textId,...(e.files||[]).map(f=>f.pdfId)].filter(Boolean)){try{await assets.delete(id)}catch(err){}}}
+  try{localStorage.removeItem('edx-p-'+e.id);localStorage.removeItem('edx-c-'+e.id)}catch(err){}
+  delete PG[e.id];
+};
+let hideEx=LS.get('edx-hideEx',false),selMode=false,sel=new Set(),seg='all';
+const F={q:'',dec:'all',sort:'sessao'};
+
+/* ---------- utilidades ---------- */
+const brl=s=>{const n=parseFloat(String(s||'').replace(/[^\d,]/g,'').replace(',','.'));return isFinite(n)?n:0};
+const fmtBRL=n=>n>=1e6?'R$ '+(n/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2})+' mi':n>=1e3?'R$ '+(n/1e3).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':'R$ '+n.toLocaleString('pt-BR');
+const COLS=['#b4f22e','#8fd3ff','#ffb4a8','#ffd166','#c9b6ff','#7ef0c5'];
+const hash=s=>[...String(s)].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
+function ini(e){const o=e.analysis?.a?.resumo?.orgao||e.nome||'?';const w=o.replace(/[·,.\-]/g,' ').split(/\s+/).filter(x=>x.length>3&&!/^(prefeitura|municipal|secretaria|estado|governo|minist|fundo|tribunal|universidade|federal|estadual)/i.test(x));const p=(w.length?w:o.split(/\s+/)).slice(0,2);return p.map(x=>x[0]).join('').toUpperCase()}
+const avatar=e=>`<span class="av" title="${esc(e.nome)}" style="background:${COLS[hash(e.id)%COLS.length]}" aria-hidden="true">${esc(ini(e))}</span>`;
+const sess=e=>parseD(e.analysis?.a?.resumo?.sessaoData);
+const sc=e=>score(e.analysis?.a?.scores);
+const all=()=>[...listing,...(hideEx?[]:[EXAMPLE])];
+const stLabel=e=>e.status==='analisando'?'Analisando':e.status==='erro'?'Erro':e.decisao?.v?DEC[e.decisao.v][0]:'Sem decisão';
+function visible(){const t=today();let L=all();
+  if(seg==='pend')L=L.filter(e=>!e.decisao?.v);if(seg==='done')L=L.filter(e=>e.decisao?.v);
+  if(F.dec!=='all')L=L.filter(e=>F.dec==='none'?!e.decisao?.v:e.decisao?.v===F.dec);
+  if(F.q){const q=norm(F.q);L=L.filter(e=>norm([e.nome,e.analysis?.a?.resumo?.orgao,e.analysis?.a?.resumo?.objeto,e.nota].join(' ')).includes(q))}
+  const k={sessao:e=>{const s=sess(e);return s?(s<t?1e15+(t-s):+s):9e15},recente:e=>-e.createdAt,score:e=>-(sc(e)??-1),nome:e=>e.nome.toLowerCase()}[F.sort];
+  return L.sort((a,b)=>{const x=k(a),y=k(b);return x<y?-1:x>y?1:0})}
+
+/* ---------- topo: KPIs ---------- */
+function renderKpis(){const L=all().filter(e=>e.analysis?.a),t=today(),in30=L.filter(e=>{const s=sess(e);return s&&s>=t&&dd(t,s)<=30});
+  const tot=L.filter(e=>{const s=sess(e);return s&&s>=t}).reduce((a,e)=>a+brl(e.analysis.a.resumo?.valorTotal),0);
+  const scs=L.map(sc).filter(x=>x!=null),avg=scs.length?Math.round(scs.reduce((a,b)=>a+b,0)/scs.length):null;
+  const M=[0,1,2,3].map(i=>new Date(t.getFullYear(),t.getMonth()+i,1)),MN=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  const by=M.map(m=>L.filter(e=>{const s=sess(e);return s&&s.getFullYear()===m.getFullYear()&&s.getMonth()===m.getMonth()}));const mx=Math.max(1,...by.map(x=>x.length));
+  const up=L.filter(e=>{const s=sess(e);return s&&s>=t}).sort((a,b)=>sess(a)-sess(b)),nx=up[0];
+  $('#kpis').innerHTML=`<div class="card"><div class="stats"><div><span class="lab">Sessões nos próximos 30 dias</span><div class="fig">${in30.length} <small>${in30.length===1?'edital':'editais'}</small></div></div><div><span class="lab">Valor estimado em disputa</span><div class="fig">${esc(fmtBRL(tot))}</div></div><div><span class="lab">Score médio de aderência</span><div class="fig">${avg??'—'} <small>de 100</small></div></div></div>
+  <div class="months">${M.map((m,i)=>`<div class="mo"><span class="lab">${MN[m.getMonth()]} ${m.getFullYear()}</span><div class="track"><i style="width:${by[i].length/mx*100}%"></i></div><div class="faces">${by[i].slice(0,5).map(avatar).join('')||'<span class="lab">sem sessões</span>'}</div></div>`).join('')}</div></div>
+  <div class="card next"><div class="row1"><div><span class="lab">Próxima sessão</span><div class="fig">${nx?esc(nx.analysis.a.resumo?.valorTotal||'—'):'—'}</div></div>${nx?`<span class="chip">${esc(emDias(sess(nx)))}</span>`:''}</div>
+  <div class="lab" style="margin-top:6px">${nx?esc(nx.nome+' · '+fmtD(sess(nx))+(nx.analysis.a.resumo?.sessaoHora?' às '+nx.analysis.a.resumo.sessaoHora:'')):'Nenhuma sessão futura nas análises.'}</div>
+  <div class="stackc">${up.slice(0,3).map((e,i)=>`<button class="mini ${i===0?'on':''}" data-ed="${esc(e.id)}"><b>${esc(fmtD(sess(e)).slice(0,5))}</b><span>${esc(e.nome)}</span></button>`).join('')}${nx?`<button class="pbtn" data-ed="${esc(nx.id)}" style="background:var(--w);color:var(--wink);border-color:var(--w);align-self:center">Abrir</button>`:''}</div></div>`}
+
+/* ---------- livro de análises ---------- */
+function renderList(){const L=visible(),A=all();
+  $('#notch').innerHTML=[['all','Todas',A.length],['pend','Sem decisão',A.filter(e=>!e.decisao?.v).length],['done','Decididas',A.filter(e=>e.decisao?.v).length]].map(([k,t,n])=>`<button data-seg="${k}" aria-pressed="${seg===k}">${t} <span class="cnt">${n}</span></button>`).join('');
+  $('#list').classList.toggle('sel',selMode);$('#list').parentElement.classList.toggle('sel',selMode);$('#selBtn').setAttribute('aria-pressed',selMode);
+  $('#list').innerHTML=L.map(e=>{const s=sess(e),n=sc(e);return`<div class="item ${cur&&cur.id===e.id?'on':''}" role="button" tabindex="0" data-ed="${esc(e.id)}"><input type="checkbox" class="ckb" data-sel="${esc(e.id)}" ${sel.has(e.id)?'checked':''} aria-label="Selecionar ${esc(e.nome)}">${avatar(e)}<span><b>${esc(e.nome)}</b><small>${s?'Sessão '+esc(emDias(s)):esc(e.example?'Exemplo fictício':e.status==='analisando'?'Lendo o edital…':'Sem data de sessão')}</small></span><span class="st">${esc(stLabel(e))}</span><span class="val">${n!=null?n+'<small>score</small>':'—'}</span></div>`}).join('')||`<p class="lempty">${A.length?'Nenhuma análise com esses filtros.':'Nenhuma análise ainda. Clique em Nova análise para enviar o primeiro edital.'}${hideEx?' <button id="restEx">Mostrar o exemplo de novo</button>':''}</p>`;
+  const sb=$('#selbar');sb.hidden=!selMode;if(selMode)sb.innerHTML=`<span style="margin-right:auto">${sel.size} selecionada${sel.size===1?'':'s'}</span><button class="pbtn sm" id="selAll">Selecionar visíveis</button><button class="pbtn sm danger" id="selDel" ${sel.size?'':'disabled'}>Excluir selecionadas</button><button class="pbtn sm" id="selOff">Cancelar</button>`;
+  const nf=(F.q?1:0)+(F.dec!=='all'?1:0)+(seg!=='all'?1:0);$('#fcount').textContent=nf}
+function renderSlip(){const E=cur;if(!E){$('#slip').innerHTML='<p class="empty">Selecione uma análise.</p>';return}const A=E.analysis?.a,R=A?.resumo||{},s=sess(E),n=sc(E),[rv]=rec(n),fa=A?fatal(E):null,pend=A?habAll(E).filter(h=>h.st==='impeditivo'||h.st==='atencao').length:0;
+  $('#slip').innerHTML=`<div class="r1"><div><span class="lab">Análise do edital</span><h3><span class="h">${esc(E.nome)}</span><span class="chip">${esc(stLabel(E))}</span></h3></div><div><span class="lab">Órgão</span><div class="org">${esc(R.orgao||(E.status==='analisando'?'Lendo o edital…':'—'))}</div></div></div>
+  <div class="tiles"><button class="tile" data-go="obj"><span class="t1"><span class="v">${esc(R.valorTotal||'—')}</span><span class="arr">↗</span></span><span class="lab">Valor estimado</span></button><button class="tile" data-go="bate"><span class="t1"><span class="v">${n??'—'} <small>/100</small></span><span class="arr">↗</span></span><span class="lab">${esc(rv)}</span></button><button class="tile" data-go="hab"><span class="t1"><span class="v">${A?pend:'—'} <small>${pend===1?'ponto':'pontos'}</small></span><span class="arr">↗</span></span><span class="lab">Habilitação em atenção</span></button><button class="tile add" data-new="1"><i>+</i>Nova análise</button></div>
+  <div class="sbar"><div class="kv"><span class="lab">Sessão</span><b>${s?esc(fmtD(s)):'—'}</b></div><div class="kv"><span class="lab">Prazo fatal</span><b>${fa?esc(fmtD(fa.d)):'—'}</b></div><div class="kv"><span class="lab">Decisão</span><b>${esc(E.decisao?.v?DEC[E.decisao.v][0]:'Pendente')}</b></div>
+  <div class="acts"><button class="ic" data-act="edit" title="Editar nome e anotações" aria-label="Editar"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button><button class="ic" data-act="redo" title="Refazer análise" aria-label="Refazer análise" ${E.example?'disabled':''}><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button><button class="ic bad" data-act="del" title="Excluir análise" aria-label="Excluir análise"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button><button class="pbtn lime" data-act="chat">Perguntar</button></div></div>`}
+
+/* ---------- abas da análise ---------- */
+const TABS=[['bate','Bate-pronto'],['prazos','Prazos'],['hab','Habilitação'],['obj','Objeto e itens'],['prop','Proposta e valores'],['contr','Contrato e garantias'],['risco','Riscos e impugnação'],['check','Checklist'],['reg','Registro']];
+function vBate(E){const A=E.analysis.a||{},R=A.resumo||{},F2=R.fontes||{},n=score(A.scores),[rv,rc]=rec(n),s=parseD(R.sessaoData),fa=fatal(E),hab=habAll(E),pend=hab.filter(h=>h.st!=='ok'&&h.st!=='na');
+  const cell=(i,k,v,f)=>`<div class="cell"><span class="lab"><b>${i}</b>${k}</span><span class="val">${v||'<span class="nosrc">não localizado</span>'}</span>${f!==undefined?src(f):''}</div>`;
+  return `<div class="grid2"><div class="box"><span class="lab">Recomendação do agente · score ${n??'—'}/100</span><div class="verd" style="color:var(--${rc==='warn'?'warn':rc==='bad'?'bad':'lime'})">${rv}</div>${(A.condicoes||[]).length?`<span class="lab">Condições</span><ul>${A.condicoes.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`:''}</div>
+  <div class="box"><h3>Por que esse score</h3><span class="lab">Pesos 25 · 25 · 20 · 10 · 10 · 10</span>${Object.keys(W).map(k=>{const v=Math.max(0,Math.min(100,+A.scores?.[k]?.n||0));return`<div class="bar" title="${esc(A.scores?.[k]?.porque||'')}"><span class="t"><span>${W[k][1]}</span><span class="lab">${W[k][0]}%</span></span><span class="v">${v}</span><span class="tr"><i style="width:${v}%"></i></span></div>`}).join('')}</div></div>
+  <div class="ficha">${cell(1,'Órgão e objeto',esc(R.orgao)+(R.objeto?'<br><span>'+esc(R.objeto)+'</span>':''),F2.objeto||F2.orgao)}${cell(2,'Modalidade e número',esc([R.modalidade,R.numero].filter(Boolean).join(' · ')),F2.numero||F2.modalidade)}${cell(3,'Valor estimado',esc(R.valorTotal),F2.valorTotal)}${cell(4,'Sessão',s?esc(fmtD(s)+' '+(R.sessaoHora||'')+' · '+emDias(s)):'',F2.sessaoData)}${cell(5,'Prazo fatal',fa?esc(fa.evento+': '+fmtD(fa.d)):'',fa?.fonte)}${cell(6,'Critério e disputa',esc([R.criterio,R.modoDisputa].filter(Boolean).join(' · ')),F2.criterio)}${cell(7,'Plataforma',esc(R.plataforma),F2.plataforma)}${cell(8,'Entrega e execução',esc([R.local,R.prazoExecucao].filter(Boolean).join(' · ')),F2.prazoExecucao||F2.local)}${cell(11,'Habilitação',hab.length?esc(pend.length?`${pend.length} de ${hab.length} pendentes`:`Todas as ${hab.length} conformes`)+`<br><span>${['impeditivo','atencao','verificar'].map(st=>{const k=pend.filter(h=>h.st===st).length;return k?k+' '+ST[st].toLowerCase():''}).filter(Boolean).join(' · ')}</span>`:'',undefined)}${cell(12,'Atestado técnico',esc(R.atestado),F2.atestado)}${cell(13,'Garantia',esc(R.garantia),F2.garantia)}${cell(14,'ME/EPP',esc(R.meEpp),F2.meEpp)}</div>
+  <div class="grid2"><div class="box"><h3>Top 3 riscos</h3><span class="lab">Do mais grave ao menos grave</span>${(A.riscos||[]).slice(0,3).map(vRisk).join('')||'<p class="empty">Nenhum risco apontado.</p>'}</div>${vDecision(E)}</div>`}
+const vRisk=r=>`<div class="risk"><span class="sev ${esc(r.gravidade||'baixa')}">${esc(r.gravidade==='media'?'média':(r.gravidade||'baixa'))}</span><div><b>${esc(r.titulo)}</b><p>${esc(r.detalhe)}</p>${src(r.fonte)}</div></div>`;
+function vDecision(E){const d=E.decisao||{};return`<div class="box"><h3>Decisão da equipe</h3><span class="lab">A decisão final é humana e fica no registro.</span><div class="dec">${Object.keys(DEC).map(k=>`<button data-v="${k}" aria-pressed="${d.v===k}">${DEC[k][0]}</button>`).join('')}</div><textarea class="fx" id="decNota" rows="3" placeholder="Motivo, responsáveis, próximos passos">${esc(d.nota||'')}</textarea><div class="row-end" style="margin-top:10px"><span class="lab" style="margin-right:auto;align-self:center">${d.at?'Registrada em '+esc(fmtT(d.at)):''}</span>${d.v?'<button class="pbtn sm" id="decClear">Limpar decisão</button>':''}<button class="pbtn sm lime" id="decSave">Salvar decisão</button></div></div>`}
+function vPrazos(E){const t=today(),fa=fatal(E),L=deadlines(E),dated=L.filter(p=>p.d).sort((a,b)=>a.d-b.d),und=L.filter(p=>!p.d);
+  return `<div class="box"><h3>Linha do tempo</h3><span class="lab">Datas lidas do edital. O limite de impugnação é calculado por regra, em dias úteis com feriados nacionais; confira feriados locais.</span><ol class="tl">${dated.map(p=>`<li class="${p.d<t?'past':''} ${fa&&p.evento===fa.evento&&+p.d===+fa.d?'fatal':''}"><div class="d"><b>${esc(fmtD(p.d).slice(0,5))}</b><span>${WD[p.d.getDay()]} · ${p.d.getFullYear()}${p.hora?' · '+esc(p.hora):''}</span></div><div class="ln"><i></i></div><div class="ev"><b>${esc(p.evento)}</b><p>${esc(p.obs||'')}</p>${p.rule?'<span class="tag rule">calculado por regra</span>':''}<span class="tag">${esc(emDias(p.d))}</span>${p.rule?`<span class="nosrc">${esc(p.fonte)}</span>`:src(p.fonte)}</div></li>`).join('')||'<li class="empty">Nenhuma data localizada.</li>'}</ol></div>
+  ${und.length?`<div class="box"><h3>Prazos relativos</h3><span class="lab">Contam a partir de um ato futuro (convocação, ata, empenho).</span><div class="scroll"><table class="stack"><thead><tr><th>Evento</th><th>Regra</th><th>Fonte</th></tr></thead><tbody>${und.map(p=>`<tr><td><b>${esc(p.evento)}</b></td><td>${esc(p.obs)}</td><td>${src(p.fonte)}</td></tr>`).join('')}</tbody></table></div></div>`:''}`}
+function vHab(E){const H=E.analysis?.b?.habilitacao||{},al=habAll(E);const fr=[['juridica','Jurídica','Art. 66 · minha empresa existe e pode assinar?'],['fiscal','Fiscal, social e trabalhista','Art. 68 · certidões válidas na data da sessão?'],['economica','Econômico-financeira','Art. 69 · meus números passam nos índices?'],['tecnica','Qualificação técnica','Art. 67 · tenho atestado e equipe?']];
+  return `<div class="sum">${['ok','atencao','impeditivo','verificar'].map(s=>`<span><b style="${s==='ok'?'color:var(--lime)':s==='atencao'?'color:var(--warn)':s==='impeditivo'?'color:var(--bad)':''}">${al.filter(h=>h.st===s).length}</b>${ST[s]}</span>`).join('')}</div>
+  ${fr.map(([k,t,q])=>`<div class="box"><h3>${t}</h3><span class="lab">${q} Clique no status para alterá-lo.</span><div class="scroll"><table class="stack"><thead><tr><th>Exigência</th><th>Fonte</th><th>Status</th></tr></thead><tbody>${(H[k]||[]).map((it,i)=>{const key='hab.'+k+'.'+i;return`<tr><td><b>${esc(it.exigencia)}</b><small>${esc([it.detalhe,it.nota].filter(Boolean).join(' — '))}</small></td><td>${src(it.fonte)}</td><td>${pill(mk(key,it.status),key)}</td></tr>`}).join('')||'<tr><td colspan="3" class="empty">Nada exigido ou não localizado.</td></tr>'}</tbody></table></div></div>`).join('')}`}
+function fields(E,sec,title,q){const L=E.analysis?.c?.secoes?.[sec]||[];return`<div class="box"><h3>${title}</h3><span class="lab">${q}</span><div class="scroll"><table class="stack"><thead><tr><th>Campo</th><th>Valor no edital</th><th>Fonte</th><th>Status</th></tr></thead><tbody>${L.map((f,i)=>{const key=sec+'.'+i;return`<tr><td><b>${esc(f.campo)}</b></td><td>${esc(f.valor)}</td><td>${src(f.fonte)}</td><td>${pill(mk(key,f.status),key)}</td></tr>`}).join('')||'<tr><td colspan="4" class="empty">Não localizado.</td></tr>'}</tbody></table></div></div>`}
+function vObj(E){const O=E.analysis?.c?.objeto||{};return`<div class="box"><h3>Objeto</h3><p style="max-width:72ch;margin:6px 0 0">${esc(O.resumo||'Não localizado.')}</p></div><div class="box"><h3>Itens e lotes</h3><div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Descrição</th><th style="text-align:right">Qtd.</th><th>Un.</th><th style="text-align:right">Valor estimado</th></tr></thead><tbody>${(O.itens||[]).map(i=>`<tr><td><b>${esc(i.item)}</b></td><td>${esc(i.descricao)}</td><td style="text-align:right;white-space:nowrap">${esc(i.qtd)}</td><td>${esc(i.unidade)}</td><td style="text-align:right;white-space:nowrap">${esc(i.valor)}</td></tr>`).join('')||'<tr><td colspan="5" class="empty">Sem tabela de itens localizada.</td></tr>'}</tbody></table></div></div>`}
+function vRiscos(E){const A=E.analysis?.a||{},I=E.analysis?.c?.impugnacao||{};return`<div class="grid2"><div class="box"><h3>Riscos e sinais de alerta</h3><span class="lab">Cláusulas restritivas, tetos e contradições</span>${(A.riscos||[]).map(vRisk).join('')||'<p class="empty">Nenhum.</p>'}</div><div class="box"><h3>Pontos impugnáveis</h3><span class="lab">Com o fundamento legal</span>${(I.pontos||[]).map(p=>`<div class="risk"><span class="sev media">ponto</span><div><b>${esc(p.ponto)}</b><p>${esc(p.fundamento)}</p>${src(p.fonte)}</div></div>`).join('')||'<p class="empty">Nenhum ponto identificado.</p>'}</div></div><div class="box"><h3>Esclarecimentos sugeridos</h3>${(I.perguntas||[]).map(q=>`<div class="ck"><span style="flex:1">${esc(q)}</span><button class="pbtn sm" data-copy="${esc(q)}">Copiar</button></div>`).join('')||'<p class="empty">Nenhum.</p>'}</div>`}
+function vCheck(E){const L=E.analysis?.b?.checklist||[],c=E.check||{},n=L.filter((_,i)=>c[i]).length,FR={juridica:'Jurídica',fiscal:'Fiscal e trabalhista',economica:'Econômico-financeira',tecnica:'Técnica',proposta:'Proposta',declaracao:'Declarações'};
+  return`<div class="box"><h3>${n} de ${L.length} documentos prontos</h3><div class="prog"><i style="width:${L.length?n/L.length*100:0}%"></i></div>${Object.keys(FR).map(f=>{const it=L.map((d,i)=>({...d,i})).filter(d=>(FR[d.frente]?d.frente:'declaracao')===f);return it.length?`<h4 style="margin:16px 0 2px;font-size:14px;color:var(--mute)">${FR[f]}</h4>`+it.map(d=>`<label class="ck ${c[d.i]?'done':''}"><input type="checkbox" data-ck="${d.i}" ${c[d.i]?'checked':''}><span style="flex:1">${esc(d.doc)}</span>${src(d.fonte)}</label>`).join(''):''}).join('')}</div>`}
+function vReg(E){return`<div class="grid2">${vDecision(E)}<div class="box"><h3>Registro de atividades</h3><span class="lab">Tudo o que foi feito nesta análise</span><ul class="log">${(E.log||[]).slice().reverse().map(l=>`<li><time>${esc(fmtT(l.at))}</time><span>${esc(l.ev)}</span></li>`).join('')}</ul></div></div>
+  <div class="grid2"><div class="box"><h3>Anotações da equipe</h3><p style="white-space:pre-wrap;margin:8px 0 12px;color:${E.nota?'var(--ink)':'var(--mute)'}">${esc(E.nota||'Nenhuma anotação.')}</p><button class="pbtn sm" data-act="edit">Editar nome e anotações</button></div>
+  <div class="box"><h3>Arquivos analisados</h3><ul>${(E.files||[]).map(f=>`<li>${f.pdfId?`<a href="/_blob/${esc(f.pdfId)}" target="_blank" rel="noopener" style="color:var(--lime)">${esc(f.name)}</a>`:esc(f.name)} · ${esc(f.pages)} páginas</li>`).join('')}</ul>${E.partial?'<p class="lab">Documento longo: o agente leu o início e consultou o restante por busca.</p>':''}<div class="row-end" style="margin-top:12px">${E.example?'':'<button class="pbtn sm" data-act="redo">Refazer análise</button>'}<button class="pbtn sm danger" data-act="del">Excluir análise</button></div></div></div>`}
+function renderAnalysis(){const E=cur,el=$('#analysis');if(!E){el.innerHTML='';return}const A=E.analysis?.a;
+  const head=`<div class="atitle"><h2>Análise completa</h2><span class="lab">${esc(E.nPages||'?')} páginas · criada em ${esc(fmtT(E.createdAt))}${E.example?' · exemplo fictício, não é um edital real':''}</span></div>`;
+  if(E.status==='analisando'){el.innerHTML=head+`<div class="box work"><h3>O agente está lendo o edital</h3><ul class="steps">${['a','b','c'].map(k=>`<li class="${E._st?.[k]?.[0]||''}"><i></i>${esc(E._st?.[k]?.[1]||'Na fila')}</li>`).join('')}</ul><span class="lab">Leva de 1 a 3 minutos. Você pode abrir outras análises enquanto isso.</span></div>`;return}
+  if(!A){el.innerHTML=head+`<div class="box work"><h3>A análise não foi concluída</h3><span class="lab">${esc(E.err||'O agente não respondeu.')}</span><div class="row-end" style="justify-content:flex-start"><button class="pbtn lime" data-act="redo">Tentar de novo</button><button class="pbtn danger" data-act="del">Excluir</button></div></div>`;return}
+  const pend=habAll(E).filter(h=>h.st==='impeditivo').length;
+  const V={bate:vBate,prazos:vPrazos,hab:vHab,obj:vObj,prop:e=>fields(e,'proposta','Proposta e julgamento','Como ganho? Como monto a proposta sem erro?')+fields(e,'valores','Valores e pagamento','Fecha a conta? Qual preço devo praticar?'),contr:e=>fields(e,'contrato','Contrato e execução','Se eu ganhar, consigo executar nestas condições?')+fields(e,'garantias','Garantias','Quanto preciso imobilizar e até quando?')+fields(e,'sancoes','Sanções e penalidades','Onde este edital pode me prejudicar?'),risco:vRiscos,check:vCheck,reg:vReg};
+  el.innerHTML=head+`<div class="tabs" role="tablist">${TABS.map(([k,t])=>`<button class="tab" role="tab" data-tab="${k}" aria-selected="${tab===k}">${t}${k==='hab'&&pend?`<span class="n">${pend}</span>`:''}</button>`).join('')}</div><div role="tabpanel">${(V[tab]||vBate)(E)}</div>`}
+function renderAll(){renderKpis();renderList();renderSlip();renderAnalysis()}
+
+/* ---------- chat em gaveta ---------- */
+function renderChat(){const E=cur;$('#chatSub').textContent=E?'Sobre: '+E.nome+'. Respostas com a página de origem.':'';
+  $('#msgs').innerHTML=msgs.length?msgs.map(m=>`<div class="m ${m.role}">${m.role==='user'?esc(m.text):md(m.text)}</div>`).join(''):'<p class="empty">Pergunte qualquer coisa sobre o edital. O agente lê o documento, busca nas páginas e cita a fonte.</p>';
+  const S=['Quais documentos de habilitação técnica são exigidos?','Há exclusividade ou cota para ME/EPP?','Quais multas e sanções estão previstas?','Existe exigência de visita técnica ou amostra?','O que pode ser impugnado neste edital?'];
+  $('#sugg').innerHTML=msgs.length>1?'':S.map(q=>`<button data-q="${esc(q)}">${esc(q)}</button>`).join('');
+  $('#sendBtn').disabled=!(sample&&E&&E.status!=='analisando');$('#chatNote').hidden=!!sample;$('#chatNote').textContent='O agente precisa do Claude neste visualizador. Abra o artefato no claude.ai para conversar e analisar novos editais.';
+  const b=$('#msgs');b.scrollTop=b.scrollHeight}
+const drawer=o=>{$('#drawer').classList.toggle('open',o);$('#scrim').classList.toggle('open',o);if(o)setTimeout(()=>$('#q').focus(),50)};
+$('#chatTop').onclick=()=>drawer(true);$('#chatClose').onclick=$('#scrim').onclick=()=>drawer(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#drawer').classList.contains('open'))drawer(false)});
+let busy=false;
+async function send(q){if(!q||busy||!sample||!cur)return;busy=true;const E=cur;const um={role:'user',text:q,at:Date.now()};msgs.push(um);store.addMsg(E.id,um);const am={role:'assistant',text:'Lendo o edital…',at:Date.now()+1};msgs.push(am);renderChat();
+  try{const P=await store.pages(E);if(!P)throw new Error('Texto do edital indisponível neste dispositivo.');const c=ctx(P);const h=msgs.slice(0,-1).slice(-12);while(h.length&&h[0].role!=='user')h.shift();
+    const input=h.map((m,i)=>({role:m.role,content:i===0?CHAT+PERF()+'\n\nDOCUMENTO:\n'+c.text+'\n\nPERGUNTA: '+m.text:m.text}));
+    const r=await sample(input,{tools:tools(P),cache:false,onText:({text})=>{am.text=text;if(cur===E){const x=$('#msgs').lastElementChild;if(x)x.innerHTML=md(text);$('#msgs').scrollTop=1e9}}});am.text=r.text||am.text;
+  }catch(err){am.text=err?.code==='rate_limited'?'Muitas perguntas seguidas. Aguarde um minuto e tente de novo.':err?.code==='not_granted'?'Sem permissão para usar o Claude neste visualizador.':'Não consegui responder: '+(err?.message||'erro')}
+  am.at=Date.now();store.addMsg(E.id,am);if(!E.example){E.log=(E.log||[]).concat({at:Date.now(),ev:'Pergunta ao agente: '+q.slice(0,90)}).slice(-60);store.save(E)}busy=false;if(cur===E)renderChat()}
+$('#ask').addEventListener('submit',e=>{e.preventDefault();const q=$('#q').value.trim();$('#q').value='';send(q)});
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#ask').requestSubmit()}});
+
+/* ---------- abrir ---------- */
+async function open(id,scroll){cur=all().find(e=>e.id===id)||visible()[0]||all()[0]||null;if(cur)LS.set('edx-cur',cur.id);renderAll();msgs=[];renderChat();if(scroll)$('#analysis').scrollIntoView({behavior:'smooth',block:'start'});if(!cur)return;const want=cur;const m=await store.msgs(cur.id).catch(()=>[]);if(cur===want){msgs=m;renderChat()}}
+
+/* ---------- página de origem ---------- */
+let pvN=1;
+async function showPage(n){const d=$('#dPv');pvN=n;$('#pvT').textContent='Página '+n;$('#pvB').textContent='Carregando…';if(!d.open)d.showModal();const P=await store.pages(cur);if(!P){$('#pvB').textContent='Texto do edital indisponível neste dispositivo.';return}const p=P[n-1];$('#pvT').textContent=p?`Página ${n} · ${p.file}`:'Página '+n;$('#pvB').textContent=p?p.text||'(página sem texto extraível — pode ser imagem escaneada)':'Página não encontrada.';$('#pvPrev').disabled=n<=1;$('#pvNext').disabled=n>=P.length}
+$('#pvPrev').onclick=()=>showPage(pvN-1);$('#pvNext').onclick=()=>showPage(pvN+1);$('#pvClose').onclick=()=>$('#dPv').close();
+
+/* ---------- CREATE ---------- */
+let files=[];
+const setFiles=fl=>{files=[...fl].filter(f=>/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name));$('#files').textContent=files.length?files.map(f=>f.name+' ('+Math.round(f.size/1024)+' KB)').join(' · '):'Nenhum PDF selecionado.';if(files.length&&!$('#nome').value)$('#nome').value=files[0].name.replace(/\.pdf$/i,'');$('#goNew').disabled=!files.length||!sample};
+function openNew(){files=[];$('#file').value='';$('#nome').value='';$('#perfil').value=profile;$('#files').textContent='Nenhum arquivo selecionado.';$('#steps').hidden=true;$('#goNew').disabled=true;const n=$('#newNote');n.hidden=!!sample;n.textContent='A análise usa o Claude: abra o artefato no claude.ai para enviar editais.';$('#dNew').showModal()}
+$('#newBtn').onclick=openNew;
+$('#file').onchange=e=>setFiles(e.target.files);
+const dz=$('#drop');dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');setFiles(e.dataTransfer.files)};
+$('#goNew').onclick=async()=>{if(!files.length||!sample)return;$('#goNew').disabled=true;profile=$('#perfil').value.trim();LS.set('edx-profile',profile);if(db)col().doc('perfil').set({type:'perfil',text:profile}).catch(()=>{});
+  const st=$('#steps');st.hidden=false;const line=(c,t)=>{st.innerHTML=`<li class="${c}"><i></i>${esc(t)}</li>`};
+  const E={id:'e'+Date.now().toString(36),type:'edital',nome:$('#nome').value.trim()||files[0].name,createdAt:Date.now(),status:'analisando',files:[],marks:{},check:{},decisao:null,nota:'',log:[],analysis:{}};
+  try{line('run','Lendo o PDF…');const P=await readPdfs(files,(f,i,n)=>line('run',`Lendo ${f}: página ${i} de ${n}`));
+    if(P.reduce((t,p)=>t+p.text.length,0)<300)throw new Error('Não encontrei texto no PDF: parece ser um documento escaneado. A leitura por OCR fica para a próxima versão.');
+    E.nPages=P.length;E.files=files.map(f=>({name:f.name,pages:P.filter(p=>p.file===f.name).length}));PG[E.id]=P;line('run','Guardando o documento…');
+    await store.putPages(E,P);if(assets){for(const [i,f] of files.entries()){try{const r=await assets.upload(f);E.files[i].pdfId=r.id}catch(err){}}}
+    E.log.push({at:Date.now(),ev:`Análise criada (${P.length} páginas, ${files.length} arquivo${files.length>1?'s':''})`});
+    listing.unshift(E);store.save(E);$('#dNew').close();tab='bate';open(E.id,true);
+    E._st={};await runAnalysis(E,(k,s,l)=>{E._st[k]=[s,l];if(cur===E)renderAnalysis()});
+  }catch(err){if(!E.nPages){line('err',err.message||'Falha ao ler o PDF');$('#goNew').disabled=false;return}E.status='erro';E.err=err?.message||'Falha na análise'}
+  delete E._st;if(listing.includes(E)){store.save(E);renderAll();renderChat();if(E.status==='pronto')toast('Análise pronta: '+E.nome)}};
+
+/* ---------- UPDATE ---------- */
+function openEdit(){if(!cur)return;$('#eNome').value=cur.nome;$('#eNota').value=cur.nota||'';$('#dEdit').showModal();$('#eNome').focus()}
+$('#fEdit').addEventListener('submit',e=>{e.preventDefault();const n=$('#eNome').value.trim();if(!n)return;const ch=[];if(n!==cur.nome)ch.push('nome: '+n);const nt=$('#eNota').value.trim();if(nt!==(cur.nota||''))ch.push('anotações');cur.nome=n;cur.nota=nt;if(ch.length){cur.log=(cur.log||[]).concat({at:Date.now(),ev:'Editado — '+ch.join(', ')}).slice(-60);store.save(cur);toast(cur.example?'Alterado só nesta visita (exemplo)':'Análise atualizada')}$('#dEdit').close();renderAll();renderChat()});
+$('#eCancel').onclick=()=>$('#dEdit').close();
+$('#eDel').onclick=()=>{$('#dEdit').close();askDelete([cur])};
+async function redo(){const E=cur;if(!E||E.example)return;if(!sample){toast('O agente precisa do Claude neste visualizador');return}E.status='analisando';E._st={};E.log=(E.log||[]).concat({at:Date.now(),ev:'Análise refeita'}).slice(-60);renderAll();try{await runAnalysis(E,(k,s,l)=>{E._st[k]=[s,l];if(cur===E)renderAnalysis()})}catch(err){E.status='erro';E.err=err?.message}delete E._st;if(listing.includes(E)){store.save(E);renderAll()}}
+
+/* ---------- DELETE (individual e em lote) ---------- */
+let toDel=[];
+function askDelete(L){toDel=L.filter(Boolean);if(!toDel.length)return;const one=toDel.length===1;$('#delT').textContent=one?'Excluir esta análise?':`Excluir ${toDel.length} análises?`;$('#delP').textContent=one?'':'Itens selecionados:';$('#delL').innerHTML=toDel.map(e=>`<li>${esc(e.nome)}${e.example?' (o exemplo só é ocultado)':''}</li>`).join('');$('#delYes').textContent=one?'Excluir análise':'Excluir '+toDel.length;$('#delYes').disabled=false;$('#dDel').showModal()}
+$('#delNo').onclick=()=>$('#dDel').close();
+$('#delYes').onclick=async()=>{const L=toDel;$('#delYes').disabled=true;$('#delYes').textContent='Excluindo…';let fail=0;
+  for(const e of L){if(e.example){hideEx=true;LS.set('edx-hideEx',true);continue}try{clearTimeout(store.t[e.id]);delete store.pend[e.id];await store.del(e);listing=listing.filter(x=>x!==e)}catch(err){fail++}}
+  sel.clear();selMode=false;$('#dDel').close();if(!all().includes(cur))cur=null;open(cur?.id);
+  toast(fail?`${fail} não puderam ser excluídas`:L.length===1?'Análise excluída':L.length+' análises excluídas',L.some(e=>e.example)?['Mostrar exemplo',()=>{hideEx=false;LS.set('edx-hideEx',false);renderAll()}]:null)};
+
+/* ---------- filtros ---------- */
+$('#fq').oninput=e=>{F.q=e.target.value.trim();renderList()};
+$('#fdec').onchange=e=>{F.dec=e.target.value;renderList()};
+$('#fsort').onchange=e=>{F.sort=e.target.value;LS.set('edx-sort',F.sort);renderList()};
+$('#fclear').onclick=()=>{F.q='';F.dec='all';seg='all';$('#fq').value='';$('#fdec').value='all';renderList()};
+$('#selBtn').onclick=()=>{selMode=!selMode;sel.clear();renderList()};
+
+/* ---------- eventos ---------- */
+$('#list').addEventListener('keydown',e=>{const it=e.target.closest('.item');if(it&&(e.key==='Enter'||e.key===' ')&&e.target===it){e.preventDefault();it.click()}});
+document.addEventListener('click',async e=>{const t=e.target.closest('button,input,.item');if(!t)return;
+  if(t.dataset.sel!==undefined){e.stopPropagation();t.checked?sel.add(t.dataset.sel):sel.delete(t.dataset.sel);renderList();return}
+  if(t.classList.contains('item')&&selMode){const id=t.dataset.ed;sel.has(id)?sel.delete(id):sel.add(id);renderList();return}
+  if(t.dataset.ed){open(t.dataset.ed);return}
+  if(t.dataset.seg){seg=t.dataset.seg;renderList();return}
+  if(t.dataset.go){tab=t.dataset.go;renderAnalysis();$('#analysis').scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(t.dataset.new){openNew();return}
+  if(t.dataset.act){const a=t.dataset.act;if(a==='edit')openEdit();if(a==='del')askDelete([cur]);if(a==='redo')redo();if(a==='chat')drawer(true);return}
+  if(t.dataset.tab){tab=t.dataset.tab;renderAnalysis();return}
+  if(t.dataset.p){showPage(+t.dataset.p);return}
+  if(t.dataset.q){send(t.dataset.q);return}
+  if(t.dataset.copy){try{await navigator.clipboard.writeText(t.dataset.copy);toast('Copiado')}catch(err){toast('Não foi possível copiar')}return}
+  if(t.dataset.mk){const k=t.dataset.mk;cur.marks=cur.marks||{};cur.marks[k]=CYC[(CYC.indexOf(t.classList[1])+1)%CYC.length];if(!cur.example){cur.log=(cur.log||[]).concat({at:Date.now(),ev:'Status alterado: '+k+' → '+ST[cur.marks[k]]}).slice(-60);store.save(cur)}renderAnalysis();renderSlip();return}
+  if(t.dataset.ck!==undefined){cur.check=cur.check||{};cur.check[t.dataset.ck]=t.checked;store.save(cur);renderAnalysis();return}
+  if(t.dataset.v&&t.closest('.dec')){t.closest('.dec').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
+  if(t.id==='decSave'){const v=document.querySelector('.dec button[aria-pressed=true]')?.dataset.v;if(!v){toast('Escolha participar, com condições ou descartar');return}cur.decisao={v,nota:$('#decNota').value.trim(),at:Date.now()};cur.log=(cur.log||[]).concat({at:Date.now(),ev:'Decisão: '+DEC[v][0]+(cur.decisao.nota?' — '+cur.decisao.nota.slice(0,120):'')}).slice(-60);store.save(cur);renderAll();toast(cur.example?'Decisão registrada só nesta visita (exemplo)':'Decisão registrada');return}
+  if(t.id==='decClear'){cur.decisao=null;cur.log=(cur.log||[]).concat({at:Date.now(),ev:'Decisão removida'}).slice(-60);store.save(cur);renderAll();return}
+  if(t.id==='selAll'){visible().forEach(x=>sel.add(x.id));renderList();return}
+  if(t.id==='selOff'){selMode=false;sel.clear();renderList();return}
+  if(t.id==='selDel'){askDelete(all().filter(x=>sel.has(x.id)));return}
+  if(t.id==='restEx'){hideEx=false;LS.set('edx-hideEx',false);open('exemplo');return}
+});
+
+/* ---------- boot ---------- */
+async function boot(){F.sort=LS.get('edx-sort','sessao');$('#fsort').value=F.sort;open(LS.get('edx-cur','exemplo'));
+  const C=window.claude;const local=()=>{listing=LS.get('edx-list',[]);$('#sync').textContent='Histórico salvo neste navegador';open(LS.get('edx-cur','exemplo'))};
+  if(!C?.use){local();return}
+  C.use('sample').then(s=>{sample=s;renderChat()}).catch(()=>{});
+  const timer=setTimeout(()=>{if(!db)local()},10000);
+  try{const [d,u,a]=await Promise.all([C.use('db'),C.use('user'),C.use('assets').catch(()=>null)]);assets=a;if(d&&u){uid=await u.id();db=uid?d:null}}catch(err){}
+  clearTimeout(timer);if(!db){local();return}
+  try{listing=await store.list();const p=await col().doc('perfil').get();if(p.exists&&p.data().text)profile=p.data().text;$('#sync').textContent='Histórico salvo na sua conta'}catch(err){local();return}
+  listing.forEach(e=>{if(e.status==='analisando'){e.status='erro';e.err='A análise foi interrompida (página fechada). Clique em tentar de novo.'}});
+  open(LS.get('edx-cur','exemplo'))}
+boot();
+
+}
+</script>
+</body>
+</html>

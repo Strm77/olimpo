@@ -13,7 +13,6 @@ const SCREENS: [string, string?][] = [
   ["Stefanini", "Início"], ["Stefanini", "Clientes"], ["Stefanini", "Projetos"], ["Stefanini", "Contatos"],
   ["Stefanini", "Oportunidades"], ["Stefanini", "Planejamento"], ["Stefanini", "Fechamento"],
   ["Tarefas"],
-  ["Orbital", "Conversar"], ["Orbital", "Analisar"], ["Orbital", "Buscar no PNCP"],
 ];
 const CONTROLS = "main button:visible, main a[href]:visible, main summary:visible, main input[type=checkbox]:visible, main select:visible";
 

@@ -101,7 +101,9 @@ self.addEventListener("fetch", (event) => {
   // outras origens (Supabase, Claude, PNCP...): sem cache, direto à rede
   if (url.origin !== self.location.origin) return;
 
-  if (request.mode === "navigate") return event.respondWith(handleNavigation(event));
+  // só a página principal do app vira cópia offline; páginas em iframe (ex.: leitor-edital) vão direto à rede
+  if (request.mode === "navigate" && request.destination === "document") return event.respondWith(handleNavigation(event));
+  if (request.mode === "navigate") return;
 
   // arquivos estáticos do próprio site
   if (/\.(png|ico|svg|webp|jpg|jpeg|webmanifest)$/.test(url.pathname)) return event.respondWith(cacheFirst(request, ASSETS));

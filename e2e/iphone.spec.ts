@@ -102,8 +102,8 @@ test("áreas seguras: conteúdo abaixo da Dynamic Island e barra acima do indica
   const bar = (await tabbar(page).locator("> div").boundingBox())!;
   expect(956 - (bar.y + bar.height)).toBeGreaterThanOrEqual(34);
   // botões de menu continuam todos clicáveis
-  await tabbar(page).getByRole("button", { name: "Orbital" }).click();
-  await expect(page.locator("header h1")).toHaveText("Orbital");
+  await tabbar(page).getByRole("button", { name: "Editais" }).click();
+  await expect(page.locator("header h1")).toHaveText("Editais");
 });
 
 test("modo paisagem: lateral respeita a Dynamic Island e nada passa da largura", async ({ page }) => {

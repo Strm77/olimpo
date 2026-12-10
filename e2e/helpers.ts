@@ -24,7 +24,7 @@ export async function login(page: Page, url = APP_URL) {
   await expect(page.locator("header h1")).toBeVisible({ timeout: 15_000 });
 }
 
-export const MENUS = ["Home", "Cofrinho", "Shark", "Stefanini", "Tarefas", "Orbital"] as const;
+export const MENUS = ["Home", "Cofrinho", "Shark", "Stefanini", "Tarefas", "Diário", "Editais"] as const;
 
 /** abre um menu pela lateral (desktop) ou pelas abas do topo (celular) */
 export async function openMenu(page: Page, menu: string) {

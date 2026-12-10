@@ -38,7 +38,7 @@ async function page_login() {
   await login(desk);
 }
 await shot(desk, "02-home");
-for (const [m, f] of [["Cofrinho", "03-cofrinho"], ["Shark", "04-shark"], ["Stefanini", "05-stefanini"], ["Tarefas", "06-tarefas"], ["Orbital", "07-orbital"]]) {
+for (const [m, f] of [["Cofrinho", "03-cofrinho"], ["Shark", "04-shark"], ["Stefanini", "05-stefanini"], ["Tarefas", "06-tarefas"], ["Editais", "07-editais"]]) {
   await menu(desk, m);
   await shot(desk, f);
 }
