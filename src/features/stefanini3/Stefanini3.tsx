@@ -95,7 +95,7 @@ export function Stefanini3({ store, tasks, setTasks }: { store: CrmStore; tasks:
     <CrmCtx.Provider value={ctx}>
       <div className="space-y-5">
         <div className="flex flex-wrap items-center gap-3">
-          <div role="tablist" aria-label="Submenu da Stefanini 3" className="inline-flex min-w-0 max-w-full overflow-x-auto rounded-full bg-white p-1 [scrollbar-width:none]">
+          <div role="tablist" aria-label="Submenu da Stefanini" className="inline-flex min-w-0 max-w-full overflow-x-auto rounded-full bg-white p-1 [scrollbar-width:none]">
             {tabs.map((t) => {
               const on = active === t.id;
               return (

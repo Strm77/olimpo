@@ -22,7 +22,7 @@ import { Stefanini3 } from "@/features/stefanini3/Stefanini3";
 import { useCrmStore } from "@/features/stefanini2/crm/store";
 import { isOpenOpp, isProject } from "@/features/stefanini2/crm/model";
 import { TaskBlock, type Task } from "@/features/tarefas/TaskBlocks";
-import { MENUS, PROFILE_MENU, type MenuId } from "@/app/menus";
+import { MENUS, PROFILE_MENU, VISIBLE_MENUS, type MenuId } from "@/app/menus";
 import { Home } from "@/features/home/Home";
 import { Tarefas } from "@/features/tarefas/Tarefas";
 import { Diario } from "@/features/diario/Diario";
@@ -151,7 +151,7 @@ export function Dashboard({
   };
 
   const content: Record<MenuId, ReactNode> = {
-    home: <Home user={user} tasks={tasks} setTasks={setTasks} onNavigate={setActive} shark={shark} stefanini={stefanini} cofrinho={cofrinho} />,
+    home: <Home user={user} tasks={tasks} setTasks={setTasks} onNavigate={(m) => setActive(m === "stefanini" ? "stefanini3" : m)} shark={shark} stefanini={stefanini} cofrinho={cofrinho} />,
     cofrinho: <Cofrinho store={cofrinho} />,
     shark: (
       <Shark
@@ -170,7 +170,7 @@ export function Dashboard({
       <Perfil
         user={account}
         onSave={onUpdateUser}
-        menus={MENUS}
+        menus={VISIBLE_MENUS}
         pin={pin}
         setPin={(p) => {
           setPin(p);
@@ -227,7 +227,7 @@ export function Dashboard({
         </div>
     
         <nav className="space-y-2">
-          {MENUS.map((m) => {
+          {VISIBLE_MENUS.map((m) => {
             const on = m.id === active;
             return (
               <button
@@ -318,7 +318,7 @@ export function Dashboard({
             >
               {panelOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
             </button>
-            {MENUS.map((m) => (
+            {VISIBLE_MENUS.map((m) => (
               <button
                 key={m.id}
                 onClick={() => setActive(m.id)}
@@ -457,7 +457,7 @@ export function Dashboard({
       {/* ---------- celular: barra de abas inferior (acima do indicador Home) ---------- */}
       <nav aria-label="Menus" className="mobile-tabbar pointer-events-none fixed inset-x-0 bottom-0 z-40 pb-[max(0.5rem,var(--safe-bottom))] pl-[max(0.75rem,var(--safe-left))] pr-[max(0.75rem,var(--safe-right))] md:hidden">
         <div className="pointer-events-auto mx-auto flex h-[var(--tabbar-h)] max-w-xl items-stretch gap-0.5 rounded-[28px] bg-ink/95 p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.55)] ring-1 ring-white/10 backdrop-blur-xl">
-          {MENUS.map((m) => {
+          {VISIBLE_MENUS.map((m) => {
             const on = m.id === active;
             const orb = m.id === "orbital";
             return (
