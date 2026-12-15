@@ -305,6 +305,9 @@ export interface SalesforceSync {
   status: "aguardando" | "enviando" | "criada" | "ja_existia" | "erro" | "nao_configurado";
   externalId?: string;
   url?: string;
+  /** link da oportunidade no Salesforce informado à mão: preenchido = Salesforce já informado */
+  link?: string;
+  linkAt?: string;
   tentativas: number;
   ultimoErro?: string;
   at?: string;

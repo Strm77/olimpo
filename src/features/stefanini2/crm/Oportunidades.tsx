@@ -3,7 +3,7 @@
  * dos estágios comerciais + colunas de Ganhas e Perdidas.
  */
 import { useMemo, useState } from "react";
-import { GripVertical, KanbanSquare, Plus } from "lucide-react";
+import { Cloud, GripVertical, KanbanSquare, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CLOSE, clientName, dealName, emptyDeal, fmtDayShort, isOpportunity, money, norm, oppYear, today, yearOf, yearsOf, type CloseResult, type Deal, type Id } from "./model";
 import { Btn, Chip, Empty, ErrorLine, Field, Modal, PeopleList, SearchBox, Select, YearBlock, card, inp, useCrm } from "./ui";
@@ -157,6 +157,11 @@ function OppCard({ d, onDrag }: { d: Deal; onDrag?: (id: Id | null) => void }) {
           <Chip cls={d.opp!.valor == null ? "bg-neutral-100 text-neutral-400" : "bg-neutral-100 text-ink"}>{money(d.opp!.valor, true)}</Chip>
           {d.opp!.fechamentoPrevisto && !closed && <Chip>fecha {fmtDayShort(d.opp!.fechamentoPrevisto)}</Chip>}
           {d.edital && <Chip className="max-w-full truncate">{d.edital}</Chip>}
+          {d.opp!.salesforce?.link && (
+            <Chip cls="bg-emerald-100 text-emerald-800">
+              <Cloud className="mr-0.5 inline h-3 w-3" /> Salesforce
+            </Chip>
+          )}
         </span>
         <span className="mt-1.5 block truncate text-[11px] text-neutral-400">
           {d.opp!.responsavel}

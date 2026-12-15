@@ -3,7 +3,7 @@
  * ou como OPORTUNIDADE (depois do GO), com as abas de cada fase.
  */
 import { useState, type ReactNode } from "react";
-import { ArrowRight, Cloud, ExternalLink, FolderSearch, Pencil, RotateCcw, Star, Trophy } from "lucide-react";
+import { ArrowRight, CheckCircle2, Cloud, ExternalLink, FolderSearch, Link2, Pencil, RotateCcw, Star, Trophy, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CLOSE, RESULT, clientName, dealName, fmtDay, isOpportunity, money, parseMoney, yearOf, type Deal, type Id, type Opportunity } from "./model";
 import { ActivityPanel, NextAct, nextActivity } from "./Atividades";
@@ -291,40 +291,126 @@ function OppGeral({ d }: { d: Deal }) {
             Ver atividades
           </button>
         </section>
-        <section className={cn(card, "p-5")}>
-          <h3 className="flex items-center gap-2 font-semibold text-ink">
+        <section className={cn(card, "p-5", sf.link && "bg-emerald-50 ring-2 ring-emerald-400")}>
+          <h3 className={cn("flex items-center gap-2 font-semibold", sf.link ? "text-emerald-800" : "text-ink")}>
             <Cloud className="h-4 w-4" /> Salesforce
+            {sf.link && (
+              <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-medium text-white">
+                <CheckCircle2 className="h-3.5 w-3.5" /> Informado
+              </span>
+            )}
           </h3>
-          <p className="mt-1 text-sm">
-            <Chip cls={sf.status === "criada" || sf.status === "ja_existia" ? "bg-emerald-100 text-emerald-800" : sf.status === "erro" ? "bg-rose-100 text-rose-700" : undefined}>{SF_LABEL[sf.status]}</Chip>
-          </p>
-          {sf.externalId && (
-            <p className="mt-2 text-xs text-neutral-600">
-              ID externo: <code>{sf.externalId}</code>
-              {sf.url && (
-                <a href={sf.url} target="_blank" rel="noopener noreferrer" className="ml-1 inline-flex items-center gap-0.5 text-ink hover:underline">
-                  abrir <ExternalLink className="h-3 w-3" />
-                </a>
-              )}
+          <SfLink d={d} />
+          {!sf.link && (
+            <>
+            <p className="mt-3 text-sm">
+              <Chip cls={sf.status === "criada" || sf.status === "ja_existia" ? "bg-emerald-100 text-emerald-800" : sf.status === "erro" ? "bg-rose-100 text-rose-700" : undefined}>{SF_LABEL[sf.status]}</Chip>
             </p>
+            {sf.externalId && (
+              <p className="mt-2 text-xs text-neutral-600">
+                ID externo: <code>{sf.externalId}</code>
+                {sf.url && (
+                  <a href={sf.url} target="_blank" rel="noopener noreferrer" className="ml-1 inline-flex items-center gap-0.5 text-ink hover:underline">
+                    abrir <ExternalLink className="h-3 w-3" />
+                  </a>
+                )}
+              </p>
+            )}
+            {sf.ultimoErro && !sf.externalId && <p className="mt-2 text-xs text-rose-600">{sf.ultimoErro}</p>}
+            {!sf.externalId && (
+              <Btn
+                className="mt-3 w-full"
+                disabled={!!sfBlock || sf.status === "enviando"}
+                title={sfBlock ?? undefined}
+                onClick={async () => setSfMsg(await sendToSalesforce(store, d))}
+              >
+                {sf.tentativas ? "Tentar de novo" : "Enviar ao Salesforce"}
+              </Btn>
+            )}
+            <p className="mt-2 text-[11px] text-neutral-400">{sfBlock && !sf.externalId ? sfBlock : "Só após GO. Antes de criar, o servidor confere se já existe: novas tentativas não duplicam."}</p>
+              <ErrorLine msg={sfMsg} />
+            </>
           )}
-          {sf.ultimoErro && !sf.externalId && <p className="mt-2 text-xs text-rose-600">{sf.ultimoErro}</p>}
-          {!sf.externalId && (
-            <Btn
-              className="mt-3 w-full"
-              disabled={!!sfBlock || sf.status === "enviando"}
-              title={sfBlock ?? undefined}
-              onClick={async () => setSfMsg(await sendToSalesforce(store, d))}
-            >
-              {sf.tentativas ? "Tentar de novo" : "Enviar ao Salesforce"}
-            </Btn>
-          )}
-          <p className="mt-2 text-[11px] text-neutral-400">{sfBlock && !sf.externalId ? sfBlock : "Só após GO. Antes de criar, o servidor confere se já existe: novas tentativas não duplicam."}</p>
-          <ErrorLine msg={sfMsg} />
         </section>
       </div>
       {edit && <OppForm d={d} onClose={() => setEdit(false)} />}
       {closing && <CloseModal d={d} onClose={() => setClosing(false)} />}
+    </div>
+  );
+}
+
+/** link da oportunidade no Salesforce (informado à mão) */
+function SfLink({ d }: { d: Deal }) {
+  const { store } = useCrm();
+  const sf = d.opp!.salesforce ?? {
+    status: "aguardando" as const,
+    tentativas: 0,
+  };
+  const [editing, setEditing] = useState(false);
+  const [v, setV] = useState(sf.link ?? "");
+  const [err, setErr] = useState<string | null>(null);
+  const save = (link: string) => {
+    const l = link.trim();
+    if (l && !/^https?:\/\//i.test(l)) return setErr("O link precisa começar com http:// ou https://");
+    setErr(null);
+    store.setSalesforce(
+      d.id,
+      {
+        ...sf,
+        link: l || undefined,
+        linkAt: l ? new Date().toISOString() : undefined,
+      },
+      l ? (sf.link ? "Link do Salesforce alterado" : "Link do Salesforce informado") : "Link do Salesforce removido",
+    );
+    setEditing(false);
+  };
+  if (sf.link && !editing)
+    return (
+      <div className="mt-3 rounded-2xl bg-white p-3">
+        <p className="text-xs text-emerald-700">
+          Link da oportunidade
+          {sf.linkAt && ` · informado em ${fmtDay(sf.linkAt)}`}
+        </p>
+        <a href={sf.link} target="_blank" rel="noopener noreferrer" className="mt-1 flex items-center gap-1 break-all text-sm font-medium text-emerald-800 hover:underline">
+          <ExternalLink className="h-3.5 w-3.5 shrink-0" /> {sf.link}
+        </a>
+        <div className="mt-2 flex gap-3 text-xs">
+          <button className="text-neutral-500 hover:text-ink" onClick={() => (setV(sf.link ?? ""), setEditing(true))}>
+            Alterar
+          </button>
+          <button className="text-neutral-500 hover:text-rose-600" onClick={() => window.confirm("Remover o link do Salesforce?") && save("")}>
+            Remover
+          </button>
+        </div>
+      </div>
+    );
+  return (
+    <div className="mt-3">
+      <label className="text-xs text-neutral-500" htmlFor={`sf-${d.id}`}>
+        Link da oportunidade no Salesforce
+      </label>
+      <div className="mt-1 flex gap-1.5">
+        <span className="relative flex-1">
+          <Link2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+          <input
+            id={`sf-${d.id}`}
+            value={v}
+            onChange={(e) => setV(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && save(v)}
+            placeholder="https://….lightning.force.com/…"
+            className={cn(inp, "pl-9")}
+          />
+        </span>
+        <Btn kind="dark" className="shrink-0 px-3" disabled={!v.trim()} onClick={() => save(v)}>
+          Salvar
+        </Btn>
+        {editing && (
+          <button aria-label="Cancelar" onClick={() => (setEditing(false), setErr(null))} className="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-neutral-100">
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+      <ErrorLine msg={err} />
     </div>
   );
 }
