@@ -3,7 +3,7 @@
  * a vários projetos/oportunidades. Aparece no repositório e nas fichas sem ser copiado.
  */
 import { useMemo, useState } from "react";
-import { Download, ExternalLink, FileText, FileUp, History, Link2, Pencil, Plus, Sparkles, Trash2, Upload } from "lucide-react";
+import { Download, ExternalLink, FileText, FileUp, History, Link2, Pencil, Plus, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DOC_TYPES, clientName, currentVersion, dealName, fmtDay, isOpportunity, nowIso, today, uid, type Doc, type DocVersion, type Id } from "./model";
 import { MAX_FILE, deleteFiles, fmtSize, openFile, uploadFile } from "./files";
@@ -11,7 +11,7 @@ import { Btn, Chip, Empty, ErrorLine, Field, Modal, SearchBox, Select, card, inp
 
 type Ctx = { clientId?: Id; dealId?: Id };
 
-export function DocForm({ initial, ctx, onClose, defaultType }: { initial?: Doc; ctx: Ctx; onClose: () => void; defaultType?: string }) {
+export function DocForm({ initial, ctx, onClose, defaultType, initialFiles }: { initial?: Doc; ctx: Ctx; onClose: () => void; defaultType?: string; initialFiles?: File[] }) {
   const { store } = useCrm();
   const deal0 = ctx.dealId ? store.deals.find((d) => d.id === ctx.dealId) : undefined;
   const [d, setD] = useState<Doc>(
@@ -32,17 +32,60 @@ export function DocForm({ initial, ctx, onClose, defaultType }: { initial?: Doc;
         origem: deal0 ? (isOpportunity(deal0) ? "oportunidade" : "projeto") : "cliente",
       }
   );
-  const [file, setFile] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>(() => (initial ? [] : (initialFiles ?? []).filter((f) => f.size <= MAX_FILE)));
+  const file = files[0] ?? null;
   const [link, setLink] = useState("");
   const [vObs, setVObs] = useState("");
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
+  const [prog, setProg] = useState("");
+  const [err, setErr] = useState<string | null>(() => (!initial && initialFiles?.some((f) => f.size > MAX_FILE) ? "Arquivos acima de 50 MB foram ignorados." : null));
   const set = <K extends keyof Doc>(k: K, v: Doc[K]) => setD((x) => ({ ...x, [k]: v }));
   const deals = store.deals.filter((x) => x.clientId === d.clientId);
   const isNew = !initial;
+  const multi = isNew && files.length > 1;
+  const baseName = (f: File) => f.name.replace(/\.[^.]+$/, "");
+  const addFiles = (list: FileList | File[] | null | undefined) => {
+    const arr = Array.from(list ?? []);
+    if (!arr.length) return;
+    const big = arr.filter((f) => f.size > MAX_FILE);
+    const ok = arr.filter((f) => f.size <= MAX_FILE);
+    setErr(big.length ? `Passa de 50 MB e ficou de fora: ${big.map((f) => f.name).join(", ")}` : null);
+    if (!ok.length) return;
+    setLink("");
+    if (!isNew) return setFiles([ok[0]]);
+    setFiles((cur) => [...cur, ...ok.filter((f) => !cur.some((c) => c.name === f.name && c.size === f.size))]);
+  };
+
+  /** vários arquivos: um documento por arquivo, com os mesmos dados do formulário */
+  const saveMany = async () => {
+    if (!d.clientId) return setErr("O documento precisa de um cliente.");
+    setBusy(true);
+    const falhas: File[] = [];
+    const msgs: string[] = [];
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      setProg(`Enviando ${i + 1} de ${files.length}: ${f.name}`);
+      const id = uid();
+      try {
+        const v: DocVersion = { n: 1, at: nowIso(), autor: store.me, obs: vObs.trim() || undefined, file: await uploadFile(id, 1, f) };
+        const nome = d.nome.trim() ? `${d.nome.trim()} · ${baseName(f)}` : baseName(f);
+        const e = store.saveDoc({ ...d, id, nome, versoes: [v], leitura: { status: "nao_lido" }, criadoEm: nowIso() });
+        if (e) throw new Error(e);
+      } catch (e) {
+        falhas.push(f);
+        msgs.push(`${f.name}: ${e instanceof Error ? e.message : "falha no envio"}`);
+      }
+    }
+    setBusy(false);
+    setProg("");
+    if (!falhas.length) return onClose();
+    setFiles(falhas);
+    setErr(`${files.length - falhas.length} de ${files.length} enviados. Falharam (continuam na lista para tentar de novo): ${msgs.join(" · ")}`);
+  };
 
   const save = async () => {
     setErr(null);
+    if (multi) return saveMany();
     let next = d;
     if (file || link.trim()) {
       if (link.trim() && !/^https?:\/\//i.test(link.trim())) return setErr("O link precisa começar com http:// ou https://");
@@ -70,10 +113,10 @@ export function DocForm({ initial, ctx, onClose, defaultType }: { initial?: Doc;
       onClose={onClose}
       footer={
         <>
-          <span className="flex-1 text-xs text-neutral-500">{busy && "Enviando arquivo…"}</span>
+          <span className="flex-1 text-xs text-neutral-500">{busy && (prog || "Enviando arquivo…")}</span>
           <Btn onClick={onClose}>Cancelar</Btn>
           <Btn kind="dark" onClick={save} disabled={busy}>
-            Salvar
+            {multi ? `Salvar ${files.length} documentos` : "Salvar"}
           </Btn>
         </>
       }
@@ -96,7 +139,7 @@ export function DocForm({ initial, ctx, onClose, defaultType }: { initial?: Doc;
             ))}
           </select>
         </Field>
-        <Field label="Nome" className="sm:col-span-2" hint={isNew ? "vazio: usa o nome do arquivo" : undefined}>
+        <Field label="Nome" className="sm:col-span-2" hint={multi ? "vazio: cada documento usa o nome do seu arquivo; preenchido: vira prefixo" : isNew ? "vazio: usa o nome do arquivo" : undefined}>
           <input value={d.nome} onChange={(e) => set("nome", e.target.value)} className={inp} placeholder={d.tipo === "PDTI" ? "PDTI 2025–2027" : ""} />
         </Field>
         <Field label="Data do documento">
@@ -135,36 +178,53 @@ export function DocForm({ initial, ctx, onClose, defaultType }: { initial?: Doc;
       </div>
 
       <div className="mt-4 rounded-2xl border border-dashed border-black/15 bg-white p-4">
-        <p className="text-sm font-medium text-ink">{isNew ? "Arquivo ou link" : `Nova versão (atual: v${d.versoes.length})`}</p>
-        <p className="text-xs text-neutral-500">{isNew ? "PDF ou qualquer formato, até 50 MB. Ou um link externo." : "O arquivo atual continua guardado no histórico de versões."}</p>
+        <p className="text-sm font-medium text-ink">{isNew ? "Arquivos ou link" : `Nova versão (atual: v${d.versoes.length})`}</p>
+        <p className="text-xs text-neutral-500">
+          {isNew ? "Escolha ou arraste vários arquivos de uma vez (PDF ou qualquer formato, até 50 MB cada). Cada arquivo vira um documento. Ou um link externo." : "O arquivo atual continua guardado no histórico de versões."}
+        </p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <label
             className={cn("flex cursor-pointer items-center gap-2 rounded-2xl px-3 py-2.5 text-sm", file ? "bg-emerald-50 text-emerald-800" : "bg-neutral-50 text-neutral-600 hover:bg-neutral-100")}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault();
-              const f = e.dataTransfer.files[0];
-              if (f) (setFile(f), setLink(""));
+              addFiles(e.dataTransfer.files);
             }}
           >
             <Upload className="h-4 w-4 shrink-0" />
-            <span className="truncate">{file ? `${file.name} · ${fmtSize(file.size)}` : "Escolher ou arrastar arquivo"}</span>
+            <span className="truncate">
+              {!file ? (isNew ? "Escolher ou arrastar arquivos" : "Escolher ou arrastar arquivo") : isNew ? (multi ? `${files.length} arquivos · adicionar mais` : "1 arquivo · adicionar mais") : `${file.name} · ${fmtSize(file.size)}`}
+            </span>
             <input
               type="file"
+              multiple={isNew}
               className="sr-only"
               onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f && f.size > MAX_FILE) return setErr("O arquivo passa de 50 MB.");
-                if (f) (setFile(f), setLink(""));
+                addFiles(e.target.files);
+                e.target.value = "";
               }}
             />
           </label>
           <label className="relative">
             <Link2 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-            <input value={link} onChange={(e) => (setLink(e.target.value), e.target.value && setFile(null))} placeholder="https://… (link externo)" className={cn(inp, "pl-9")} />
+            <input value={link} onChange={(e) => (setLink(e.target.value), e.target.value && setFiles([]))} placeholder="https://… (link externo)" className={cn(inp, "pl-9")} />
           </label>
         </div>
-        {(file || link) && <input value={vObs} onChange={(e) => setVObs(e.target.value)} placeholder="Nota desta versão (opcional)" className={cn(inp, "mt-2")} />}
+        {isNew && files.length > 0 && (
+          <ul className="mt-2 max-h-48 space-y-1 overflow-auto">
+            {files.map((f, i) => (
+              <li key={`${f.name}-${f.size}-${i}`} className="flex items-center gap-2 rounded-xl bg-emerald-50 px-3 py-1.5 text-sm text-emerald-900">
+                <FileText className="h-4 w-4 shrink-0" />
+                <span className="min-w-0 flex-1 truncate">{f.name}</span>
+                <span className="shrink-0 text-xs text-emerald-700">{fmtSize(f.size)}</span>
+                <button type="button" disabled={busy} onClick={() => setFiles((l) => l.filter((_, j) => j !== i))} aria-label={`Tirar ${f.name}`} className="grid h-6 w-6 place-items-center rounded-full hover:bg-white">
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {(file || link) && <input value={vObs} onChange={(e) => setVObs(e.target.value)} placeholder={multi ? "Nota para todos os arquivos (opcional)" : "Nota desta versão (opcional)"} className={cn(inp, "mt-2")} />}
       </div>
       <div className="mt-3">
         <ErrorLine msg={err} />
@@ -291,12 +351,29 @@ export function DocsPanel({ ctx, title = "Documentos", pdti }: { ctx: Ctx; title
   const { store } = useCrm();
   const [q, setQ] = useState("");
   const [add, setAdd] = useState<string | null>(null);
+  const [dropped, setDropped] = useState<File[]>([]);
+  const [over, setOver] = useState(false);
   const list = store.docs
     .filter((d) => (ctx.dealId ? d.dealIds.includes(ctx.dealId) : d.clientId === ctx.clientId))
     .filter((d) => !q || `${d.nome} ${d.tipo} ${d.obs}`.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => Number(b.tipo === "PDTI") - Number(a.tipo === "PDTI") || (b.dataDocumento || "").localeCompare(a.dataDocumento || ""));
   return (
-    <section className={cn(card, "p-4 sm:p-5")}>
+    <section
+      className={cn(card, "p-4 sm:p-5", over && "ring-2 ring-acid")}
+      onDragOver={(e) => {
+        if (add !== null || !e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setOver(false)}
+      onDrop={(e) => {
+        if (add !== null || !e.dataTransfer.files.length) return;
+        e.preventDefault();
+        setOver(false);
+        setDropped(Array.from(e.dataTransfer.files));
+        setAdd("");
+      }}
+    >
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="font-semibold text-ink">{title}</h3>
         <Chip>{list.length}</Chip>
@@ -322,7 +399,24 @@ export function DocsPanel({ ctx, title = "Documentos", pdti }: { ctx: Ctx; title
         ))}
         {!list.length && <li className="text-sm text-neutral-400">{pdti ? "Nenhum documento. Comece pelo PDTI do cliente." : "Nenhum documento."}</li>}
       </ul>
-      {add !== null && <DocForm ctx={ctx} defaultType={add || undefined} onClose={() => setAdd(null)} />}
+      <button
+        type="button"
+        onClick={() => setAdd("")}
+        className={cn("mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed px-3 py-3 text-sm", over ? "border-ink bg-acid/30 text-ink" : "border-black/15 text-neutral-500 hover:bg-neutral-50")}
+      >
+        <Upload className="h-4 w-4" /> Arraste vários arquivos aqui ou clique para escolher
+      </button>
+      {add !== null && (
+        <DocForm
+          ctx={ctx}
+          defaultType={add || undefined}
+          initialFiles={dropped}
+          onClose={() => {
+            setAdd(null);
+            setDropped([]);
+          }}
+        />
+      )}
     </section>
   );
 }
