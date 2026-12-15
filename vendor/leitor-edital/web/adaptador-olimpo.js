@@ -95,9 +95,35 @@ runAnalysis=async(E,step)=>{
 /* o agente está ativo no servidor? (sem a chave, avisa antes de ler os PDFs) */
 let AGENTE={ok:true,msg:''};
 const checaAgente=async()=>{try{const r=await fetch(API_CLAUDE,{method:'GET'});if(r.ok){const j=await r.json();AGENTE={ok:!!j.ativo,msg:j.ativo?'':(j.erro||'O agente não está ativo no servidor.')}}}catch(e){}
-  if(!AGENTE.ok){sample=null;$('#sync').textContent='Agente desativado: '+AGENTE.msg}};
-const _redo=redo;redo=async()=>{if(!AGENTE.ok){toast(AGENTE.msg);return}return _redo()};
-const _openNew=openNew;openNew=function(){_openNew();if(!AGENTE.ok){const n=$('#newNote');n.hidden=false;n.textContent=AGENTE.msg}};$('#newBtn').onclick=openNew;
+  if(!AGENTE.ok){sample=null;$('#sync').textContent='Análise pelo Claude: use “Trazer do Claude”'}};
+const _redo=redo;redo=async()=>{if(!AGENTE.ok){toast('Refaça no Analista de editais do Claude e traga com “Trazer do Claude”');return}return _redo()};
+const _openNew=openNew;openNew=function(){_openNew();if(!AGENTE.ok){const n=$('#newNote');n.hidden=false;n.textContent='A análise automática daqui está desligada (sem chave de API). Analise no seu Claude e use “Trazer do Claude”: ';const a=document.createElement('a');a.href=ANALISTA_URL;a.target='_blank';a.rel='noopener';a.textContent='abrir o Analista de editais';a.style.cssText='color:var(--lime);text-decoration:underline';n.append(a)}};$('#newBtn').onclick=openNew;
+
+/* ---------- trazer do Claude: análise feita no artifact "Analista de editais" (roda no seu plano do Claude, sem API) ---------- */
+const ANALISTA_URL='https://claude.ai/artifact/3DD4wJP3UE1NTsK15iFeLC';
+const impDlg=document.createElement('dialog');impDlg.id='dImp';
+impDlg.innerHTML=`<form class="dlg" method="dialog"><h2>Trazer análise do Claude</h2>
+  <p>1. Abra o <a href="${ANALISTA_URL}" target="_blank" rel="noopener" style="color:var(--lime);text-decoration:underline">Analista de editais</a> no claude.ai e envie o edital com os anexos. A análise usa o seu plano do Claude, sem chave de API.</p>
+  <p>2. Com a análise pronta, clique em <b>Copiar para o Olimpo</b>.</p>
+  <p>3. Cole aqui e importe. Ela entra no histórico do Olimpo com as páginas, o score, os riscos e a decisão, pronta para vincular a um projeto.</p>
+  <textarea class="fx" id="impTxt" rows="6" placeholder="Cole aqui o que o Analista copiou" style="font:13px ui-monospace,monospace"></textarea>
+  <p class="note" id="impErr" style="padding:0;color:var(--bad)" hidden></p>
+  <div class="row-end"><button class="pbtn" value="cancel">Fechar</button><button class="pbtn lime" id="impGo" type="button">Importar</button></div></form>`;
+document.body.append(impDlg);
+const nb=$('#newBtn');const ib=document.createElement('button');ib.className='pbtn';ib.id='impBtn';ib.type='button';ib.textContent='Trazer do Claude';nb.parentNode.insertBefore(ib,nb);
+ib.onclick=()=>{if(!SB){toast('Disponível só para contas na nuvem do Olimpo');return}$('#impTxt').value='';$('#impErr').hidden=true;impDlg.showModal()};
+async function importarAnalise(txt){let j;try{j=JSON.parse(String(txt||'').trim())}catch(e){throw new Error('O texto colado não é uma análise do Analista de editais. Use o botão "Copiar para o Olimpo" de lá.')}
+  if(!j||j.olimpo!=='leitor-edital'||!j.edital||!j.edital.id||!Array.isArray(j.paginas))throw new Error('O texto colado não é uma análise do Analista de editais.');
+  const e=j.edital;if(!e.analysis||!e.analysis.a)throw new Error('Essa análise ainda não terminou no Claude: espere ficar pronta e copie de novo.');
+  const P=j.paginas.map((p,i)=>({n:+p.n||i+1,file:String(p.file||''),text:String(p.text||'').replace(/\u0000/g,'')}));
+  const ja=listing.find(x=>x.id===e.id);
+  const E={id:String(e.id).slice(0,64),type:'edital',nome:String(e.nome||'Edital').slice(0,200),nota:e.nota||'',status:'pronto',nPages:P.length,partial:!!e.partial,
+    files:(e.files||[]).map(f=>({name:f.name,pages:f.pages})),analysis:e.analysis,marks:e.marks||{},check:e.check||{},decisao:e.decisao||null,
+    log:(e.log||[]).concat({at:Date.now(),ev:ja?'Atualizada com a análise do Claude':'Trazida do Analista de editais (Claude)'}).slice(-60),createdAt:e.createdAt||Date.now()};
+  await store.putPages(E,P);PG[E.id]=P;listing=listing.filter(x=>x.id!==E.id);listing.unshift(E);return E}
+$('#impGo').onclick=async()=>{const b=$('#impGo'),er=$('#impErr');b.disabled=true;er.hidden=true;
+  try{const E=await importarAnalise($('#impTxt').value);impDlg.close();tab='bate';open(E.id,true);renderAll();toast('Análise trazida do Claude: '+E.nome)}
+  catch(err){er.textContent=err.message||'Não foi possível importar';er.hidden=false}finally{b.disabled=false}};
 
 /* perfil da empresa: salvo junto com a nova análise */
 const salvaPerfil=async t=>{if(!SB)return;try{ok(await SB.from('leitor_edital_perfil').upsert({owner_id:UID,texto:t,atualizado_em:new Date().toISOString()}))}catch(e){}};

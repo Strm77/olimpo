@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Analista de editais</title>
-<meta name="claude:search" content="Agente especialista em leitura e análise de editais de licitação pela Lei 14.133/2021, em um painel escuro com destaque verde-limão. Envie o PDF, veja score, prazos calculados por regra, habilitação, riscos e checklist em abas com a página de origem, converse com o documento e gerencie o histórico: renomeie, refaça ou exclua análises, uma a uma ou em lote.">
+<meta name="claude:search" content="Agente especialista em leitura e análise de editais de licitação pela Lei 14.133/2021, em um painel escuro com destaque verde-limão. Envie o PDF, veja score, prazos calculados por regra, habilitação, riscos e checklist em abas com a página de origem, converse com o documento e gerencie o histórico: renomeie, refaça ou exclua análises, uma a uma ou em lote. Cada análise pronta pode ser copiada para o Leitor de Edital do Olimpo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -628,6 +628,20 @@ async function boot(){F.sort=LS.get('edx-sort','sessao');$('#fsort').value=F.sor
   try{listing=await store.list();const p=await col().doc('perfil').get();if(p.exists&&p.data().text)profile=p.data().text;$('#sync').textContent='Histórico salvo na sua conta'}catch(err){local();return}
   listing.forEach(e=>{if(e.status==='analisando'){e.status='erro';e.err='A análise foi interrompida (página fechada). Clique em tentar de novo.'}});
   open(LS.get('edx-cur','exemplo'))}
+/* ===== Levar para o Olimpo: copia a análise pronta, com as páginas lidas, para colar em
+   "Trazer do Claude" no Leitor de Edital do Olimpo. A análise roda aqui, no seu plano do Claude. ===== */
+const olDlg=document.createElement('dialog');olDlg.innerHTML=`<form class="dlg" method="dialog"><h2>Copiar para o Olimpo</h2><p>Seu navegador não deixou copiar sozinho. O texto abaixo já está selecionado: copie (Ctrl+C ou Cmd+C) e cole em “Trazer do Claude” no Leitor de Edital do Olimpo.</p><textarea class="fx" id="olTxt" rows="8" readonly style="font:12px ui-monospace,monospace"></textarea><div class="row-end"><button class="pbtn" value="cancel">Fechar</button></div></form>`;document.body.append(olDlg);
+async function paraOlimpo(E){if(!E)return;const P=await store.pages(E);if(!P){toast('Texto do edital indisponível nesta análise');return}
+  const pacote={olimpo:'leitor-edital',v:1,edital:{id:E.id,nome:E.nome,nota:E.nota||'',status:E.status,partial:!!E.partial,files:(E.files||[]).map(f=>({name:f.name,pages:f.pages})),analysis:E.analysis,marks:E.marks||{},check:E.check||{},decisao:E.decisao||null,log:E.log||[],createdAt:E.createdAt},paginas:P.map(p=>({n:p.n,file:p.file,text:p.text}))};
+  const txt=JSON.stringify(pacote);
+  try{await navigator.clipboard.writeText(txt);toast('Copiado: cole em “Trazer do Claude” no Leitor de Edital do Olimpo')}
+  catch(err){const t=olDlg.querySelector('#olTxt');t.value=txt;olDlg.showModal();t.focus();t.select()}}
+function olBarra(){const A=$('#analysis');if(!A)return;let b=document.getElementById('olBar');const E=cur;
+  if(!E||E.example||!E.analysis||!E.analysis.a){if(b)b.remove();return}
+  if(!b){b=document.createElement('div');b.id='olBar';b.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;padding:10px 12px 10px 16px;border-radius:18px;background:var(--s2);border:1px solid var(--line)';A.parentNode.insertBefore(b,A)}
+  b.innerHTML='<span style="flex:1;min-width:200px;color:var(--mute)">Levar esta análise para o Olimpo: copie e cole em “Trazer do Claude” no Leitor de Edital.</span><button class="pbtn lime" id="olCopy" type="button">Copiar para o Olimpo</button>';
+  b.querySelector('#olCopy').onclick=()=>paraOlimpo(cur)}
+const _olRA=renderAll;renderAll=function(){_olRA.apply(this,arguments);try{olBarra()}catch(e){}};
 boot();
 
 }
