@@ -155,6 +155,7 @@ function OppCard({ d, onDrag }: { d: Deal; onDrag?: (id: Id | null) => void }) {
         <span className="mt-0.5 block truncate text-xs text-neutral-500">{clientName(c)}</span>
         <span className="mt-2 flex flex-wrap items-center gap-1">
           <Chip cls={d.opp!.valor == null ? "bg-neutral-100 text-neutral-400" : "bg-neutral-100 text-ink"}>{money(d.opp!.valor, true)}</Chip>
+          {d.opp!.valorSda != null && <Chip cls="bg-acid text-ink">SDA {money(d.opp!.valorSda, true)}</Chip>}
           {d.opp!.fechamentoPrevisto && !closed && <Chip>fecha {fmtDayShort(d.opp!.fechamentoPrevisto)}</Chip>}
           {d.edital && <Chip className="max-w-full truncate">{d.edital}</Chip>}
           {d.opp!.salesforce?.link && (

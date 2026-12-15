@@ -326,7 +326,9 @@ export interface SalesforceSync {
 export interface Opportunity {
   nome: string;
   contatoId?: Id; // opcional, do mesmo cliente
-  valor: number | null; // null = não informado
+  valor: number | null; // null = não informado · valor geral do contrato
+  /** valor SDA: a minha parte dentro do valor geral (null/ausente = não informado) */
+  valorSda?: number | null;
   responsavel: string;
   estagio: StageId;
   dataCriacao: string; // = data da conversão

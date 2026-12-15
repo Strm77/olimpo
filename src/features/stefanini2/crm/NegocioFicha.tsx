@@ -244,7 +244,8 @@ function OppGeral({ d }: { d: Deal }) {
             <Info k="Órgão" v={d.orgao} />
             <Info k="Número do edital" v={d.edital} />
             <Info k="Tema principal" v={d.tema} />
-            <Info k="Valor" v={<span className={cn(o.valor == null && "text-neutral-400")}>{money(o.valor)}</span>} />
+            <Info k="Valor geral" v={<span className={cn(o.valor == null && "text-neutral-400")}>{money(o.valor)}</span>} />
+            <Info k="Valor SDA" v={<span className={cn(o.valorSda == null && "text-neutral-400")}>{money(o.valorSda)}</span>} />
             <Info k="Responsável" v={o.responsavel} />
             <Info k="Criada em" v={`${fmtDay(o.dataCriacao)} (ano ${d.anoConversao ?? yearOf(o.dataCriacao)})`} />
             <Info k="Fechamento previsto" v={o.fechamentoPrevisto ? fmtDay(o.fechamentoPrevisto) : undefined} />
@@ -280,10 +281,9 @@ function OppGeral({ d }: { d: Deal }) {
       </div>
 
       <div className="space-y-4">
+        <Valores d={d} />
         <section className={cn(card, "p-5")}>
-          <p className="text-xs text-neutral-500">Valor</p>
-          <p className={cn("text-3xl font-semibold tabular-nums", o.valor == null ? "text-neutral-300" : "text-ink")}>{money(o.valor)}</p>
-          <p className="mt-3 text-xs text-neutral-500">Próxima atividade</p>
+          <p className="text-xs text-neutral-500">Próxima atividade</p>
           <p className="text-sm">
             <NextAct a={next} />
           </p>
@@ -415,17 +415,100 @@ function SfLink({ d }: { d: Deal }) {
   );
 }
 
+const toTxt = (n?: number | null) => (n == null ? "" : n.toLocaleString("pt-BR", { minimumFractionDigits: 2 }));
+const fromTxt = (s: string): number | null | "erro" => (s.trim() === "" ? null : (parseMoney(s) ?? "erro"));
+
+/** valores em destaque: geral (o contrato todo) e SDA (a minha parte) */
+function Valores({ d }: { d: Deal }) {
+  const { store } = useCrm();
+  const o = d.opp!;
+  const [edit, setEdit] = useState(false);
+  const [geral, setGeral] = useState("");
+  const [sda, setSda] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const pct = o.valor && o.valorSda != null ? Math.round((o.valorSda / o.valor) * 1000) / 10 : null;
+  const open = () => {
+    setGeral(toTxt(o.valor));
+    setSda(toTxt(o.valorSda));
+    setErr(null);
+    setEdit(true);
+  };
+  const save = () => {
+    const g = fromTxt(geral);
+    const s = fromTxt(sda);
+    if (g === "erro" || s === "erro") return setErr("Valor inválido. Deixe vazio para “não informado” ou use 0 para R$ 0,00.");
+    if (g != null && s != null && s > g) return setErr("O valor SDA é a sua parte: não pode passar do valor geral.");
+    store.patchOpp(d.id, { valor: g, valorSda: s });
+    setEdit(false);
+  };
+  return (
+    <section className="rounded-[26px] bg-ink p-5 text-white">
+      <div className="flex items-center justify-between">
+        <h3 className="font-semibold">Valores</h3>
+        <button onClick={open} aria-label="Editar valores" className="grid h-8 w-8 place-items-center rounded-full bg-white/10 hover:bg-white/20">
+          <Pencil className="h-3.5 w-3.5" />
+        </button>
+      </div>
+      <p className="mt-3 text-xs text-white/55">Valor geral · o contrato todo</p>
+      <p className={cn("text-3xl font-semibold tabular-nums", o.valor == null && "text-white/30")}>{money(o.valor)}</p>
+      <div className="mt-3 rounded-2xl bg-acid p-3 text-ink">
+        <p className="flex items-center justify-between text-xs text-ink/60">
+          Valor SDA · a minha parte
+          {pct != null && <span className="rounded-full bg-ink px-2 py-0.5 text-[11px] font-medium text-acid">{pct.toLocaleString("pt-BR")}% do geral</span>}
+        </p>
+        <p className={cn("text-2xl font-semibold tabular-nums", o.valorSda == null && "text-ink/40")}>{money(o.valorSda)}</p>
+      </div>
+      {pct != null && (
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/10" title={`SDA = ${pct}% do valor geral`}>
+          <div className="h-full rounded-full bg-acid" style={{ width: `${Math.min(100, pct)}%` }} />
+        </div>
+      )}
+      {edit && (
+        <Modal
+          title="Valores da oportunidade"
+          onClose={() => setEdit(false)}
+          footer={
+            <>
+              <span className="flex-1" />
+              <Btn onClick={() => setEdit(false)}>Cancelar</Btn>
+              <Btn kind="dark" onClick={save}>
+                Salvar
+              </Btn>
+            </>
+          }
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Valor geral (o contrato todo)" hint={geral.trim() === "" ? "não informado" : undefined}>
+              <input autoFocus value={geral} onChange={(e) => setGeral(e.target.value)} className={inp} inputMode="decimal" placeholder="Vazio = não informado" />
+            </Field>
+            <Field label="Valor SDA (a minha parte)" hint={sda.trim() === "" ? "não informado" : undefined}>
+              <input value={sda} onChange={(e) => setSda(e.target.value)} onKeyDown={(e) => e.key === "Enter" && save()} className={inp} inputMode="decimal" placeholder="Vazio = não informado" />
+            </Field>
+          </div>
+          <div className="mt-3">
+            <ErrorLine msg={err} />
+          </div>
+        </Modal>
+      )}
+    </section>
+  );
+}
+
 function OppForm({ d, onClose }: { d: Deal; onClose: () => void }) {
   const { store } = useCrm();
   const [o, setO] = useState<Opportunity>(d.opp!);
   const [base, setBase] = useState({ orgao: d.orgao, edital: d.edital, tema: d.tema, descricao: d.descricao });
   const [valor, setValor] = useState(d.opp!.valor == null ? "" : d.opp!.valor.toLocaleString("pt-BR", { minimumFractionDigits: 2 }));
+  const [sda, setSda] = useState(toTxt(d.opp!.valorSda));
   const [err, setErr] = useState<string | null>(null);
   const contacts = store.contacts.filter((c) => c.clientId === d.clientId);
   const save = () => {
     const v = valor.trim() === "" ? null : parseMoney(valor);
     if (valor.trim() !== "" && v == null) return setErr("Valor inválido. Deixe vazio para “não informado” ou use 0 para R$ 0,00.");
-    const e = store.saveDeal({ ...d, ...base, opp: { ...o, valor: v } });
+    const s = fromTxt(sda);
+    if (s === "erro") return setErr("Valor SDA inválido. Deixe vazio para “não informado” ou use 0 para R$ 0,00.");
+    if (v != null && s != null && s > v) return setErr("O valor SDA é a sua parte: não pode passar do valor geral.");
+    const e = store.saveDeal({ ...d, ...base, opp: { ...o, valor: v, valorSda: s } });
     if (e) return setErr(e);
     onClose();
   };
@@ -448,8 +531,11 @@ function OppForm({ d, onClose }: { d: Deal; onClose: () => void }) {
         <Field label="Nome da oportunidade" req className="sm:col-span-2">
           <input value={o.nome} onChange={(e) => setO({ ...o, nome: e.target.value })} className={inp} />
         </Field>
-        <Field label="Valor (opcional)" hint={valor.trim() === "" ? "não informado" : undefined}>
+        <Field label="Valor geral (opcional)" hint={valor.trim() === "" ? "não informado" : undefined}>
           <input value={valor} onChange={(e) => setValor(e.target.value)} className={inp} inputMode="decimal" placeholder="Vazio = não informado" />
+        </Field>
+        <Field label="Valor SDA · minha parte (opcional)" hint={sda.trim() === "" ? "não informado" : undefined}>
+          <input value={sda} onChange={(e) => setSda(e.target.value)} className={inp} inputMode="decimal" placeholder="Vazio = não informado" />
         </Field>
         <Field label="Contato vinculado (opcional)">
           <select value={o.contatoId ?? ""} onChange={(e) => setO({ ...o, contatoId: e.target.value || undefined })} className={inp}>
