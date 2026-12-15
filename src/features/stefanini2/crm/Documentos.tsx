@@ -5,6 +5,7 @@
 import { useMemo, useState } from "react";
 import { Download, ExternalLink, FileText, FileUp, History, Link2, Pencil, Plus, Sparkles, Trash2, Upload, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { load } from "@/lib/storage";
 import { DOC_TYPES, clientName, currentVersion, dealName, fmtDay, isOpportunity, nowIso, today, uid, type Doc, type DocVersion, type Id } from "./model";
 import { MAX_FILE, deleteFiles, fmtSize, openFile, uploadFile } from "./files";
 import { Btn, Chip, Empty, ErrorLine, Field, Modal, SearchBox, Select, card, inp, useCrm } from "./ui";
@@ -333,7 +334,10 @@ export function DocRow({ d, showOrigin = true }: { d: Doc; showOrigin?: boolean 
             onClick={() => {
               if (!window.confirm(`Remover "${d.nome}" e todas as versões?`)) return;
               store.removeDoc(d.id);
-              deleteFiles(d.versoes.map((x) => x.file!).filter(Boolean));
+              // o Stefanini 3 nasceu com cópia dos documentos do Stefanini 2: arquivo usado no outro menu fica guardado
+              const other = load<Doc[]>(store.ns === "stefanini3" ? "stefanini2:crm:documentos" : "stefanini3:crm:documentos", []);
+              const inUse = new Set((Array.isArray(other) ? other : []).flatMap((o) => (o.versoes ?? []).map((v) => v.file?.path)).filter(Boolean));
+              deleteFiles(d.versoes.map((x) => x.file!).filter((f) => f && !inUse.has(f.path)));
             }}
             className="grid h-8 w-8 place-items-center rounded-full text-neutral-400 hover:bg-rose-50 hover:text-rose-600"
           >

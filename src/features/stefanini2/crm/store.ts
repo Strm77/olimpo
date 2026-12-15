@@ -10,19 +10,29 @@ import {
   type Deal, type Doc, type Id, type LogEntry, type Opportunity, type SalesforceSync, type StageId,
 } from "./model";
 import { migrateV1 } from "./migrate";
+import { emptyPlan3, unifyStefanini, type Plan3 } from "./unify";
 
 export type Result = string | null; // mensagem de erro (null = deu certo)
 
-export function useCrmStore(userName: string) {
-  const [clients, setClients] = usePersisted<Client[]>("stefanini2:crm:clientes", []);
-  const [contacts, setContacts] = usePersisted<Contact[]>("stefanini2:crm:contatos", []);
-  const [deals, setDeals] = usePersisted<Deal[]>("stefanini2:crm:negocios", []);
-  const [activities, setActivities] = usePersisted<Activity[]>("stefanini2:crm:atividades", []);
-  const [docs, setDocs] = usePersisted<Doc[]>("stefanini2:crm:documentos", []);
-  const [log, setLog] = usePersisted<LogEntry[]>("stefanini2:crm:historico", []);
-  const [config, setConfigRaw] = usePersisted<CrmConfig>("stefanini2:crm:config", DEFAULT_CONFIG);
-  const [migrated, setMigrated] = usePersisted<boolean>("stefanini2:crm:migrado-v1", false);
+/**
+ * ns "stefanini2": menu Stefanini 2. ns "stefanini3": menu Stefanini 3 (unificado), que na
+ * primeira abertura junta uma cópia dos dados do Stefanini 2 e do Stefanini (sem apagar nada lá).
+ */
+export type CrmNs = "stefanini2" | "stefanini3";
+export function useCrmStore(userName: string, ns: CrmNs = "stefanini2") {
+  const [clients, setClients] = usePersisted<Client[]>(`${ns}:crm:clientes`, []);
+  const [contacts, setContacts] = usePersisted<Contact[]>(`${ns}:crm:contatos`, []);
+  const [deals, setDeals] = usePersisted<Deal[]>(`${ns}:crm:negocios`, []);
+  const [activities, setActivities] = usePersisted<Activity[]>(`${ns}:crm:atividades`, []);
+  const [docs, setDocs] = usePersisted<Doc[]>(`${ns}:crm:documentos`, []);
+  const [log, setLog] = usePersisted<LogEntry[]>(`${ns}:crm:historico`, []);
+  const [config, setConfigRaw] = usePersisted<CrmConfig>(`${ns}:crm:config`, DEFAULT_CONFIG);
+  const [migrated, setMigrated] = usePersisted<boolean>(`${ns}:crm:migrado-v1`, false);
+  /** meta e ações do ano (usado pelo Stefanini 3) */
+  const [plan, setPlan] = usePersisted<Plan3>(`${ns}:planejamento`, emptyPlan3);
   const me = userName || "Eu";
+  /** no Stefanini 3 há atividades gerais (sem cliente), vindas do Stefanini */
+  const semCliente = ns === "stefanini3";
 
   /* dados da V1 (fluxo de 9 blocos) entram uma vez no CRM; as chaves antigas ficam intactas */
   const ran = useRef(false);
@@ -30,6 +40,18 @@ export function useCrmStore(userName: string) {
     if (ran.current || migrated) return;
     ran.current = true;
     if (clients.length || deals.length) return setMigrated(true);
+    if (ns === "stefanini3") {
+      const u = unifyStefanini(me);
+      setClients(u.clients);
+      setContacts(u.contacts);
+      setDeals(u.deals);
+      setActivities(u.activities);
+      setDocs(u.docs);
+      setLog(u.log);
+      setConfigRaw(u.config);
+      setPlan(u.plan);
+      return setMigrated(true);
+    }
     const m = migrateV1(
       {
         clients: load("stefanini2:clientes", []),
@@ -268,7 +290,7 @@ export function useCrmStore(userName: string) {
   /* ---------- atividades (um registro só, visto em todos os contextos) ---------- */
   const saveActivity = (a: Activity): Result => {
     if (!a.titulo.trim()) return "Informe o título.";
-    if (!clients.some((c) => c.id === a.clientId)) return "A atividade precisa de um cliente.";
+    if (!(semCliente && !a.clientId && !a.dealId) && !clients.some((c) => c.id === a.clientId)) return "A atividade precisa de um cliente.";
     const d = a.dealId ? getDeal(a.dealId) : undefined;
     if (a.dealId && (!d || d.clientId !== a.clientId)) return "O projeto/oportunidade precisa ser do mesmo cliente.";
     const old = activities.find((x) => x.id === a.id);
@@ -308,7 +330,7 @@ export function useCrmStore(userName: string) {
   const setConfig = (c: CrmConfig) => setConfigRaw({ ...c, estagios: c.estagios.length ? c.estagios : DEFAULT_CONFIG.estagios });
 
   return {
-    me, people, clients, contacts, deals, activities, docs, log, config, setConfig,
+    ns, semCliente, plan, setPlan, me, people, clients, contacts, deals, activities, docs, log, config, setConfig,
     duplicateOf, saveClient, patchClient, removeClient,
     saveContact, removeContact,
     saveDeal, removeDeal, createGoDeal, saveAnalysis, removeAnalysis, decide,

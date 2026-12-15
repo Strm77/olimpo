@@ -126,6 +126,12 @@ export interface Client {
   contratacoes: PastContract[];
   notas: Note[];
   criadoEm: string;
+  /* ---- identidade visual (Stefanini 3): logo enviado e cores da marca ---- */
+  logo?: string;
+  brand?: { primary: string; accent: string };
+  cor?: string;
+  segmento?: string;
+  cidade?: string;
 }
 export const emptyClient = (responsavel = ""): Client => ({
   id: uid(),
@@ -177,6 +183,10 @@ export interface Contact {
   classificacoes: string[]; // configuráveis, não obrigatórias
   obs: string;
   criadoEm: string;
+  /* ---- relacionamento (Stefanini 3) ---- */
+  temp?: number; // temperatura 0–100
+  nivel?: number; // 1 Conhecido … 5 Parceiro
+  principal?: boolean;
 }
 export const emptyContact = (clientId: Id): Contact => ({
   id: uid(),

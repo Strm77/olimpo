@@ -3,10 +3,9 @@
  * Independente do menu Stefanini. Navegação interna por abas horizontais.
  */
 import { useState, type ReactNode } from "react";
-import { Ban, Building2, CalendarCheck, FileStack, FolderSearch, KanbanSquare, LayoutDashboard, Plus, Route, Settings2, Trash2, Users } from "lucide-react";
+import { Ban, Building2, CalendarCheck, FileStack, FolderSearch, KanbanSquare, LayoutDashboard, Plus, Settings2, Trash2, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePersisted } from "@/lib/storage";
-import { FluxoMapa } from "./FluxoV1";
 import { SECTOR } from "./fluxo";
 import type { CrmStore } from "./crm/store";
 import { isOpenOpp, isOpportunity, isProject, type CrmConfig, type Id, type Sector } from "./crm/model";
@@ -21,7 +20,8 @@ import { NoGoTab } from "./crm/NoGo";
 import { NegocioFicha } from "./crm/NegocioFicha";
 import { PersonSheet } from "./crm/Organograma";
 
-type Filter = Sector | "todos";
+export type Filter = Sector | "todos";
+const TABS2: CrmTab[] = ["dashboard", "clientes", "projetos", "oportunidades", "atividades", "contatos", "documentos", "nogo"];
 const START: Nav = { tab: "dashboard", open: null, stack: [] };
 
 export function Stefanini2({ store }: { store: CrmStore }) {
@@ -29,7 +29,7 @@ export function Stefanini2({ store }: { store: CrmStore }) {
   const [sector, setSector] = usePersisted<Filter>("stefanini2:crm:filtro", "todos");
   const [personId, setPersonId] = useState<Id | null>(null);
   const [config, setConfig] = useState(false);
-  const safe: Nav = nav && nav.tab ? { ...START, ...nav } : START;
+  const safe: Nav = nav && TABS2.includes(nav.tab) ? { ...START, ...nav } : START;
 
   const ctx = {
     store,
@@ -64,7 +64,6 @@ export function Stefanini2({ store }: { store: CrmStore }) {
     { id: "contatos", label: "Contatos", icon: <Users /> },
     { id: "documentos", label: "Documentos", icon: <FileStack /> },
     { id: "nogo", label: "NO GO", icon: <Ban />, danger: true, n: store.deals.filter((d) => inSector(d.tipo) && (d.status === "nogo" || d.opp?.encerramento?.resultado === "nogo")).length },
-    { id: "fluxo", label: "Fluxo V1", icon: <Route /> },
   ];
 
   const o = safe.open;
@@ -97,7 +96,6 @@ export function Stefanini2({ store }: { store: CrmStore }) {
             {safe.tab === "contatos" && <ContatosTab />}
             {safe.tab === "documentos" && <Repositorio />}
             {safe.tab === "nogo" && <NoGoTab />}
-            {safe.tab === "fluxo" && <FluxoMapa filter={sector} />}
           </>
         )}
       </div>
@@ -107,7 +105,7 @@ export function Stefanini2({ store }: { store: CrmStore }) {
   );
 }
 
-function SectorFilter({ value, onChange }: { value: Filter; onChange: (f: Filter) => void }) {
+export function SectorFilter({ value, onChange }: { value: Filter; onChange: (f: Filter) => void }) {
   const opts: { id: Filter; label: string; dot?: string }[] = [
     { id: "todos", label: "Todos" },
     { id: "publico", label: "Público", dot: SECTOR.publico.dot },
@@ -142,7 +140,7 @@ const slug = (s: string) =>
 
 type ListKey = "origens" | "classificacoes" | "responsaveis" | "temas";
 
-function ConfigModal({ store, onClose }: { store: CrmStore; onClose: () => void }) {
+export function ConfigModal({ store, onClose }: { store: CrmStore; onClose: () => void }) {
   const [c, setC] = useState<CrmConfig>(store.config);
   const setLines = (k: ListKey, v: string) => setC({ ...c, [k]: v.split("\n") });
   const used = (id: string) => store.deals.some((d) => d.opp?.estagio === id);

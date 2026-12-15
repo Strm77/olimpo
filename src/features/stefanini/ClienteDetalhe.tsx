@@ -691,7 +691,7 @@ export function HeaderEditor({ client, onSave, onDelete, onCancel }: { client?: 
 }
 
 /* ---------- logo do cliente: envio + cores tiradas da imagem ---------- */
-function LogoField({ client, onChange }: { client: Client; onChange: (patch: Partial<Client>) => void }) {
+export function LogoField({ client, onChange }: { client: Client; onChange: (patch: Partial<Client>) => void }) {
   const [palette, setPalette] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");

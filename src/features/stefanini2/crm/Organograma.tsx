@@ -7,11 +7,13 @@ import { Mail, Minus, Pencil, Phone, Plus, Star, Trash2, Users, ZoomIn } from "l
 import { cn } from "@/lib/utils";
 import { IMPORTANCIA, clientName, dealName, emptyContact, fmtDay, isOpportunity, isStrategic, type Contact, type Id, type Importancia } from "./model";
 import { ActivityPanel } from "./Atividades";
-import { Avatar, Btn, Chip, Empty, ErrorLine, Field, Modal, card, colorOf, inp, useCrm } from "./ui";
+import { Btn, Chip, Empty, ErrorLine, Field, Modal, card, colorOf, inp, useCrm } from "./ui";
+import { PersonFace, PersonTemp } from "./marca";
+import { LEVELS } from "@/features/stefanini/perfil";
 
 /* ---------------- formulário ---------------- */
 export function ContactForm({ initial, clientId, superiorId, onClose }: { initial?: Contact; clientId?: Id; superiorId?: Id; onClose: () => void }) {
-  const { store } = useCrm();
+  const { store, look } = useCrm();
   const [c, setC] = useState<Contact>(() => initial ?? { ...emptyContact(clientId ?? store.clients[0]?.id ?? ""), superiorId });
   const [err, setErr] = useState<string | null>(null);
   const set = <K extends keyof Contact>(k: K, v: Contact[K]) => setC((x) => ({ ...x, [k]: v }));
@@ -132,6 +134,33 @@ export function ContactForm({ initial, clientId, superiorId, onClose }: { initia
         <Field label="Observações" className="sm:col-span-2">
           <textarea rows={3} value={c.obs} onChange={(e) => set("obs", e.target.value)} className={cn(inp, "resize-y")} />
         </Field>
+        {look && (
+          <>
+            <Field label="Temperatura do relacionamento" hint={c.temp === undefined ? "automática (pelas conversas)" : `${c.temp}°`}>
+              <span className="flex items-center gap-2">
+                <input type="range" min={0} max={100} step={5} value={c.temp ?? 50} onChange={(e) => set("temp", Number(e.target.value))} className="flex-1 accent-[#ff8a1e]" aria-label="Temperatura" />
+                {c.temp !== undefined && (
+                  <button type="button" className="text-xs text-neutral-500 hover:text-ink" onClick={() => set("temp", undefined)}>
+                    automática
+                  </button>
+                )}
+              </span>
+            </Field>
+            <Field label="Nível de relacionamento">
+              <select value={c.nivel ?? ""} onChange={(e) => set("nivel", e.target.value ? Number(e.target.value) : undefined)} className={inp}>
+                <option value="">Não avaliado</option>
+                {LEVELS.map((l) => (
+                  <option key={l.n} value={l.n}>
+                    {l.n} · {l.label} ({l.hint})
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <label className="flex items-center gap-2 text-sm sm:col-span-2">
+              <input type="checkbox" checked={!!c.principal} onChange={(e) => set("principal", e.target.checked || undefined)} /> Contato principal do cliente
+            </label>
+          </>
+        )}
       </div>
       <div className="mt-3">
         <ErrorLine msg={err} />
@@ -172,7 +201,7 @@ export function PersonSheet({ id, onClose }: { id: Id; onClose: () => void }) {
       wide
       title={
         <span className="flex items-center gap-3">
-          <Avatar name={c.nome} size={34} ring={isStrategic(c)} />
+          <PersonFace c={c} size={34} ring={isStrategic(c)} />
           {c.nome}
         </span>
       }
@@ -448,7 +477,7 @@ export function Organograma({ clientId }: { clientId: Id }) {
                 >
                   <span className="h-1.5 w-full" style={{ background: c.departamento ? colorOf(c.departamento) : "#e5e5e5" }} />
                   <button onClick={() => person(c.id)} className="flex min-h-0 flex-1 items-center gap-2 px-2.5 text-left">
-                    <Avatar name={c.nome} size={34} />
+                    <PersonFace c={c} size={34} />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1 truncate text-[13px] font-semibold text-ink">
                         {strategic && <Star className="h-3 w-3 shrink-0 fill-acid text-ink" />}
@@ -508,7 +537,7 @@ export function ContactCard({ c, showClient }: { c: Contact; showClient?: boolea
   const nOpp = store.deals.filter((d) => isOpportunity(d) && (d.contatoIds.includes(c.id) || d.opp?.contatoId === c.id)).length;
   return (
     <button onClick={() => person(c.id)} className="flex w-full items-start gap-3 rounded-2xl bg-white p-3.5 text-left ring-1 ring-black/5 transition hover:shadow-md">
-      <Avatar name={c.nome} size={40} ring={isStrategic(c)} />
+      <PersonFace c={c} size={40} ring={isStrategic(c)} />
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-1 font-medium text-ink">
           <span className="truncate">{c.nome}</span>
@@ -526,6 +555,7 @@ export function ContactCard({ c, showClient }: { c: Contact; showClient?: boolea
           {nOpp > 0 && <Chip cls="bg-emerald-100 text-emerald-800">{nOpp} oport.</Chip>}
           <Influence n={c.influencia} />
         </span>
+        <PersonTemp c={c} />
         {sup && <span className="mt-1 block truncate text-[11px] text-neutral-400">Responde a {sup.nome}</span>}
       </span>
     </button>

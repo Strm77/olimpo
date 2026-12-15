@@ -8,9 +8,9 @@ import { BarChart3, Briefcase, CalendarClock, CalendarDays, Palmtree, Plus, Tras
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { field, whiteCard } from "@/features/cofrinho/ui";
-import { MONTHS, brl, brlShort, parseBRL, type StefaniniStore } from "./data";
+import { MONTHS, brl, brlShort, parseBRL } from "./data";
 import { SectionTitle } from "./ClienteDetalhe";
-import { PIPE_STATUS, UFS, type Account, type CurItem, type NextItem, type PipeStatus, type QuarterRow, type Tier } from "./fechamentoStore";
+import { PIPE_STATUS, UFS, type FechamentoStore, type Account, type CurItem, type NextItem, type PipeStatus, type QuarterRow, type Tier } from "./fechamentoStore";
 
 const Q = ["Q1", "Q2", "Q3", "Q4"];
 const cell = "h-9 w-full min-w-0 rounded-xl border border-transparent bg-[#f2f2ee] px-2.5 text-sm text-ink placeholder:text-neutral-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acid";
@@ -87,6 +87,9 @@ function Empty({ children }: { children: ReactNode }) {
 }
 
 /* ======================= tela ======================= */
+/** o que o Fechamento usa: as planilhas do fechamento e os nomes de clientes (sugestões) */
+type StefaniniStore = { fechamento: FechamentoStore; clients: { name: string }[] };
+
 export function Fechamento({ store }: { store: StefaniniStore }) {
   const f = store.fechamento;
   const { year, currentQ, quarters } = f;

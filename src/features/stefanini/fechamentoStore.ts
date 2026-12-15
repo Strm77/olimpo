@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { usePersisted } from "@/lib/storage";
+import { load, usePersisted } from "@/lib/storage";
 
 /* ======================= Fechamento do ano: só estrutura, tudo nasce vazio ======================= */
 export type DealType = "New" | "Renew";
@@ -58,20 +58,28 @@ export const UFS = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", 
 
 const emptyQuarters = (): QuarterRow[] => Array.from({ length: 4 }, () => ({ goal: null, newV: null, renew: null }));
 
-export function useFechamentoStore() {
+/**
+ * prefix "fechamento" = menu Stefanini. O Stefanini 3 usa "stefanini3:fechamento" e, na primeira vez,
+ * começa com uma cópia do que já estava preenchido no Stefanini.
+ */
+export function useFechamentoStore(prefix = "fechamento") {
+  const seed = <T,>(k: string, empty: () => T) => () => (prefix === "fechamento" ? empty() : load<T>(`fechamento:${k}`, empty()));
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [currentQ, setCurrentQ] = useState(Math.floor(now.getMonth() / 3)); // 0 = Q1
-  const [quarters, setQuarters] = usePersisted<QuarterRow[]>("fechamento:trimestres", emptyQuarters);
-  const [pipeCur, setPipeCur] = usePersisted<CurItem[]>("fechamento:pipeline-atual", []);
-  const [pipeNext, setPipeNext] = usePersisted<NextItem[]>("fechamento:pipeline-proximo", []);
+  const [quarters, setQuarters] = usePersisted<QuarterRow[]>(`${prefix}:trimestres`, seed("trimestres", emptyQuarters));
+  const [pipeCur, setPipeCur] = usePersisted<CurItem[]>(`${prefix}:pipeline-atual`, seed<CurItem[]>("pipeline-atual", () => []));
+  const [pipeNext, setPipeNext] = usePersisted<NextItem[]>(`${prefix}:pipeline-proximo`, seed<NextItem[]>("pipeline-proximo", () => []));
   /** GAP do próximo trimestre quando ele cai no ano seguinte (ex.: estamos no Q4) */
-  const [nextGap, setNextGap] = usePersisted<number | null>("fechamento:gap-proximo", null);
-  const [accounts, setAccounts] = usePersisted<Account[]>("fechamento:contas", []);
-  const [vacations, setVacations] = usePersisted<Vacation[]>("fechamento:ferias", [
-    { start: "", end: "" },
-    { start: "", end: "" },
-  ]);
+  const [nextGap, setNextGap] = usePersisted<number | null>(`${prefix}:gap-proximo`, seed<number | null>("gap-proximo", () => null));
+  const [accounts, setAccounts] = usePersisted<Account[]>(`${prefix}:contas`, seed<Account[]>("contas", () => []));
+  const [vacations, setVacations] = usePersisted<Vacation[]>(
+    `${prefix}:ferias`,
+    seed<Vacation[]>("ferias", () => [
+      { start: "", end: "" },
+      { start: "", end: "" },
+    ])
+  );
   return { year, setYear, currentQ, setCurrentQ, quarters, setQuarters, pipeCur, setPipeCur, pipeNext, setPipeNext, nextGap, setNextGap, accounts, setAccounts, vacations, setVacations };
 }
 export type FechamentoStore = ReturnType<typeof useFechamentoStore>;

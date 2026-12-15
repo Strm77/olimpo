@@ -112,9 +112,9 @@ export function ActivityForm({ initial, ctx, onClose }: { initial?: Activity; ct
             ))}
           </select>
         </Field>
-        <Field label="Cliente" req>
+        <Field label="Cliente" req={!store.semCliente}>
           <select value={a.clientId} disabled={fixed} onChange={(e) => setA((x) => ({ ...x, clientId: e.target.value, dealId: undefined, contatoId: undefined }))} className={inp}>
-            <option value="">Escolha…</option>
+            <option value="">{store.semCliente ? "Sem cliente (geral)" : "Escolha…"}</option>
             {store.clients.map((c) => (
               <option key={c.id} value={c.id}>
                 {clientName(c)}
@@ -198,7 +198,7 @@ export function ActivityRow({ a, showContext = true, onEdit }: { a: Activity; sh
           <Chip cls={ORIGEM_CHIP[a.origem]}>Criada no {a.origem}</Chip>
           <span className="truncate text-xs text-neutral-500">
             <button className="hover:text-ink hover:underline" onClick={() => client && go({ k: "cliente", id: client.id })}>
-              {clientName(client)}
+              {a.clientId ? clientName(client) : "Geral (sem cliente)"}
             </button>
             {deal && (
               <>
@@ -277,8 +277,8 @@ export function CentralAtividades() {
     return store.activities
       .filter((a) => {
         const c = store.clients.find((x) => x.id === a.clientId);
-        if (sector !== "todos" && c?.sector !== sector) return false;
-        if (f.cliente && a.clientId !== f.cliente) return false;
+        if (sector !== "todos" && c && c.sector !== sector) return false;
+        if (f.cliente && a.clientId !== (f.cliente === "__geral" ? "" : f.cliente)) return false;
         if (f.negocio && a.dealId !== f.negocio) return false;
         if (f.origem && a.origem !== f.origem) return false;
         if (f.responsavel && a.responsavel !== f.responsavel) return false;
@@ -338,6 +338,7 @@ export function CentralAtividades() {
         <div className="flex flex-wrap gap-2">
           <Select label="Cliente" value={f.cliente} onChange={(v) => setF((x) => ({ ...x, cliente: v, negocio: "" }))}>
             <option value="">Todos os clientes</option>
+            {store.semCliente && <option value="__geral">Geral (sem cliente)</option>}
             {store.clients.map((c) => (
               <option key={c.id} value={c.id}>
                 {clientName(c)}

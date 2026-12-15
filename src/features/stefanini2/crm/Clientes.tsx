@@ -10,11 +10,16 @@ import { ActivityPanel, ActivityRow } from "./Atividades";
 import { DocsPanel } from "./Documentos";
 import { ContactCard, ContactForm, Organograma } from "./Organograma";
 import { DealForm, DealRow } from "./Projetos";
-import { Avatar, BackBar, Btn, Chip, Empty, ErrorLine, Field, Modal, PeopleList, SearchBox, SectorChip, Select, Tabs, card, inp, useCrm } from "./ui";
+import { BackBar, Btn, Chip, Empty, ErrorLine, Field, Modal, PeopleList, SearchBox, SectorChip, Select, Tabs, card, inp, useCrm } from "./ui";
+import { BrandClientCard, ClientFace, PersonFace, brandSrc } from "./marca";
+import { brandBackground } from "@/features/stefanini/ClienteCard";
+import { brandOf } from "@/features/stefanini/marca";
+import { LogoField } from "@/features/stefanini/ClienteDetalhe";
+import type { Client as OldClient } from "@/features/stefanini/data";
 
 /* ---------------- cadastro ---------------- */
 export function ClientForm({ initial, onClose, onSaved }: { initial?: Client; onClose: () => void; onSaved?: (id: Id) => void }) {
-  const { store, go } = useCrm();
+  const { store, go, look } = useCrm();
   const [c, setC] = useState<Client>(() => initial ?? emptyClient(store.me));
   const [err, setErr] = useState<string | null>(null);
   const set = <K extends keyof Client>(k: K, v: Client[K]) => setC((x) => ({ ...x, [k]: v }));
@@ -121,6 +126,22 @@ export function ClientForm({ initial, onClose, onSaved }: { initial?: Client; on
         <Field label="Observações gerais" className="sm:col-span-2 lg:col-span-3">
           <textarea rows={2} value={c.obs} onChange={(e) => set("obs", e.target.value)} className={cn(inp, "resize-y")} />
         </Field>
+        {look && (
+          <>
+            <Field label="Segmento">
+              <input value={c.segmento ?? ""} onChange={(e) => set("segmento", e.target.value)} className={inp} placeholder="Financeiro / Bancário, Governo Federal…" />
+            </Field>
+            <Field label="Cidade / UF">
+              <input value={c.cidade ?? ""} onChange={(e) => set("cidade", e.target.value)} className={inp} />
+            </Field>
+            <div className="sm:col-span-2 lg:col-span-3">
+              <LogoField
+                client={{ ...brandSrc({ ...c, nome: c.nome || "Cliente" }), id: 0 } as unknown as OldClient}
+                onChange={(p) => setC((x) => ({ ...x, ...("logo" in p ? { logo: p.logo } : {}), ...("brand" in p ? { brand: p.brand } : {}), ...(p.color ? { cor: p.color } : {}) }))}
+              />
+            </div>
+          </>
+        )}
       </div>
       <div className="mt-3 space-y-2">
         {dup && (
@@ -147,7 +168,7 @@ export function ClientForm({ initial, onClose, onSaved }: { initial?: Client; on
 
 /* ---------------- lista ---------------- */
 export function ClientesTab() {
-  const { store, sector, go } = useCrm();
+  const { store, sector, go, look } = useCrm();
   const [q, setQ] = useState("");
   const [f, setF] = useState({ status: "", origem: "", responsavel: "", ano: "" });
   const [add, setAdd] = useState(false);
@@ -209,6 +230,13 @@ export function ClientesTab() {
             </Btn>
           }
         />
+      ) : look ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {list.map((c) => (
+            <BrandClientCard key={c.id} c={c} onOpen={() => go({ k: "cliente", id: c.id })} />
+          ))}
+          {!list.length && <p className="text-sm text-neutral-400">Nenhum cliente com esses filtros.</p>}
+        </div>
       ) : (
         <>
           {/* tabela (telas largas) */}
@@ -234,7 +262,7 @@ export function ClientesTab() {
                     <tr key={c.id} onClick={() => go({ k: "cliente", id: c.id })} className="cursor-pointer border-t border-black/5 hover:bg-neutral-50">
                       <td className="px-4 py-3">
                         <span className="flex items-center gap-3">
-                          <Avatar name={clientName(c)} size={34} />
+                          <ClientFace c={c} size={34} />
                           <span className="min-w-0">
                             <span className="block truncate font-medium text-ink">{clientName(c)}</span>
                             <span className="block truncate text-xs text-neutral-500">{c.fantasia ? c.nome : c.cnpj || "—"}</span>
@@ -270,7 +298,7 @@ export function ClientesTab() {
           <div className="grid gap-3 sm:grid-cols-2 lg:hidden">
             {list.map((c) => (
               <button key={c.id} onClick={() => go({ k: "cliente", id: c.id })} className={cn(card, "flex items-start gap-3 p-4 text-left")}>
-                <Avatar name={clientName(c)} size={40} />
+                <ClientFace c={c} size={40} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold text-ink">{clientName(c)}</span>
                   <span className="mt-1 flex flex-wrap gap-1">
@@ -294,7 +322,7 @@ export function ClientesTab() {
 /* ---------------- dossiê ---------------- */
 type Sub = "geral" | "organograma" | "contatos" | "docs" | "projetos" | "oportunidades" | "atividades" | "notas";
 export function ClienteFicha({ id, sub }: { id: Id; sub?: string }) {
-  const { store, setSub, back } = useCrm();
+  const { store, setSub, back, look } = useCrm();
   const [edit, setEdit] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const c = store.clients.find((x) => x.id === id);
@@ -320,22 +348,22 @@ export function ClienteFicha({ id, sub }: { id: Id; sub?: string }) {
   return (
     <div className="space-y-4">
       <BackBar crumbs={["Clientes", clientName(c)]} />
-      <header className="rounded-[26px] bg-ink p-5 text-white sm:p-6">
+      <header className={cn("rounded-[26px] p-5 sm:p-6", look ? "grain shadow-[0_10px_30px_-12px_rgba(0,0,0,.35)]" : "bg-ink text-white")} style={look ? brandBackground(brandSrc(c)) : undefined}>
         <div className="flex flex-wrap items-start gap-4">
-          <Avatar name={clientName(c)} size={56} />
+          <ClientFace c={c} size={look ? 64 : 56} />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-2xl font-semibold sm:text-3xl">{clientName(c)}</h2>
               <SectorChip s={c.sector} />
               <Chip cls={CLIENT_STATUS[c.status].cls}>{CLIENT_STATUS[c.status].label}</Chip>
             </div>
-            <p className="mt-1 text-sm text-white/65">{[c.fantasia && c.nome, c.cnpj && `CNPJ ${c.cnpj}`, c.esfera, c.tipoInstituicao].filter(Boolean).join(" · ") || "Complete o cadastro da instituição"}</p>
-            <p className="mt-1 text-xs text-white/50">
+            <p className={cn("mt-1 text-sm", look ? "opacity-75" : "text-white/65")}>{[c.fantasia && c.nome, c.cnpj && `CNPJ ${c.cnpj}`, c.esfera, c.tipoInstituicao, c.segmento, c.cidade].filter(Boolean).join(" · ") || "Complete o cadastro da instituição"}</p>
+            <p className={cn("mt-1 text-xs", look ? "opacity-60" : "text-white/50")}>
               Responsável: {c.responsavel || "—"} · Origem: {c.origem || "—"} · Cliente desde {fmtDay(c.dataEntrada)}
             </p>
           </div>
           <div className="flex gap-2">
-            <Btn className="border-white/15 bg-white/10 text-white hover:bg-white/20" onClick={() => setEdit(true)}>
+            <Btn className={look ? (brandOf(brandSrc(c)).ink === "#ffffff" ? "border-white/15 bg-white/15 text-white hover:bg-white/25" : "border-black/10 bg-white/60 text-ink hover:bg-white/80") : "border-white/15 bg-white/10 text-white hover:bg-white/20"} onClick={() => setEdit(true)}>
               <Pencil /> Editar
             </Btn>
             <button
@@ -381,9 +409,9 @@ export function ClienteFicha({ id, sub }: { id: Id; sub?: string }) {
   );
 }
 const HeroKpi = ({ k, v, onClick }: { k: string; v: ReactNode; onClick: () => void }) => (
-  <button onClick={onClick} className="rounded-2xl bg-white/10 px-3 py-2.5 text-left hover:bg-white/15">
+  <button onClick={onClick} className="rounded-2xl bg-white/15 px-3 py-2.5 text-left hover:bg-white/15">
     <dd className="text-lg font-semibold tabular-nums">{v}</dd>
-    <dt className="text-[11px] text-white/60">{k}</dt>
+    <dt className="text-[11px] opacity-60">{k}</dt>
   </button>
 );
 
@@ -539,7 +567,7 @@ function VisaoGeral({ id }: { id: Id }) {
             {strategic.map((p) => (
               <li key={p.id}>
                 <button onClick={() => person(p.id)} className="flex w-full items-center gap-2 rounded-xl px-1 py-1 text-left hover:bg-neutral-50">
-                  <Avatar name={p.nome} size={30} />
+                  <PersonFace c={p} size={30} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1 truncate text-sm font-medium text-ink">
                       {p.nome} <Star className="h-3 w-3 fill-acid text-ink" />

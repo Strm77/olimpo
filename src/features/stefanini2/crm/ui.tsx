@@ -6,7 +6,7 @@ import type { CrmStore } from "./store";
 import type { Id, Sector } from "./model";
 
 /* ======================= navegação ======================= */
-export type CrmTab = "dashboard" | "clientes" | "projetos" | "oportunidades" | "atividades" | "contatos" | "documentos" | "nogo" | "fluxo";
+export type CrmTab = "inicio" | "dashboard" | "clientes" | "projetos" | "oportunidades" | "atividades" | "contatos" | "documentos" | "nogo" | "planejamento" | "fechamento";
 export type Open = { k: "cliente"; id: Id; sub?: string } | { k: "negocio"; id: Id; sub?: string };
 export interface Nav {
   tab: CrmTab;
@@ -22,6 +22,8 @@ export interface CrmCtxValue {
   back: () => void;
   setSub: (sub: string) => void;
   person: (id: Id | null) => void; // abre a ficha da pessoa (gaveta)
+  /** "stefanini": visual do menu Stefanini (marca do cliente, mascotes, termômetro) */
+  look?: "stefanini";
 }
 export const CrmCtx = createContext<CrmCtxValue | null>(null);
 export const useCrm = () => useContext(CrmCtx)!;
