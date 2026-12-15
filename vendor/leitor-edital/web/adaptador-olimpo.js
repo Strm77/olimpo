@@ -71,13 +71,33 @@ const runTool=(tl,u)=>{const t=tl.find(x=>x.name===u.name);try{if(!t)throw new E
   if(u.name==='buscar'&&typeof inp.termo!=='string')throw new Error('INVALID_JSON: informe "termo" como texto');if(u.name==='ler_paginas'&&!Number.isFinite(+inp.de))throw new Error('INVALID_JSON: informe "de" como número');
   return{type:'tool_result',tool_use_id:u.id,content:String(t.execute(inp))}}catch(e){return{type:'tool_result',tool_use_id:u.id,content:String(e.message||e),is_error:true}}};
 const claudeSample=async(input,opts={})=>{const tl=opts.tools||[];const msgs=typeof input==='string'?[{role:'user',content:input}]:input.map(m=>({role:m.role,content:m.content}));
-  for(let n=0;n<12;n++){const r=await volta({modo:opts.onText?'chat':'analise',messages:msgs},opts.onText?t=>opts.onText({text:t}):null);
+  for(let n=0;n<20;n++){const r=await volta({modo:opts.onText?'chat':'analise',messages:msgs},opts.onText?t=>opts.onText({text:t}):null);
     if(r.stop_reason==='refusal')throw erroC('O Claude recusou este pedido.','refused');
     const text=r.content.filter(b=>b.type==='text').map(b=>b.text).join('');const uses=r.content.filter(b=>b.type==='tool_use');
     if(r.stop_reason==='max_tokens'&&uses.length)throw erroC('A resposta passou do limite de tamanho. Tente de novo.','upstream_error');
     if(r.stop_reason!=='tool_use'||!uses.length)return{text,truncated:r.stop_reason==='max_tokens'};
     msgs.push({role:'assistant',content:r.content});msgs.push({role:'user',content:uses.map(u=>runTool(tl,u))})}
   throw erroC('O agente consultou o documento vezes demais sem concluir. Tente de novo.','upstream_error')};
+
+/* análise: igual à do protótipo, mas guarda o motivo da falha (antes a tela mostrava só "erro")
+   e não insiste quando o problema é de configuração ou de permissão */
+runAnalysis=async(E,step)=>{
+  const pages=await store.pages(E);if(!pages)throw new Error('Texto do edital indisponível');
+  const c=ctx(pages);E.partial=c.partial;E.analysis=E.analysis||{};const tl=tools(pages);const falhas=[];
+  const fatal=code=>code==='not_configured'||code==='not_granted'||code==='session_expired';
+  const job=async(k,P,label)=>{step(k,'run',label);for(let a=0;a<2;a++){try{const r=await sample(P+PERF()+'\n\nDOCUMENTO:\n'+c.text,{tools:tl,modelTier:'default'});E.analysis[k]=parseJ(r.text);step(k,'ok',label);return}
+    catch(err){const m=err?.message||'falhou';if(fatal(err?.code)||a===1){falhas.push({k,m,code:err?.code});step(k,'err',label+' — '+m);return}if(err?.code==='rate_limited')await new Promise(r=>setTimeout(r,5000))}}};
+  await Promise.all([job('a',PA,'Ficha bate-pronto, score, riscos e prazos'),job('b',PB,'Habilitação nas 4 frentes e checklist'),job('c',PC,'Objeto, proposta, contrato, garantias e impugnação')]);
+  E.status=E.analysis.a?'pronto':'erro';
+  if(E.status==='erro'){const f=falhas.find(x=>x.k==='a')||falhas[0];E.err=f?f.m:'O agente não respondeu.'}else{delete E.err;if(falhas.length)E.log=(E.log||[]).concat({at:Date.now(),ev:'Partes sem resposta: '+falhas.map(x=>x.m).join(' · ').slice(0,200)}).slice(-60)}
+  E.log=(E.log||[]).concat({at:Date.now(),ev:E.status==='pronto'?'Análise gerada pelo agente':'Análise falhou: '+(E.err||'')}).slice(-60)};
+
+/* o agente está ativo no servidor? (sem a chave, avisa antes de ler os PDFs) */
+let AGENTE={ok:true,msg:''};
+const checaAgente=async()=>{try{const r=await fetch(API_CLAUDE,{method:'GET'});if(r.ok){const j=await r.json();AGENTE={ok:!!j.ativo,msg:j.ativo?'':(j.erro||'O agente não está ativo no servidor.')}}}catch(e){}
+  if(!AGENTE.ok){sample=null;$('#sync').textContent='Agente desativado: '+AGENTE.msg}};
+const _redo=redo;redo=async()=>{if(!AGENTE.ok){toast(AGENTE.msg);return}return _redo()};
+const _openNew=openNew;openNew=function(){_openNew();if(!AGENTE.ok){const n=$('#newNote');n.hidden=false;n.textContent=AGENTE.msg}};$('#newBtn').onclick=openNew;
 
 /* perfil da empresa: salvo junto com a nova análise */
 const salvaPerfil=async t=>{if(!SB)return;try{ok(await SB.from('leitor_edital_perfil').upsert({owner_id:UID,texto:t,atualizado_em:new Date().toISOString()}))}catch(e){}};
@@ -110,7 +130,7 @@ boot=async()=>{F.sort=LS.get('edx-sort','sessao');$('#fsort').value=F.sort;open(
   $('#sync').textContent='Conectando…';
   try{const {data}=await SB.auth.getUser();UID=data&&data.user&&data.user.id;if(!UID)throw new Error('Sessão expirada: entre de novo no Olimpo');
     listing=await store.list();const p=await SB.from('leitor_edital_perfil').select('texto').maybeSingle();if(p.data&&p.data.texto)profile=p.data.texto;
-    assets=PDFS;sample=claudeSample;$('#sync').textContent='Histórico salvo na sua conta do Olimpo'}
+    assets=PDFS;sample=claudeSample;$('#sync').textContent='Histórico salvo na sua conta do Olimpo';await checaAgente()}
   catch(err){listing=[];$('#sync').textContent='Servidor indisponível: '+sbErr(err)}
   const agora=Date.now();listing.forEach(e=>{if(e.status==='analisando'){if(agora-(e._upd||0)>15*60e3){e.status='erro';e.err='A análise foi interrompida (página fechada). Clique em tentar de novo.'}else vigiar(e.id)}});
   open(LS.get('edx-cur','exemplo'));renderChat()};

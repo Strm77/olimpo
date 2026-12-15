@@ -56,6 +56,14 @@ function validMessages(m: unknown): m is Anthropic.Beta.BetaMessageParam[] {
   );
 }
 
+/** a página pergunta se o agente está ativo antes de ler os PDFs (não revela nada além disso) */
+export function GET(): Response {
+  const ativo = !!process.env.ANTHROPIC_API_KEY;
+  return new Response(JSON.stringify(ativo ? { ativo } : { ativo, erro: "O agente ainda não foi ativado: falta a chave do Claude (ANTHROPIC_API_KEY) nas variáveis do projeto no Vercel." }), {
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+}
+
 export async function POST(request: Request): Promise<Response> {
   if (!process.env.ANTHROPIC_API_KEY)
     return json(503, "O agente ainda não foi ativado: falta a chave do Claude (ANTHROPIC_API_KEY) nas variáveis do projeto no Vercel.", "not_configured");
