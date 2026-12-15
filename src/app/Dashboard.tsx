@@ -18,7 +18,8 @@ import { Avatar, Perfil } from "@/features/perfil/Perfil";
 import { Shark, useSharkStore } from "@/features/shark/Shark";
 import { Stefanini, useStefaniniStore } from "@/features/stefanini/Stefanini";
 import { Stefanini2 } from "@/features/stefanini2/Stefanini2";
-import { useStefanini2Store } from "@/features/stefanini2/data";
+import { useCrmStore } from "@/features/stefanini2/crm/store";
+import { isOpenOpp, isProject } from "@/features/stefanini2/crm/model";
 import { TaskBlock, type Task } from "@/features/tarefas/TaskBlocks";
 import { MENUS, PROFILE_MENU, type MenuId } from "@/app/menus";
 import { Home } from "@/features/home/Home";
@@ -44,7 +45,7 @@ export function Dashboard({
   const shark = useSharkStore();
   const cofrinho = useCofrinhoStore(shark.incomes); // pagamentos do Shark entram como receita
   const stefanini = useStefaniniStore();
-  const stefanini2 = useStefanini2Store();
+  const stefanini2 = useCrmStore(user.name);
   /* painel detalhado da lateral: começa aberto (no celular deitado, onde falta altura, começa fechado) */
   const [panelOpen, setPanelOpen] = useState(() => !window.matchMedia?.("(max-height: 560px)").matches);
   const [drawer, setDrawer] = useState(false);
@@ -139,7 +140,7 @@ export function Dashboard({
     cofrinho: { text: fin.late.length ? `${fin.late.length} conta(s) atrasada(s)` : `Saldo ${brl.format(fin.balance)}`, chip: "R$" },
     shark: { text: `${artsOpen} arte(s) em andamento`, chip: "Design" },
     stefanini: { text: `${stefanini.clients.length} clientes · meta ${stefanini.plan.goal ? Math.round((stefanini.sold / stefanini.plan.goal) * 100) : 0}%`, chip: "CRM" },
-    stefanini2: { text: `${stefanini2.clients.length} clientes · ${stefanini2.opps.filter((o) => !o.final).length} oportunidades`, chip: "V1" },
+    stefanini2: { text: `${stefanini2.clients.length} clientes · ${stefanini2.deals.filter((d) => isProject(d) && d.status !== "nogo").length} projetos · ${stefanini2.deals.filter(isOpenOpp).length} oportunidades`, chip: "CRM" },
     diario: { text: `${pending} tarefas pendentes`, chip: pending ? "Hoje" : "Ok" },
     bordo: { text: "Protegido por senha", chip: "Cofre" },
     orbital: { text: "Leitor de Edital · Lei 14.133", chip: "Claude" },

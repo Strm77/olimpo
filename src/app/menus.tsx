@@ -14,7 +14,7 @@ export const MENUS: { id: MenuId; label: string; description: string; icon: Reac
   { id: "cofrinho", label: "Cofrinho", description: "Seu controle financeiro pessoal", icon: <PiggyBank /> },
   { id: "shark", label: "Shark", description: "Projetos e clientes de design", icon: <SharkIcon /> },
   { id: "stefanini", label: "Stefanini", description: "Meu CRM de clientes", icon: <StefaniniIcon /> },
-  { id: "stefanini2", label: "Stefanini 2", description: "Mini CRM: fluxo comercial V1", icon: <Workflow /> },
+  { id: "stefanini2", label: "Stefanini 2", description: "CRM: clientes, projetos e oportunidades", icon: <Workflow /> },
   { id: "diario", label: "Tarefas", description: "Pessoal, Stefanini e Shark", icon: <NotebookPen /> },
   /* "diario" já é o id das Tarefas: o Diário de bordo usa "bordo" */
   { id: "bordo", label: "Diário", description: "Diário de bordo e Máquina do Tempo", icon: <BookLock /> },
