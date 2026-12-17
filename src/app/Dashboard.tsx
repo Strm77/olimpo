@@ -25,6 +25,7 @@ import { TaskBlock, type Task } from "@/features/tarefas/TaskBlocks";
 import { MENUS, PROFILE_MENU, VISIBLE_MENUS, type MenuId } from "@/app/menus";
 import { Home } from "@/features/home/Home";
 import { Tarefas } from "@/features/tarefas/Tarefas";
+import { Atividades } from "@/features/tarefas/Atividades";
 import { Diario } from "@/features/diario/Diario";
 import { load, save, usePersisted, STORAGE_PROBLEM } from "@/lib/storage";
 
@@ -145,6 +146,7 @@ export function Dashboard({
     stefanini2: { text: `${stefanini2.clients.length} clientes · ${stefanini2.deals.filter((d) => isProject(d) && d.status !== "nogo").length} projetos · ${stefanini2.deals.filter(isOpenOpp).length} oportunidades`, chip: "CRM" },
     stefanini3: { text: `${stefanini3.clients.length} clientes · ${stefanini3.deals.filter(isOpenOpp).length} oportunidades`, chip: "CRM" },
     diario: { text: `${pending} tarefas pendentes`, chip: pending ? "Hoje" : "Ok" },
+    atividades: { text: `${pending} ativas em blocos`, chip: "Blocos" },
     bordo: { text: "Protegido por senha", chip: "Cofre" },
     orbital: { text: "Leitor de Edital · Lei 14.133", chip: "Claude" },
     perfil: { text: "Conta e preferências", chip: "Perfil" },
@@ -164,6 +166,7 @@ export function Dashboard({
     stefanini2: <Stefanini2 store={stefanini2} />,
     stefanini3: <Stefanini3 store={stefanini3} tasks={tasks} setTasks={setTasks} />,
     diario: <Tarefas tasks={tasks} setTasks={setTasks} />,
+    atividades: <Atividades tasks={tasks} setTasks={setTasks} />,
     bordo: <Diario cloud={!!account.cloud} email={account.cloud ? account.login : undefined} />,
     orbital: <LeitorEdital cloud={!!account.cloud} stefanini={stefanini} goStefanini={() => setActive("stefanini")} />,
     perfil: (

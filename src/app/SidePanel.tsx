@@ -13,7 +13,7 @@ import { Donut } from "@/features/cofrinho/ui";
 import { artName, daysUntil, isDone, stageLabel, type SharkStore } from "@/features/shark/Shark";
 import { STAGES as OPP_STAGES, activityDays, activityOrder, brlShort, digits, fmtDate, isActivityLate, isOpen, stageOf, type StefaniniStore } from "@/features/stefanini/data";
 
-export type PanelMenu = "home" | "cofrinho" | "shark" | "stefanini" | "stefanini2" | "stefanini3" | "diario" | "bordo" | "orbital" | "perfil";
+export type PanelMenu = "home" | "cofrinho" | "shark" | "stefanini" | "stefanini2" | "stefanini3" | "diario" | "atividades" | "bordo" | "orbital" | "perfil";
 
 type Props = {
   active: PanelMenu;
@@ -36,7 +36,7 @@ const label = "text-xs text-white/55";
 const shortDate = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 export function SidePanel(p: Props) {
-  const contextual = ["cofrinho", "shark", "stefanini", "diario"].includes(p.active);
+  const contextual = ["cofrinho", "shark", "stefanini", "diario", "atividades"].includes(p.active);
   if (!contextual) return <>{p.fallback}</>;
 
   return (
@@ -61,7 +61,7 @@ export function SidePanel(p: Props) {
           {p.active === "cofrinho" && <CofrinhoPanel store={p.cofrinho} />}
           {p.active === "shark" && <SharkPanel store={p.shark} tasks={p.tasks} setTasks={p.setTasks} />}
           {p.active === "stefanini" && <StefaniniPanel store={p.stefanini} />}
-          {p.active === "diario" && <TarefasPanel tasks={p.tasks} go={p.go} />}
+          {(p.active === "diario" || p.active === "atividades") && <TarefasPanel tasks={p.tasks} go={p.go} />}
         </>
       )}
     </div>

@@ -10,6 +10,16 @@ export interface Task {
   text: string;
   done: boolean;
   group: TaskGroup;
+  /** prazo, data local "YYYY-MM-DD" (tarefas antigas não têm: aparecem como "sem prazo definido") */
+  due?: string;
+  /** descrição */
+  desc?: string;
+  /** prioridade (sem valor = média, só na exibição) */
+  prio?: "alta" | "media" | "baixa";
+  /** quando foi concluída (ISO) */
+  doneAt?: string;
+  /** quando foi criada (ISO) */
+  createdAt?: string;
 }
 
 /** Cores de cada grupo: pessoal = verde, Stefanini = azul, Shark = roxo */
