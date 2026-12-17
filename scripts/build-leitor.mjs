@@ -12,11 +12,13 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const web = join(root, "vendor/leitor-edital/web");
 let html = readFileSync(join(web, "index.html"), "utf8");
 const adaptador = readFileSync(join(web, "adaptador-olimpo.js"), "utf8");
+// módulos do Olimpo que entram depois do adaptador (antes de boot())
+const modulos = ["modulo-decreto-13201.js"].map((f) => readFileSync(join(web, f), "utf8").trim()).join("\n");
 
 const start = html.indexOf("/* ===== Adaptador Olimpo: troca o armazenamento do artifact (window.claude) pela API REST");
 const end = html.lastIndexOf("\nboot();");
 if (start < 0 || end < start) throw new Error("build-leitor: não achei o adaptador da API na página do pacote");
-html = html.slice(0, start) + adaptador.trim() + "\n" + html.slice(end);
+html = html.slice(0, start) + adaptador.trim() + "\n" + modulos + "\n" + html.slice(end);
 
 const troca = (de, para) => {
   if (!html.includes(de)) throw new Error("build-leitor: texto não encontrado: " + de.slice(0, 60));
