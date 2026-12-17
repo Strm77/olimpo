@@ -131,49 +131,63 @@ function useFlip(container: React.RefObject<HTMLElement>, deps: unknown[]) {
 /* ---------- estilos da tela (sempre escura; grade e tamanhos por largura) ---------- */
 const CSS = `
 .tb{--bg:#080808;--s1:#121212;--s2:#1b1b1b;--line:#262626;--ink:#f4f4f0;--mute:#8a8a85;--mag:${MAGENTA};
-  font-family:"Archivo","Outfit",system-ui,sans-serif;background:var(--bg);color:var(--ink);border-radius:28px;padding:clamp(16px,3vw,36px);overflow:hidden;container-type:inline-size}
+  font-family:"Archivo","Outfit",system-ui,sans-serif;background:var(--bg);color:var(--ink);border-radius:28px;padding:clamp(16px,3vw,40px);overflow:hidden;container-type:inline-size}
 .tb *{box-sizing:border-box}
 .tb :focus-visible{outline:3px solid var(--area);outline-offset:3px}
 .tb .tb-trans{transition:background-color .45s ease,color .45s ease,border-color .45s ease,box-shadow .45s ease}
-.tb h2.tb-title{font-weight:900;font-size:clamp(56px,9vw,124px);letter-spacing:-.06em;line-height:.85;margin:0}
-.tb .pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;font-weight:700;font-size:14px;min-height:44px;padding:0 18px;border:1.5px solid transparent;cursor:pointer;white-space:nowrap}
+.tb h2.tb-title{font-weight:900;font-size:clamp(56px,9vw,124px);letter-spacing:-.065em;line-height:.8;margin:0}
+.tb h2.tb-title .dot{display:inline-block;width:.24em;height:.24em;margin-left:.04em;vertical-align:baseline}
+.tb .pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;font-weight:700;font-size:14px;min-height:44px;padding:0 18px;border:0;cursor:pointer;white-space:nowrap}
 .tb .pill:disabled{opacity:.5;cursor:default}
-.tb .areas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.tb .area{position:relative;text-align:left;border-radius:24px;padding:18px 18px 16px;background:var(--s1);border:1px solid var(--line);color:var(--ink);cursor:pointer;overflow:hidden;min-height:44px}
-.tb .area .strip{position:absolute;left:0;right:0;top:0;height:6px}
-.tb .area .name{display:block;font-weight:900;font-size:18px;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tb .area .tag{display:block;font-size:13px;color:var(--mute);margin-top:2px}
-.tb .area .num{font-weight:900;font-size:clamp(40px,5vw,64px);letter-spacing:-.05em;line-height:.9;margin-top:10px}
+.tb .new{background:#f4f4f0;color:#000;min-height:56px;padding:0 28px;font-size:16px;font-weight:800}
+.tb .areas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.tb .area{display:flex;align-items:center;gap:16px;text-align:left;border-radius:22px;padding:16px 22px 16px 18px;min-height:78px;background:var(--s1);border:1px solid var(--line);color:var(--ink);cursor:pointer;min-width:0}
+.tb .area .vbar{flex:none;width:12px;height:42px;border-radius:999px}
+.tb .area .txt{flex:1;min-width:0}
+.tb .area .name{display:block;font-weight:800;font-size:20px;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tb .area .tag .badge{flex:none}
+.tb .area .tag{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute);margin-top:2px;white-space:nowrap;overflow:hidden}
+.tb .area .num{font-weight:900;font-size:40px;letter-spacing:-.04em;line-height:1}
 .tb .area[aria-pressed=true]{color:#000;border-color:transparent}
-.tb .area[aria-pressed=true] .tag{color:rgba(0,0,0,.7)}
-.tb .badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;font-size:12px;font-weight:800;padding:3px 10px;white-space:nowrap}
-.tb .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,2fr);gap:12px}
-.tb .card{position:relative;border-radius:24px;background:var(--s1);border:1px solid var(--line);padding:18px;overflow:hidden}
-.tb .card .big{font-weight:900;font-size:clamp(44px,5.5vw,80px);letter-spacing:-.05em;line-height:.9;margin-top:8px;position:relative}
-.tb .lab{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mute);position:relative}
-.tb .bar{position:relative;height:34px;border-radius:999px;background:var(--s2);margin-top:14px;overflow:hidden}
+.tb .area[aria-pressed=true] .tag{color:rgba(0,0,0,.72)}
+.tb .badge{display:inline-flex;align-items:center;gap:4px;border-radius:999px;font-size:11px;font-weight:800;padding:2px 8px;white-space:nowrap}
+.tb .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,2fr);gap:14px;margin-top:18px}
+.tb .card{position:relative;border-radius:24px;background:var(--s1);border:1px solid var(--line);padding:22px;overflow:hidden;min-height:222px;display:flex;flex-direction:column}
+.tb .card .big{font-weight:900;font-size:clamp(56px,6vw,84px);letter-spacing:-.05em;line-height:.85;margin-top:auto;position:relative}
+.tb .clab{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#c9c9c4;position:relative}
+.tb .clab i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.tb .card.prog{justify-content:space-between}
+.tb .pct{font-weight:900;font-size:clamp(64px,7vw,100px);letter-spacing:-.06em;line-height:.8}
+.tb .pct sup{font-size:.42em;letter-spacing:-.02em;vertical-align:top;position:relative;top:-.05em;margin-left:.02em}
+.tb .bar{position:relative;height:46px;border-radius:999px;background:#1e1e1e;margin-top:14px}
 .tb .bar>i{position:absolute;inset:0 auto 0 0;border-radius:999px;transition:width .6s cubic-bezier(.2,.8,.2,1)}
-.tb .bar>span{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:800;color:#000}
-.tb .tabs{display:flex;gap:6px;background:var(--s1);border:1px solid var(--line);border-radius:999px;padding:4px}
-.tb .tabs button{border-radius:999px;font-weight:800;font-size:13px;letter-spacing:.06em;min-height:40px;padding:0 16px;color:var(--mute);background:transparent;border:0;cursor:pointer}
-.tb .tabs button[aria-selected=true]{background:var(--area);color:#000}
+.tb .bar>span{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:13px;font-weight:800;color:#000}
+.tb .tabs{display:flex;gap:4px;background:var(--s1);border:1px solid var(--line);border-radius:999px;padding:5px}
+.tb .tabs button{display:inline-flex;align-items:center;gap:10px;border-radius:999px;font-weight:800;font-size:14px;letter-spacing:.1em;min-height:44px;padding:0 20px;color:var(--mute);background:transparent;border:0;cursor:pointer}
+.tb .tabs button .cnt{font-size:11px;letter-spacing:0;border-radius:999px;padding:2px 9px;background:#242424;color:var(--ink)}
+.tb .tabs button[aria-selected=true]{background:#f4f4f0;color:#000}
+.tb .tabs button[aria-selected=true] .cnt{background:#000;color:#fff}
 .tb select,.tb input,.tb textarea{background:var(--s2);color:var(--ink);border:1px solid var(--line);border-radius:16px;font:inherit}
+.tb .sel{min-height:46px;padding:0 40px 0 18px;border-radius:999px;background:var(--s1);font-weight:600;font-size:15px;appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#8a8a85 50%),linear-gradient(135deg,#8a8a85 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 15px) 50%;background-size:5px 5px;background-repeat:no-repeat}
 .tb .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));grid-auto-rows:72px;grid-auto-flow:dense;gap:12px}
-.tb .blk{position:relative;border-radius:28px;padding:18px;display:flex;flex-direction:column;min-width:0;overflow:visible}
-.tb .blk .t{font-weight:900;letter-spacing:-.045em;line-height:.95;margin:0;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
-.tb .blk.xl .t{font-size:clamp(40px,3.6vw,56px);-webkit-line-clamp:4}
-.tb .blk.l .t{font-size:clamp(28px,2.4vw,36px);-webkit-line-clamp:2}
-.tb .blk.m .t{font-size:28px;-webkit-line-clamp:3}
+.tb .blk{position:relative;border-radius:28px;padding:20px;display:flex;flex-direction:column;min-width:0;overflow:visible}
+.tb .blk .t{font-weight:900;letter-spacing:-.05em;line-height:.95;margin:0;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:break-word;flex:none}
+.tb .blk.xl .t{font-size:clamp(40px,3.7vw,56px);-webkit-line-clamp:3}
+.tb .blk.l .t{font-size:clamp(26px,2.2vw,32px);-webkit-line-clamp:2}
+.tb .blk.m .t{font-size:24px;-webkit-line-clamp:3}
 .tb .blk.s .t{font-size:21px;-webkit-line-clamp:3}
-.tb .blk .d{font-size:14px;line-height:1.35;opacity:.78;margin-top:8px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
-.tb .blk .when{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;margin-top:auto;padding-top:10px}
+.tb .blk .d{font-size:14px;line-height:1.4;opacity:.8;margin-top:12px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.tb .blk .when{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;margin-top:auto;padding-top:10px}
 .tb .blk .acts{display:flex;gap:6px;margin-top:10px;flex-wrap:nowrap}
-.tb .blk .acts .pill{min-height:44px;padding:0 14px;font-size:13px}
-.tb .blk .acts .ico{width:44px;padding:0}
+.tb .blk .acts .pill{min-height:40px;padding:0 14px;font-size:14px}
+.tb .blk .acts .sec{background:rgba(0,0,0,.12);color:inherit}
+.tb .blk.dark .acts .sec{background:#222;color:var(--ink)}
 .tb .blk.m .acts .lbl,.tb .blk.s .acts .lbl{display:none}
-.tb .blk.m .acts .pill,.tb .blk.s .acts .pill{width:44px;padding:0}
+.tb .blk.m .acts .ok,.tb .blk.s .acts .ok{flex:1}
+.tb .blk.m .acts .sec,.tb .blk.s .acts .sec{width:40px;padding:0}
+.tb .blk .tag{display:inline-flex;align-items:center;gap:6px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:5px 11px;white-space:nowrap}
 .tb .blk .daybig{font-weight:900;font-size:34px;line-height:.85;letter-spacing:-.05em;text-align:right}
-.tb .blk .daysub{font-size:10px;font-weight:800;letter-spacing:.1em;text-align:right;opacity:.75;margin-top:3px}
+.tb .blk .daysub{font-size:11px;font-weight:800;letter-spacing:.14em;text-align:right;opacity:.75;margin-top:4px;white-space:nowrap}
 .tb .menu{position:absolute;z-index:20;right:12px;bottom:66px;background:#0d0d0d;color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:6px;display:grid;gap:2px;min-width:150px;box-shadow:0 18px 40px rgba(0,0,0,.6)}
 .tb .menu button{text-align:left;border:0;background:transparent;color:var(--ink);font-weight:700;font-size:14px;border-radius:14px;min-height:44px;padding:0 14px;cursor:pointer}
 .tb .menu button:hover{background:var(--s2)}
@@ -182,6 +196,7 @@ const CSS = `
 .tb .opts{display:flex;flex-wrap:wrap;gap:6px}
 .tb .opts button{border-radius:999px;min-height:40px;padding:0 14px;font-weight:700;font-size:13px;background:var(--s2);color:var(--ink);border:1.5px solid var(--line);cursor:pointer}
 .tb .opts button[aria-pressed=true]{background:var(--area);color:#000;border-color:transparent}
+.tb .lab{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--mute)}
 .tb .err{color:var(--mag);font-weight:700;font-size:14px}
 .tb .empty{grid-column:1/-1;grid-row:span 3;border:2px dashed var(--line);border-radius:28px;display:grid;place-items:center;font-weight:900;font-size:clamp(22px,3vw,34px);letter-spacing:-.03em;color:var(--mute);text-align:center;padding:20px}
 .tb .drawer{margin-top:14px;border-radius:24px;background:var(--s1);border:1px solid var(--line);overflow:hidden}
@@ -190,15 +205,17 @@ const CSS = `
 .tb .drawer li{display:flex;align-items:center;gap:10px;padding:8px 8px;border-top:1px solid var(--line)}
 .tb .toast{position:fixed;left:50%;bottom:calc(var(--tabbar-h,0px) + var(--safe-bottom,0px) + 18px);transform:translateX(-50%);z-index:9000;display:flex;align-items:center;gap:12px;background:#f4f4f0;color:#000;border-radius:999px;padding:8px 8px 8px 20px;font-weight:700;font-size:14px;box-shadow:0 16px 40px rgba(0,0,0,.45);max-width:calc(100vw - 24px)}
 .tb .toast button{background:#000;color:#fff;border:0;border-radius:999px;min-height:40px;padding:0 16px;font-weight:800;cursor:pointer}
-@container (max-width:939px){.tb .sum{grid-template-columns:repeat(3,minmax(0,1fr))}.tb .sum .prog{grid-column:1/-1}.tb .grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@container (max-width:599px){
-  .tb .area .tag{display:none}.tb .area{padding:14px 12px 12px;border-radius:20px}.tb .area .num{font-size:40px}.tb .area .name{font-size:14px}
-  .tb .sum{gap:8px}.tb .card{padding:14px;border-radius:20px}.tb .card .big{font-size:40px}
+@container (max-width:760px){.tb .sum{grid-template-columns:repeat(3,minmax(0,1fr))}.tb .sum .prog{grid-column:1/-1}.tb .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tb .area{flex-wrap:wrap;gap:10px}.tb .area .tag{display:none}.tb .area .num{font-size:34px}.tb .card{min-height:170px}}
+@container (max-width:520px){
+  .tb .areas{gap:8px}.tb .area{padding:12px;border-radius:18px;min-height:0;display:grid;grid-template-columns:auto 1fr;align-items:center}.tb .area .vbar{width:8px;height:28px}.tb .area .name{font-size:14px}.tb .area .num{grid-column:1/-1;font-size:34px}
+  .tb .sum{gap:8px}.tb .card{padding:14px;border-radius:20px;min-height:128px}.tb .card .big{font-size:44px}.tb .clab{font-size:11px;white-space:nowrap;gap:5px}.tb .pct{font-size:60px}
+  .tb .new{min-height:48px;padding:0 20px;font-size:15px}
   .tb .grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:64px;gap:8px}
   .tb .blk{padding:14px;border-radius:24px}
-  .tb .blk.xl .t{font-size:36px}.tb .blk.l .t{font-size:26px}.tb .blk.m .t{font-size:21px}.tb .blk.s .t{font-size:17px}
+  .tb .blk.xl .t{font-size:36px}.tb .blk.l .t{font-size:26px}.tb .blk.m .t{font-size:18px;letter-spacing:-.03em}.tb .blk.s .t{font-size:16px;letter-spacing:-.02em}
   .tb .blk.m .prio,.tb .blk.s .prio{display:none}
-  .tb .blk .acts .lbl{display:none}.tb .blk .acts .pill{width:44px;padding:0}
+  .tb .blk .acts .lbl{display:none}.tb .blk .acts .ok{flex:1}.tb .blk .acts .sec{width:40px;padding:0}
   .tb .blk .daybig{font-size:26px}
 }
 @media (prefers-reduced-motion:reduce){.tb *{transition:none!important}}
@@ -317,12 +334,12 @@ export function Atividades({ tasks, setTasks }: { tasks: Task[]; setTasks: Dispa
       <style>{CSS}</style>
 
       {/* ---------- cabeçalho ---------- */}
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 16, marginBottom: 22 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 16, marginBottom: 26 }}>
         <h2 className="tb-title">
-          Tarefas<span className="tb-trans" style={{ color: area.main }}>.</span>
+          Tarefas<span className="dot tb-trans" style={{ background: area.main }} aria-hidden />
         </h2>
-        <button className="pill tb-trans" style={{ background: area.main, color: "#000" }} onClick={() => { setCreating((c) => !c); setEditId(null); }} aria-expanded={creating}>
-          {creating ? <X size={18} /> : <Plus size={18} />} {creating ? "Fechar" : "Nova tarefa"}
+        <button className="pill new" onClick={() => { setCreating((c) => !c); setEditId(null); }} aria-expanded={creating}>
+          {creating ? <X size={20} /> : <Plus size={20} />} {creating ? "Fechar" : "Nova tarefa"}
         </button>
       </div>
 
@@ -333,46 +350,50 @@ export function Atividades({ tasks, setTasks }: { tasks: Task[]; setTasks: Dispa
           const on = a.id === area.id;
           return (
             <button key={a.id} className="area tb-trans" aria-pressed={on} onClick={() => { setArea(a.id); setEditId(null); setAdiarId(null); }} style={on ? { background: a.main } : undefined} aria-label={`${a.label}: ${s.ativas} ativas${s.atrasadas ? `, ${s.atrasadas} atrasadas` : ""}`}>
-              <span className="strip" style={{ background: on ? "rgba(0,0,0,.18)" : a.main }} />
-              <span className="name">{a.label}</span>
-              <span className="tag">{a.tag}</span>
-              <span style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                <span className="num">{s.ativas}</span>
-                {s.atrasadas > 0 && (
-                  <span className="badge" style={{ background: MAGENTA, color: "#000", marginBottom: 4 }}>
-                    {s.atrasadas} atrasada{s.atrasadas > 1 ? "s" : ""}
-                  </span>
-                )}
+              <span className="vbar" style={{ background: on ? "#000" : a.main }} />
+              <span className="txt">
+                <span className="name">{a.label}</span>
+                <span className="tag">
+                  <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{a.tag}</span>
+                  {s.atrasadas > 0 && (
+                    <span className="badge" style={{ background: MAGENTA, color: "#000" }}>
+                      {s.atrasadas} atrasada{s.atrasadas > 1 ? "s" : ""}
+                    </span>
+                  )}
+                </span>
               </span>
+              <span className="num">{s.ativas}</span>
             </button>
           );
         })}
       </div>
 
       {/* ---------- resumo da área ---------- */}
-      <div className="sum" style={{ marginTop: 12 }}>
+      <div className="sum">
         <Card label="Ativas" value={st.ativas} glow={area.main} />
         <Card label="Concluídas" value={st.feitas} glow={DONE_GREEN} />
-        <Card label="Atrasadas" value={st.atrasadas} glow={st.atrasadas ? MAGENTA : "#3a3a36"} />
-        <div className="card prog">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12, flexWrap: "wrap" }}>
-            <div>
-              <span className="lab">Progresso da área</span>
-              <div className="big">{st.pct}%</div>
+        <Card label="Atrasadas" value={st.atrasadas} glow={st.atrasadas ? MAGENTA : "#5a5a55"} />
+        <div className="card prog tb-trans" style={{ background: `radial-gradient(90% 70% at 30% 120%, ${area.main}38, transparent 70%), var(--s1)` }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 12 }}>
+            <div className="pct" aria-label={`Progresso da área: ${st.pct}%`}>
+              {st.pct}
+              <sup>%</sup>
             </div>
             <div style={{ textAlign: "right" }}>
-              <div style={{ fontWeight: 900, fontSize: 18 }}>{area.label}</div>
-              <div style={{ color: "var(--mute)", fontSize: 14 }}>
+              <div style={{ fontSize: 13, color: "#c9c9c4", fontWeight: 600 }}>{area.label}</div>
+              <div style={{ fontWeight: 900, fontSize: 20, letterSpacing: "-.02em", whiteSpace: "nowrap" }}>
                 {st.feitas}/{st.total} concluídas
               </div>
             </div>
           </div>
-          <div className="bar" role="progressbar" aria-valuenow={st.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Progresso de ${area.label}`}>
-            <i style={{ width: `${Math.max(st.pct, st.feitas ? 12 : 0)}%`, background: `linear-gradient(90deg, ${area.light}, ${area.main} 60%, ${MAGENTA})`, boxShadow: `0 0 24px ${area.main}88` }} />
-            <span style={st.pct >= 25 ? { color: "#000" } : { color: "var(--ink)", left: `calc(${Math.max(st.pct, st.feitas ? 12 : 0)}% + 10px)` }}>{st.feitas} feitas</span>
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 10, fontSize: 13, color: "var(--mute)" }}>
-            <Clock size={14} /> próximo prazo: {proxima ? (proxima.due ? relDue(proxima.due, today) : "sem prazo definido") : "nada pendente"}
+          <div>
+            <div className="bar" role="progressbar" aria-valuenow={st.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`Progresso de ${area.label}`}>
+              <i style={{ width: `${Math.max(st.pct, st.feitas ? 14 : 0)}%`, background: `linear-gradient(90deg, ${area.light}, ${area.main} 55%, ${MAGENTA})`, boxShadow: `0 0 28px ${area.main}66` }} />
+              <span style={st.pct >= 14 || !st.feitas ? { color: st.feitas ? "#000" : "var(--mute)" } : { color: "var(--ink)", left: `calc(14% + 12px)` }}>{st.feitas} feitas</span>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 12, fontSize: 13, color: "var(--mute)", fontWeight: 600 }}>
+              <Clock size={14} /> próximo prazo: {proxima ? (proxima.due ? relDue(proxima.due, today) : "sem prazo definido") : "nada pendente"}
+            </div>
           </div>
         </div>
       </div>
@@ -389,18 +410,18 @@ export function Atividades({ tasks, setTasks }: { tasks: Task[]; setTasks: Dispa
       )}
 
       {/* ---------- barra de ferramentas ---------- */}
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, margin: "22px 0 14px" }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, margin: "26px 0 16px" }}>
         <div className="tabs" role="tablist" aria-label="Ativas ou feitas">
           <button role="tab" aria-selected={view === "ativas"} className="tb-trans" onClick={() => setView("ativas")}>
-            ATIVAS {ativas.length}
+            ATIVAS <span className="cnt">{ativas.length}</span>
           </button>
           <button role="tab" aria-selected={view === "feitas"} className="tb-trans" onClick={() => setView("feitas")}>
-            FEITAS {feitas.length}
+            FEITAS <span className="cnt">{feitas.length}</span>
           </button>
         </div>
-        <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--mute)", fontWeight: 700 }}>
+        <label style={{ display: "flex", alignItems: "center", gap: 12, fontSize: 15, color: "#c9c9c4", fontWeight: 600 }}>
           Ordenar
-          <select value={sort} onChange={(e) => setSort(e.target.value as SortMode)} style={{ minHeight: 44, padding: "0 14px", borderRadius: 999 }}>
+          <select className="sel" value={sort} onChange={(e) => setSort(e.target.value as SortMode)}>
             <option value="urgencia">Urgência</option>
             <option value="prioridade">Prioridade</option>
           </select>
@@ -498,8 +519,10 @@ export function Atividades({ tasks, setTasks }: { tasks: Task[]; setTasks: Dispa
 
 function Card({ label, value, glow }: { label: string; value: number; glow: string }) {
   return (
-    <div className="card tb-trans" style={{ background: `radial-gradient(120% 70% at 50% 130%, ${glow}55, transparent 65%), var(--s1)` }}>
-      <span className="lab">{label}</span>
+    <div className="card tb-trans" style={{ background: `radial-gradient(85% 60% at 50% 105%, ${glow}aa, ${glow}22 55%, transparent 80%), var(--s1)` }}>
+      <span className="clab">
+        <i style={{ background: glow }} /> {label}
+      </span>
       <div className="big">{value}</div>
     </div>
   );
@@ -551,9 +574,8 @@ function Block({
       ? { background: area.main, color: "#000" }
       : t.prio === "media"
         ? { background: area.light, color: "#000" }
-        : { background: "#141414", color: "var(--ink)", border: "1px solid var(--line)" };
+        : { background: "#151515", color: "var(--ink)", border: "1px solid var(--line)" };
   const dark = !late && t.prio === "baixa";
-  const outline: CSSProperties = { borderColor: dark ? "var(--line)" : "rgba(0,0,0,.35)", color: "inherit", background: "transparent" };
 
   return (
     <article
@@ -561,20 +583,20 @@ function Block({
       data-flip={t.id}
       role="listitem"
       aria-label={`${t.text}, ${rel}`}
-      className={`blk ${size} tb-trans`}
+      className={`blk ${size}${dark ? " dark" : ""} tb-trans`}
       style={{ ...look, gridColumn: `span ${cols}`, gridRow: `span ${rows}`, pointerEvents: leaving ? "none" : undefined, zIndex: adiarOpen ? 5 : undefined }}
     >
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
           {late ? (
-            <span className="badge" style={{ background: "#000", color: MAGENTA }}>⚠ Atrasada</span>
+            <span className="tag" style={{ background: "#000", color: MAGENTA }}>⚠ Atrasada</span>
           ) : (
-            <span className="badge prio" style={dark ? { background: "var(--s2)", color: area.main } : { background: "rgba(0,0,0,.14)", color: "#000" }}>
+            <span className="tag prio" style={dark ? { background: "#242424", color: "#a5a5a0" } : { background: "rgba(0,0,0,.12)", color: "#000" }}>
               {t.prio === "alta" ? "Alta" : t.prio === "media" ? "Média" : "Baixa"}
             </span>
           )}
           {!t.due && (
-            <button className="badge" onClick={onEditar} style={{ background: "#000", color: "#fff", border: 0, cursor: "pointer", minHeight: 24 }}>
+            <button className="tag" onClick={onEditar} style={{ background: "#000", color: "#fff", border: 0, cursor: "pointer", minHeight: 24 }}>
               Definir prazo
             </button>
           )}
@@ -587,7 +609,7 @@ function Block({
         )}
       </div>
 
-      <p className="t" style={{ marginTop: 10, color: dark ? area.main : undefined }}>{t.text}</p>
+      <p className="t" style={{ marginTop: 12 }}>{t.text}</p>
       {t.desc && (size === "xl" || size === "m") && <p className="d">{t.desc}</p>}
 
       <span className="when">
@@ -595,13 +617,13 @@ function Block({
       </span>
 
       <div className="acts">
-        <button className="pill" style={{ background: dark ? area.main : "#000", color: dark ? "#000" : "#fff" }} onClick={() => onConcluir(ref.current)} aria-label={`Concluir ${t.text}`}>
+        <button className="pill ok" style={{ background: dark ? area.main : "#000", color: dark ? "#000" : "#fff" }} onClick={() => onConcluir(ref.current)} aria-label={`Concluir ${t.text}`}>
           <Check size={18} /> <span className="lbl">Concluir</span>
         </button>
-        <button className="pill" style={outline} onClick={onEditar} aria-label={`Editar ${t.text}`}>
+        <button className="pill sec" onClick={onEditar} aria-label={`Editar ${t.text}`}>
           <Pencil size={16} /> <span className="lbl">Editar</span>
         </button>
-        <button className="pill" data-adiar style={outline} onClick={onAdiarToggle} aria-label={`Adiar ${t.text}`} aria-expanded={adiarOpen}>
+        <button className="pill sec" data-adiar onClick={onAdiarToggle} aria-label={`Adiar ${t.text}`} aria-expanded={adiarOpen}>
           <AlarmClockPlus size={16} /> <span className="lbl">Adiar</span>
         </button>
       </div>
