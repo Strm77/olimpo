@@ -250,7 +250,8 @@ function buildRobot(_christmas: boolean) {
   /* tênis robustos: solado branco alto, cabedal rosa-claro, biqueira arredondada */
   for (const sx of [-1, 1]) {
     const foot = new THREE.Group();
-    foot.position.set(sx * 0.27, -0.905, 0.1);
+    foot.position.set(sx * 0.22, -0.905, 0.1);
+    foot.scale.setScalar(0.88);
     foot.rotation.y = sx * 0.1;
     const s = new THREE.Mesh(new RoundedBoxGeometry(0.4, 0.11, 0.66, 6, 0.05), sole);
     const s2 = new THREE.Mesh(new RoundedBoxGeometry(0.41, 0.03, 0.67, 4, 0.015), new THREE.MeshStandardMaterial({ color: 0xd7d7db, roughness: 0.85 }));
@@ -271,13 +272,13 @@ function buildRobot(_christmas: boolean) {
 
   /* calça larga preta com barra cinza dobrada (canelada) */
   for (const sx of [-1, 1]) {
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.24, 0.42, 40), pants);
-    leg.position.set(sx * 0.25, -0.6, 0.03);
-    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.235, 0.065, 18, 48), ribMat);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.19, 0.42, 40), pants);
+    leg.position.set(sx * 0.2, -0.6, 0.03);
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.055, 18, 48), ribMat);
     cuff.rotation.x = Math.PI / 2;
-    cuff.position.set(sx * 0.25, -0.78, 0.03);
-    const cuff2 = new THREE.Mesh(new THREE.CylinderGeometry(0.255, 0.255, 0.1, 40), ribMat);
-    cuff2.position.set(sx * 0.25, -0.74, 0.03);
+    cuff.position.set(sx * 0.2, -0.78, 0.03);
+    const cuff2 = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.1, 40), ribMat);
+    cuff2.position.set(sx * 0.2, -0.74, 0.03);
     inner.add(leg, cuff, cuff2);
   }
 
@@ -285,66 +286,66 @@ function buildRobot(_christmas: boolean) {
   const body = new THREE.Mesh(
     bell([
       [0.0, -0.44],
-      [0.62, -0.44],
-      [0.69, -0.36],
-      [0.72, -0.12],
-      [0.7, 0.1],
-      [0.62, 0.26],
-      [0.44, 0.38],
-      [0.22, 0.44],
+      [0.5, -0.44],
+      [0.545, -0.36],
+      [0.56, -0.12],
+      [0.55, 0.1],
+      [0.5, 0.26],
+      [0.36, 0.38],
+      [0.18, 0.44],
       [0.0, 0.45],
     ]),
     hoodie
   );
-  body.scale.z = 0.8;
+  body.scale.z = 0.72;
   inner.add(body);
-  const hem = new THREE.Mesh(new THREE.TorusGeometry(0.63, 0.075, 20, 96), ribMat);
+  const hem = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.065, 20, 96), ribMat);
   hem.rotation.x = Math.PI / 2;
-  hem.scale.y = 0.8;
+  hem.scale.y = 0.72;
   hem.position.y = -0.43;
   inner.add(hem);
   // bolso canguru com as duas aberturas laterais
-  const pocket = new THREE.Mesh(new RoundedBoxGeometry(0.7, 0.32, 0.07, 5, 0.035), hoodie);
-  pocket.position.set(0, -0.2, 0.555);
+  const pocket = new THREE.Mesh(new RoundedBoxGeometry(0.56, 0.3, 0.07, 5, 0.035), hoodie);
+  pocket.position.set(0, -0.2, 0.395);
   pocket.rotation.x = -0.1;
   inner.add(pocket);
   for (const sx of [-1, 1]) {
     const slit = new THREE.Mesh(new RoundedBoxGeometry(0.035, 0.26, 0.02, 2, 0.01), hoodieIn);
     slit.material = new THREE.MeshStandardMaterial({ color: 0x3c3d42, roughness: 1 });
-    slit.position.set(sx * 0.33, -0.19, 0.592);
+    slit.position.set(sx * 0.26, -0.19, 0.432);
     slit.rotation.set(-0.1, 0, sx * 0.35);
     inner.add(slit);
   }
-  const seam = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.008, 6, 96, Math.PI), new THREE.MeshStandardMaterial({ color: 0x55575c, roughness: 1 }));
+  const seam = new THREE.Mesh(new THREE.TorusGeometry(0.555, 0.008, 6, 96, Math.PI), new THREE.MeshStandardMaterial({ color: 0x55575c, roughness: 1 }));
   seam.rotation.set(Math.PI / 2, 0, Math.PI);
-  seam.scale.y = 0.8;
+  seam.scale.y = 0.72;
   seam.position.y = 0.12;
   inner.add(seam);
 
   /* cordões do capuz com ponteiras */
   for (const sx of [-1, 1]) {
     const path = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(sx * 0.13, 0.46, 0.42),
-      new THREE.Vector3(sx * 0.12, 0.3, 0.52),
-      new THREE.Vector3(sx * 0.135, 0.08, 0.57),
-      new THREE.Vector3(sx * 0.15, -0.02, 0.58),
+      new THREE.Vector3(sx * 0.11, 0.46, 0.3),
+      new THREE.Vector3(sx * 0.105, 0.3, 0.37),
+      new THREE.Vector3(sx * 0.115, 0.08, 0.41),
+      new THREE.Vector3(sx * 0.125, -0.02, 0.42),
     ]);
     const c = new THREE.Mesh(new THREE.TubeGeometry(path, 24, 0.014, 8, false), cord);
     const end = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.018, 0.06, 12), tipMat);
-    end.position.set(sx * 0.15, -0.05, 0.58);
+    end.position.set(sx * 0.125, -0.05, 0.42);
     inner.add(c, end);
   }
 
   /* gola */
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.12, 20, 64), hoodie);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.1, 20, 64), hoodie);
   collar.rotation.x = Math.PI / 2;
   collar.position.y = 0.46;
   inner.add(collar);
 
   /* cabeça: capuz macio + debrum grosso + visor recuado + olhos em pílula */
   const head = new THREE.Group();
-  head.position.y = 1.0;
-  head.scale.setScalar(1.12);
+  head.position.y = 0.9;
+  head.scale.setScalar(0.9);
   inner.add(head);
   const R = 0.76;
   const A = 0.53;
@@ -399,17 +400,17 @@ function buildRobot(_christmas: boolean) {
   /* braços: ombro caído, manga larga, punho canelado e mão robótica */
   const makeArm = (side: 1 | -1) => {
     const arm = new THREE.Group();
-    arm.position.set(side * 0.6, 0.26, 0.02);
-    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.25, 40, 30), hoodie);
+    arm.position.set(side * 0.47, 0.26, 0.02);
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.2, 40, 30), hoodie);
     shoulder.scale.set(1, 0.9, 0.9);
     const sleeve = new THREE.Mesh(
       bell(
         [
           [0.0, 0.02],
-          [0.235, 0.0],
-          [0.245, -0.2],
-          [0.22, -0.42],
-          [0.19, -0.52],
+          [0.19, 0.0],
+          [0.195, -0.2],
+          [0.175, -0.42],
+          [0.155, -0.52],
           [0.0, -0.53],
         ],
         48
@@ -418,7 +419,7 @@ function buildRobot(_christmas: boolean) {
     );
     sleeve.rotation.z = side * 0.14;
     sleeve.position.set(side * 0.02, -0.04, 0);
-    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.055, 16, 40), ribMat);
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.05, 16, 40), ribMat);
     cuff.rotation.x = Math.PI / 2;
     cuff.rotation.y = -side * 0.14;
     cuff.position.set(side * 0.1, -0.58, 0.0);
@@ -586,7 +587,7 @@ export function Robot3D({ mode, tint = "default", christmas = false, width, heig
 
     // informa onde fica o topo da cabeça (para o balão de fala)
     camera.updateMatrixWorld();
-    const top = new THREE.Vector3(0, 1.75, 0).project(camera);
+    const top = new THREE.Vector3(0, 1.58, 0).project(camera);
     headTopRef.current?.(((1 - top.y) / 2) * height);
 
     const colors = Object.fromEntries(
