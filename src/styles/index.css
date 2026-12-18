@@ -34,6 +34,7 @@
     background: #050505;
   }
   html:has(.theme-lime) { background: #0a0a0a; }
+  html:has(.fundo-claro) { background: #e6e6e2; }
 }
 
 /* ================= Celular, iPhone e app instalado (PWA) ================= */

@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight, Bell, ChevronDown, LogOut, MoreHorizontal, PanelLeftClose, PanelLeftOpen, WifiOff, X } from "lucide-react";
 import logoCoelho from "@/assets/logo-coelho.png";
+import { BgSwitch, type Fundo } from "@/components/BgSwitch";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SidePanel } from "@/app/SidePanel";
@@ -45,6 +46,8 @@ export function Dashboard({
   const [active, setActive] = useState<MenuId>(() => (MENUS.some((m) => m.id === account.startMenu) ? (account.startMenu as MenuId) : "home"));
   const [since] = useState(() => new Date());
   const [tasks, setTasks] = usePersisted<Task[]>("tarefas", []);
+  const [fundo, setFundo] = usePersisted<Fundo>("ui:fundo", "escuro");
+  const claro = fundo === "claro";
   const shark = useSharkStore();
   const cofrinho = useCofrinhoStore(shark.incomes); // pagamentos do Shark entram como receita
   const stefanini = useStefaniniStore();
@@ -295,7 +298,7 @@ export function Dashboard({
   return (
     <div
       className={cn(
-        "theme-lime min-h-full bg-[#0a0a0a] font-outfit",
+        "theme-lime min-h-full font-outfit transition-colors duration-500", claro ? "fundo-claro bg-[#e6e6e2]" : "bg-[#0a0a0a]",
         /* margens: no celular o cabeçalho cuida do topo e a barra de abas do rodapé; no modo paisagem respeita a Dynamic Island nas laterais */
         "pb-[calc(var(--tabbar-h)+var(--safe-bottom)+1.25rem)] pl-[max(0.75rem,var(--safe-left))] pr-[max(0.75rem,var(--safe-right))]",
         "md:pb-[max(1rem,var(--safe-bottom))] md:pl-[max(1rem,var(--safe-left))] md:pr-[max(1rem,var(--safe-right))] md:pt-[max(1rem,var(--safe-top))]",
@@ -377,13 +380,14 @@ export function Dashboard({
           <header
             className={cn(
               "sticky top-0 z-30 -mx-3 mb-3 flex items-center gap-3 rounded-b-[28px] bg-[#070707] px-4 pb-3.5 pt-[calc(var(--safe-top)+0.75rem)] text-white shadow-[0_10px_30px_-18px_rgba(0,0,0,0.6)]",
-              "md:static md:mx-0 md:mb-0 md:flex-wrap md:items-start md:gap-4 md:rounded-none md:bg-transparent md:px-3 md:pb-4 md:pt-2 md:text-white md:shadow-none"
+              "md:static md:mx-0 md:mb-0 md:flex-wrap md:items-start md:gap-4 md:rounded-none md:bg-transparent md:px-3 md:pb-4 md:pt-2 md:shadow-none",
+              claro ? "md:text-ink" : "md:text-white"
             )}
           >
             <div className="flex min-w-0 flex-1 items-center gap-2.5 md:flex-none">
               <img src={logoCoelho} alt="" aria-hidden className="h-9 w-9 shrink-0 object-contain max-[379px]:hidden md:hidden" draggable={false} />
               <div className="min-w-0">
-                <p className="truncate text-xs text-white/55 md:text-sm md:text-white/55">
+                <p className={cn("truncate text-xs text-white/55 md:text-sm", claro ? "md:text-neutral-500" : "md:text-white/55")}>
                   {greeting}, {user.name}
                 </p>
                 <h1 className="truncate text-[26px] font-light leading-tight tracking-tight md:text-4xl">{current.label}</h1>
@@ -398,6 +402,7 @@ export function Dashboard({
               >
                 <PanelLeftOpen className="h-[18px] w-[18px]" />
               </button>
+              <BgSwitch value={fundo} onChange={setFundo} className="max-md:hidden" />
               <ModeToggle adaptive locked={locked} onLock={lockToggle} onChill={() => setGlass("chill")} />
               <button
                 onClick={() => setActive("perfil")}
@@ -412,7 +417,7 @@ export function Dashboard({
                 </span>
                 <MoreHorizontal className="ml-2 hidden h-4 w-4 text-neutral-500 lg:block" />
               </button>
-              <Button variant="dark" onClick={onLogout} title="Sair" className="h-10 w-10 bg-white/10 px-0 md:h-11 md:w-auto md:bg-white/10 md:px-4">
+              <Button variant="dark" onClick={onLogout} title="Sair" className={cn("h-10 w-10 bg-white/10 px-0 md:h-11 md:w-auto md:px-4", claro ? "md:bg-ink" : "md:bg-white/10")}>
                 <LogOut /> <span className="max-md:sr-only">Sair</span>
               </Button>
             </div>
@@ -532,6 +537,7 @@ export function Dashboard({
           >
             <div className="flex items-center justify-between px-1 pt-1">
               <img src={logoCoelho} alt="" aria-hidden className="h-9 w-9 object-contain" draggable={false} />
+              <BgSwitch value={fundo} onChange={setFundo} className="ml-auto mr-2" />
               <button onClick={() => setDrawer(false)} aria-label="Fechar" className="grid h-10 w-10 place-items-center rounded-full bg-white/10 hover:bg-white/20">
                 <X className="h-4 w-4" />
               </button>
