@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { login, trackErrors } from "./helpers";
 
-/** Menu Atividades (tarefas em blocos): usa as mesmas tarefas do menu Tarefas (chave "tarefas"). */
+/** Menu Tarefas (tarefas em blocos; a tela antiga fica no menu oculto "Atividades 2"): usa as mesmas tarefas do menu Tarefas (chave "tarefas"). */
 const ymd = (n: number) => {
   const d = new Date();
   d.setDate(d.getDate() + n);
@@ -22,16 +22,16 @@ async function abrir(page: Page, tarefas: unknown[]) {
   await page.evaluate((t) => localStorage.setItem("olimpo:tarefas", JSON.stringify(t)), tarefas);
   await page.reload();
   await expect(page.locator("header h1")).toBeVisible({ timeout: 15_000 });
-  const rail = page.locator('aside button[aria-label="Atividades"]');
+  const rail = page.locator('aside button[aria-label="Tarefas"]');
   if (await rail.isVisible()) await rail.click();
-  else await page.locator("nav button:visible", { hasText: "Atividades" }).first().click();
+  else await page.locator("nav button:visible", { hasText: "Tarefas" }).first().click();
   await expect(page.getByTestId("atividades-blocos")).toBeVisible();
 }
 const salvas = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem("olimpo:tarefas") || "[]"));
 const board = (page: Page) => page.getByTestId("atividades-blocos");
 const bloco = (page: Page, nome: string) => board(page).locator("article", { hasText: nome });
 
-test("tarefas antigas aparecem sem ser regravadas e o menu Tarefas continua igual", async ({ page }) => {
+test("tarefas antigas aparecem sem ser regravadas", async ({ page }) => {
   const errors = trackErrors(page);
   await abrir(page, ANTIGAS);
   await expect(bloco(page, "Antiga sem prazo")).toContainText("Definir prazo");
@@ -39,8 +39,6 @@ test("tarefas antigas aparecem sem ser regravadas e o menu Tarefas continua igua
   await expect(board(page).getByRole("button", { name: /Concluídas \(1\)/ })).toBeVisible();
   await page.waitForTimeout(800);
   expect(await salvas(page)).toEqual(ANTIGAS);
-  await page.locator('aside button[aria-label="Tarefas"]').click();
-  await expect(page.locator("[data-group=stefanini]")).toContainText("Antiga sem prazo");
   expect(errors).toEqual([]);
 });
 

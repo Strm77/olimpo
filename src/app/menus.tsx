@@ -27,9 +27,9 @@ export const MENUS: { id: MenuId; label: string; description: string; icon: Reac
   { id: "stefanini3", label: "Stefanini", description: "Meu CRM de clientes", icon: <StefaniniIcon />, art: artStefanini },
   { id: "stefanini", label: "Stefanini 3", description: "Stefanini antigo", icon: <StefaniniIcon />, hidden: true, art: artStefanini },
   { id: "stefanini2", label: "Stefanini 2", description: "CRM: clientes, projetos e oportunidades", icon: <Workflow />, hidden: true },
-  { id: "diario", label: "Tarefas", description: "Pessoal, Stefanini e Shark", icon: <NotebookPen />, art: artTarefas },
+  { id: "diario", label: "Tarefas", description: "Tarefas em blocos, por área", icon: <NotebookPen />, art: artTarefas },
   /* as mesmas tarefas do menu Tarefas, em blocos por urgência */
-  { id: "atividades", label: "Atividades", description: "Tarefas em blocos, por área", icon: <LayoutGrid /> },
+  { id: "atividades", label: "Atividades 2", description: "Tela antiga de tarefas", icon: <LayoutGrid />, hidden: true },
   /* "diario" já é o id das Tarefas: o Diário de bordo usa "bordo" */
   { id: "bordo", label: "Diário", description: "Diário de bordo e Máquina do Tempo", icon: <BookLock />, art: artDiario },
   /* menu do robô: Leitor de Edital (o id "orbital" mantém o visual do robô na lateral) */
