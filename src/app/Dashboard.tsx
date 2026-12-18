@@ -384,7 +384,7 @@ export function Dashboard({
           <header
             className={cn(
               "sticky top-0 z-30 -mx-3 mb-3 flex items-center gap-3 rounded-b-[28px] bg-[#070707] px-4 pb-3.5 pt-[calc(var(--safe-top)+0.75rem)] text-white shadow-[0_10px_30px_-18px_rgba(0,0,0,0.6)]",
-              "md:static md:mx-0 md:mb-0 md:flex-wrap md:items-start md:gap-4 md:rounded-none md:bg-transparent md:px-3 md:pb-4 md:pt-2 md:shadow-none",
+              "md:static md:mx-0 md:mb-0 md:flex-wrap md:items-start md:gap-4 md:rounded-none md:bg-transparent md:px-3 md:pb-3 md:pt-1 md:shadow-none",
               claro ? "md:text-ink" : "md:text-white"
             )}
           >
@@ -419,14 +419,14 @@ export function Dashboard({
                     : "md:bg-white md:text-ink md:p-1 md:hover:bg-white/70 lg:py-1.5 lg:pl-1.5 lg:pr-3"
                 )}
               >
-                <Avatar user={account} className={cn("h-9 w-9", isHome && "md:h-12 md:w-12")} />
+                <Avatar user={account} className={cn("h-9 w-9", "md:h-8 md:w-8")} />
                 <span className={cn("hidden leading-tight lg:block", isHome ? "text-right" : "text-left")}>
-                  <span className={cn("block text-[11px]", isHome && !claro ? "text-white/50" : "text-neutral-500")}>{isHome ? account.login : `@${account.login}`}</span>
-                  <span className="block max-w-[180px] truncate text-sm">{user.name}</span>
+                  <span className={cn("block text-[10px]", isHome && !claro ? "text-white/50" : "text-neutral-500")}>{isHome ? account.login : `@${account.login}`}</span>
+                  <span className="block max-w-[180px] truncate text-sm md:text-xs">{user.name}</span>
                 </span>
                 {!isHome && <MoreHorizontal className="ml-2 hidden h-4 w-4 text-neutral-500 lg:block" />}
               </button>
-              <Button variant="dark" onClick={onLogout} title="Sair" className={cn("h-10 w-10 bg-white/10 px-0 md:h-11", isHome ? "md:w-11 md:px-0" : "md:w-auto md:px-4", claro ? "md:bg-ink" : "md:bg-white/10")}>
+              <Button variant="dark" onClick={onLogout} title="Sair" className={cn("h-10 w-10 bg-white/10 px-0 md:h-8 md:text-xs md:[&_svg]:h-3.5 md:[&_svg]:w-3.5", isHome ? "md:w-8 md:px-0" : "md:w-auto md:px-3", claro ? "md:bg-ink" : "md:bg-white/10")}>
                 <LogOut /> <span className={isHome ? "sr-only" : "max-md:sr-only"}>Sair</span>
               </Button>
             </div>

@@ -15,7 +15,7 @@ export function BgSwitch({ value, onChange, className = "" }: { value: Fundo; on
       aria-label={dia ? "Fundo claro (trocar para escuro)" : "Fundo escuro (trocar para claro)"}
       title={dia ? "Fundo claro" : "Fundo escuro"}
       onClick={() => onChange(dia ? "escuro" : "claro")}
-      className={`relative h-10 w-[96px] shrink-0 rounded-full p-[3px] shadow-[0_6px_16px_-6px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.06)] ring-1 ring-white/10 transition-transform active:scale-95 md:h-11 md:w-[108px] ${className}`}
+      className={`relative h-10 w-[96px] shrink-0 rounded-full p-[3px] shadow-[0_6px_16px_-6px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.06)] ring-1 ring-white/10 transition-transform active:scale-95 md:h-8 md:w-[76px] md:p-[2px] ${className}`}
       style={{ background: "#16171b" }}
     >
       <span className="relative block h-full w-full overflow-hidden rounded-full">

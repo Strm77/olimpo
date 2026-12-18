@@ -12,25 +12,25 @@ export const PIN_MAX = 8;
  */
 export function ModeToggle({ locked, onChill, onLock, adaptive = false }: { locked: boolean; onChill: () => void; onLock: () => void; adaptive?: boolean }) {
   const idle = adaptive ? "text-white/60 md:text-neutral-500 md:hover:text-ink" : "text-neutral-500 hover:text-ink";
-  const pad = adaptive ? "px-2.5 md:px-4" : "px-3 sm:px-4";
+  const pad = adaptive ? "px-2.5 md:px-3" : "px-3 sm:px-4";
   const text = adaptive ? "max-md:sr-only" : undefined;
   return (
-    <div role="radiogroup" aria-label="Modo de acesso" className={cn("flex items-center rounded-full p-1", adaptive ? "bg-white/10 md:bg-white" : "bg-white")}>
+    <div role="radiogroup" aria-label="Modo de acesso" className={cn("flex items-center rounded-full p-1 md:p-[3px]", adaptive ? "bg-white/10 md:bg-white" : "bg-white")}>
       <button
         role="radio"
         aria-checked={!locked}
         onClick={() => locked && onChill()}
-        className={cn("flex h-9 items-center gap-1.5 rounded-full text-sm transition-colors", pad, !locked ? "bg-acid text-ink" : idle)}
+        className={cn("flex h-9 items-center gap-1.5 rounded-full text-sm transition-colors", adaptive && "md:h-7 md:gap-1 md:text-xs", pad, !locked ? "bg-acid text-ink" : idle)}
       >
-        <Coffee className="h-4 w-4" /> <span className={text}>Chill</span>
+        <Coffee className={cn("h-4 w-4", adaptive && "md:h-3.5 md:w-3.5")} /> <span className={text}>Chill</span>
       </button>
       <button
         role="radio"
         aria-checked={locked}
         onClick={() => !locked && onLock()}
-        className={cn("flex h-9 items-center gap-1.5 rounded-full text-sm transition-colors", pad, locked ? (adaptive ? "bg-white text-ink md:bg-ink md:text-acid" : "bg-ink text-acid") : idle)}
+        className={cn("flex h-9 items-center gap-1.5 rounded-full text-sm transition-colors", adaptive && "md:h-7 md:gap-1 md:text-xs", pad, locked ? (adaptive ? "bg-white text-ink md:bg-ink md:text-acid" : "bg-ink text-acid") : idle)}
       >
-        <Lock className="h-4 w-4" /> <span className={text}>Lock</span>
+        <Lock className={cn("h-4 w-4", adaptive && "md:h-3.5 md:w-3.5")} /> <span className={text}>Lock</span>
       </button>
     </div>
   );
