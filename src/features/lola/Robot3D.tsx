@@ -380,8 +380,8 @@ export function Robot3D({ mode, tint = "default", christmas = false, width, heig
 
     // câmera levemente de cima, para ver o topo da base
     const camera = new THREE.PerspectiveCamera(30, width / height, 0.1, 50);
-    camera.position.set(0, 1.6, 8.4);
-    camera.lookAt(0, 0.25, 0);
+    camera.position.set(0, 1.1, 6.5);
+    camera.lookAt(0, -0.3, 0);
 
     const robot = buildRobot(christmas);
     const pedestal = buildBase();

@@ -14,7 +14,7 @@ const GLOW: Record<RobotTint, string> = {
   shark: "rgba(169,139,245,0.5),rgba(169,139,245,0.12)",
 };
 
-const RATIO = 1.27; // altura / largura do canvas do robô
+const RATIO = 0.85; // altura / largura do canvas do robô
 const MESSAGE_MS = 5500;
 
 /** Sequência de gestos: sempre volta ao "parado" entre um gesto e outro */
@@ -26,24 +26,6 @@ const prefersReducedMotion = () => typeof window !== "undefined" && !!window.mat
 
 /** cor dos balões da Home */
 export const HOME_ORANGE = "#ff3d0a";
-
-/** balão de fala laranja com rabicho apontando para o robô */
-function SpeechBubble({ side, text, k }: { side: "left" | "right"; text: string; k: number }) {
-  const left = side === "left";
-  return (
-    <div className={`home-bubble relative ${left ? "-rotate-[4deg]" : "rotate-[4deg]"}`} key={k} role={left ? "status" : undefined}>
-      <div className="relative z-10 grid min-h-[118px] place-items-center rounded-[30px] px-6 py-5 text-center text-[15px] font-semibold leading-snug text-[#0a0a0a] sm:min-h-[140px] sm:text-base" style={{ background: HOME_ORANGE }}>
-        {text}
-      </div>
-      {/* rabicho + tracinhos de movimento */}
-      <svg aria-hidden viewBox="0 0 60 60" className={`absolute -bottom-9 h-14 w-14 ${left ? "right-6" : "left-6 -scale-x-100"}`}>
-        <path d="M6 0 C20 18 30 34 52 46 C34 40 18 30 0 8 Z" fill={HOME_ORANGE} />
-        <path d="M30 50 C38 54 46 56 54 56" stroke={HOME_ORANGE} strokeWidth="2.5" fill="none" strokeLinecap="round" />
-        <path d="M24 56 C30 58 36 59 42 59" stroke={HOME_ORANGE} strokeWidth="2" fill="none" strokeLinecap="round" opacity=".7" />
-      </svg>
-    </div>
-  );
-}
 
 export function RobotStage({ messages, christmas = false, variant = "classic" }: { messages: RobotMessage[]; christmas?: boolean; variant?: "classic" | "home" }) {
   const [mode, setMode] = useState<RobotMode>("wave");
@@ -59,7 +41,7 @@ export function RobotStage({ messages, christmas = false, variant = "classic" }:
     const el = stageRef.current;
     if (!el) return;
     const ro = new ResizeObserver(() => {
-      const w = Math.round(variant === "home" ? Math.min(400, el.clientWidth * (el.clientWidth < 640 ? 0.78 : 0.42), (el.clientHeight - (el.clientWidth < 640 ? 150 : 0)) / RATIO) : Math.min(380, el.clientWidth - 24, (el.clientHeight - 150) / RATIO));
+      const w = Math.round(variant === "home" ? Math.min(640, el.clientWidth * (el.clientWidth < 640 ? 0.96 : 0.72), el.clientHeight / RATIO) : Math.min(380, el.clientWidth - 24, (el.clientHeight - 150) / RATIO));
       setSize((s) => (Math.abs(s.w - w) > 8 ? { w, h: Math.round(w * RATIO) } : s));
     });
     ro.observe(el);
@@ -109,9 +91,8 @@ export function RobotStage({ messages, christmas = false, variant = "classic" }:
   }, [msgIndex, current?.theme, play]);
 
   if (variant === "home") {
-    const second = messages.length > 1 ? messages[(msgIndex + 1) % messages.length].text : "";
     return (
-      <div ref={stageRef} className="relative h-[clamp(420px,calc(100svh-19rem),560px)]">
+      <div ref={stageRef} className="relative aspect-[1/0.85] w-full md:aspect-auto md:h-[clamp(380px,calc(100svh-19rem),540px)]">
         <div className="absolute bottom-0 left-1/2 -translate-x-1/2" style={{ width: size.w, height: size.h }}>
           <button
             type="button"
@@ -126,15 +107,10 @@ export function RobotStage({ messages, christmas = false, variant = "classic" }:
             <Robot3D mode={mode} tint={tint} christmas={christmas} width={size.w} height={size.h} onHeadTop={setHeadTop} />
           </button>
         </div>
-        {/* balões: um de cada lado da cabeça (no celular, só o da esquerda, em cima) */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-between gap-4" style={{ top: Math.max(0, headTop - 40) }}>
-          <div className="w-[min(300px,46%)] max-md:mx-auto max-md:w-[min(320px,92%)]">
-            <SpeechBubble side="left" text={message} k={msgIndex} />
-          </div>
-          <div className="w-[min(280px,40%)] max-md:hidden" style={{ marginTop: -36 }}>
-            {second && <SpeechBubble side="right" text={second} k={msgIndex + 1000} />}
-          </div>
-        </div>
+        {/* sem balões: a mensagem segue disponível para leitores de tela */}
+        <p className="sr-only" role="status">
+          {message}
+        </p>
       </div>
     );
   }
