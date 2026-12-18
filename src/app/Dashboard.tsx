@@ -253,10 +253,10 @@ export function Dashboard({
                   <span
                     className={cn(
                       "grid h-10 w-10 shrink-0 place-items-center rounded-full [&_svg]:h-4 [&_svg]:w-4",
-                      m.id === "orbital" ? "bg-white/15 text-indigo-100" : on ? "bg-ink text-acid" : "bg-white/10 text-white"
+                      m.art ? "bg-transparent" : m.id === "orbital" ? "bg-white/15 text-indigo-100" : on ? "bg-ink text-acid" : "bg-white/10 text-white"
                     )}
                   >
-                    {m.icon}
+                    {m.art ? <MenuArt src={m.art} className="h-12 w-12" /> : m.icon}
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="font-medium">{m.label}</p>
@@ -336,12 +336,14 @@ export function Dashboard({
                   "grid h-11 w-11 place-items-center rounded-full transition-colors [&_svg]:h-[18px] [&_svg]:w-[18px]",
                   m.id === "orbital"
                     ? cn("bg-gradient-to-br from-indigo-600 to-indigo-950 text-indigo-100 hover:from-indigo-500", m.id === active && "ring-2 ring-indigo-300 ring-offset-2 ring-offset-ink")
-                    : m.id === active
-                      ? "bg-acid text-ink"
-                      : "bg-white/[0.06] text-white/70 hover:bg-white/15 hover:text-white"
+                    : m.art
+                      ? cn("bg-white/[0.04] hover:bg-white/10", m.id === active && "bg-white/10 ring-2 ring-acid ring-offset-2 ring-offset-[#070707]")
+                      : m.id === active
+                        ? "bg-acid text-ink"
+                        : "bg-white/[0.06] text-white/70 hover:bg-white/15 hover:text-white"
                 )}
               >
-                {m.icon}
+                {m.art ? <MenuArt src={m.art} className="h-12 w-12" /> : m.icon}
               </button>
             ))}
             <div className="mt-auto flex flex-col items-center gap-3">
@@ -479,10 +481,10 @@ export function Dashboard({
                 <span
                   className={cn(
                     "grid h-7 w-12 max-w-full place-items-center rounded-full transition-colors duration-200 [&_svg]:h-[18px] [&_svg]:w-[18px]",
-                    on ? (orb ? "bg-indigo-500 text-white" : "bg-acid text-ink") : orb ? "text-indigo-300" : "text-white/60"
+                    m.art ? (on ? "bg-white/10 ring-1 ring-acid" : "") : on ? (orb ? "bg-indigo-500 text-white" : "bg-acid text-ink") : orb ? "text-indigo-300" : "text-white/60"
                   )}
                 >
-                  {m.icon}
+                  {m.art ? <MenuArt src={m.art} className="h-8 w-8" /> : m.icon}
                 </span>
                 <span className={cn("max-w-full truncate text-[10.5px] tracking-tight", on ? "font-medium text-white" : "text-white/55")}>{m.label}</span>
               </button>
@@ -548,4 +550,9 @@ export function Dashboard({
       )}
     </div>
   );
+}
+
+/** ícone ilustrado do menu (vidro 3D, fundo transparente) */
+function MenuArt({ src, className }: { src: string; className?: string }) {
+  return <img src={src} alt="" aria-hidden draggable={false} className={cn("pointer-events-none select-none object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)]", className)} />;
 }

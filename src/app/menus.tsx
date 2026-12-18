@@ -3,6 +3,12 @@ import type { ReactNode } from "react";
 import { BookLock, Bot, House, LayoutGrid, NotebookPen, PiggyBank, UserRound, Workflow } from "lucide-react";
 import { SharkIcon } from "@/features/shark/Shark";
 import { StefaniniIcon } from "@/features/stefanini/StefaniniIcon";
+import artHome from "@/assets/menus/menu-home.webp";
+import artCofrinho from "@/assets/menus/menu-cofrinho.webp";
+import artShark from "@/assets/menus/menu-shark.webp";
+import artStefanini from "@/assets/menus/menu-stefanini.webp";
+import artTarefas from "@/assets/menus/menu-tarefas.webp";
+import artDiario from "@/assets/menus/menu-diario.webp";
 
 export type MenuId = "home" | "cofrinho" | "shark" | "stefanini" | "stefanini2" | "stefanini3" | "diario" | "atividades" | "bordo" | "orbital" | "perfil";
 
@@ -14,18 +20,18 @@ export const PROFILE_MENU = { id: "perfil" as MenuId, label: "Meu perfil", descr
  * "Stefanini" na lateral é o unificado (id interno "stefanini3"); o antigo virou "Stefanini 3" e,
  * junto com o "Stefanini 2", fica escondido.
  */
-export const MENUS: { id: MenuId; label: string; description: string; icon: ReactNode; hidden?: boolean }[] = [
-  { id: "home", label: "Home", description: "Painel geral e a assistente Lola", icon: <House /> },
-  { id: "cofrinho", label: "Cofrinho", description: "Seu controle financeiro pessoal", icon: <PiggyBank /> },
-  { id: "shark", label: "Shark", description: "Projetos e clientes de design", icon: <SharkIcon /> },
-  { id: "stefanini3", label: "Stefanini", description: "Meu CRM de clientes", icon: <StefaniniIcon /> },
-  { id: "stefanini", label: "Stefanini 3", description: "Stefanini antigo", icon: <StefaniniIcon />, hidden: true },
+export const MENUS: { id: MenuId; label: string; description: string; icon: ReactNode; art?: string; hidden?: boolean }[] = [
+  { id: "home", label: "Home", description: "Painel geral e a assistente Lola", icon: <House />, art: artHome },
+  { id: "cofrinho", label: "Cofrinho", description: "Seu controle financeiro pessoal", icon: <PiggyBank />, art: artCofrinho },
+  { id: "shark", label: "Shark", description: "Projetos e clientes de design", icon: <SharkIcon />, art: artShark },
+  { id: "stefanini3", label: "Stefanini", description: "Meu CRM de clientes", icon: <StefaniniIcon />, art: artStefanini },
+  { id: "stefanini", label: "Stefanini 3", description: "Stefanini antigo", icon: <StefaniniIcon />, hidden: true, art: artStefanini },
   { id: "stefanini2", label: "Stefanini 2", description: "CRM: clientes, projetos e oportunidades", icon: <Workflow />, hidden: true },
-  { id: "diario", label: "Tarefas", description: "Pessoal, Stefanini e Shark", icon: <NotebookPen /> },
+  { id: "diario", label: "Tarefas", description: "Pessoal, Stefanini e Shark", icon: <NotebookPen />, art: artTarefas },
   /* as mesmas tarefas do menu Tarefas, em blocos por urgência */
   { id: "atividades", label: "Atividades", description: "Tarefas em blocos, por área", icon: <LayoutGrid /> },
   /* "diario" já é o id das Tarefas: o Diário de bordo usa "bordo" */
-  { id: "bordo", label: "Diário", description: "Diário de bordo e Máquina do Tempo", icon: <BookLock /> },
+  { id: "bordo", label: "Diário", description: "Diário de bordo e Máquina do Tempo", icon: <BookLock />, art: artDiario },
   /* menu do robô: Leitor de Edital (o id "orbital" mantém o visual do robô na lateral) */
   { id: "orbital", label: "Editais", description: "Leitor de Edital: análise com o agente", icon: <Bot /> },
 ];
