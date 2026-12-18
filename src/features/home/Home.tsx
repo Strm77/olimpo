@@ -2,11 +2,10 @@
 import { useMemo, type Dispatch, type SetStateAction } from "react";
 import { ArrowUpRight, Check } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { MenuId } from "@/app/menus";
 import type { UserAccount } from "@/features/auth/AuthCard";
-import { RobotStage, isChristmasSeason, type RobotMessage } from "@/features/lola/RobotStage";
+import { HOME_ORANGE, RobotStage, isChristmasSeason, type RobotMessage } from "@/features/lola/RobotStage";
 import type { CofrinhoStore } from "@/features/cofrinho/store";
 import { brl } from "@/features/cofrinho/data";
 import { daysUntil as sharkDays, type SharkStore } from "@/features/shark/Shark";
@@ -108,77 +107,61 @@ export function Home({
   const pending = tasks.filter((t) => !t.done);
   const next = buildAgenda(cofrinho, shark, stefanini, 60)[0];
 
+  const hour = new Date().getHours();
+  const saudacao = hour < 12 ? "Bom Dia" : hour < 18 ? "Boa Tarde" : "Boa Noite";
+
   return (
-    <div className="space-y-5">
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0">
-          <RobotStage messages={messages} christmas={isChristmasSeason(new Date())} />
-        </div>
+    <div className="space-y-6" data-testid="home">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_260px]">
+        <section className="min-w-0" aria-label="Lola">
+          <h2 className="px-2 text-[clamp(44px,6vw,76px)] font-extrabold leading-none tracking-[-0.03em]" style={{ color: HOME_ORANGE }}>
+            {saudacao}
+          </h2>
+          <RobotStage variant="home" messages={messages} christmas={isChristmasSeason(new Date())} />
+        </section>
 
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-1 xl:content-start">
-          {/* cartão verde: tarefas */}
-          <div className="rounded-[26px] bg-acid p-5 text-ink">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="text-2xl font-light">Tarefas</p>
-                <p className="text-sm text-ink/60">{pending.length} pendentes no total</p>
-              </div>
-              <ArrowUpRight className="h-5 w-5" />
+        {/* painel laranja: tarefas e próximo compromisso */}
+        <aside className="flex flex-col gap-4 rounded-[34px] p-5 text-ink" style={{ background: HOME_ORANGE }} aria-label="Hoje">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-2xl font-bold tracking-tight">Tarefas</p>
+              <p className="text-sm font-medium text-ink/70">{pending.length} pendentes</p>
             </div>
-            <ul className="mt-4 space-y-2">
-              {pending.slice(0, 4).map((t) => (
-                <li key={t.id}>
-                  <button
-                    onClick={() => setTasks((list) => list.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)))}
-                    className="flex w-full items-center gap-3 rounded-full bg-white/55 px-3 py-2 text-left text-sm transition-colors hover:bg-white/80"
-                  >
-                    <span
-                      className={cn(
-                        "grid h-5 w-5 shrink-0 place-items-center rounded-full border border-ink/30",
-                        t.done && "border-ink bg-ink text-acid"
-                      )}
-                    >
-                      {t.done && <Check className="h-3 w-3" />}
-                    </span>
-                    <span className={cn("min-w-0 flex-1 truncate", t.done && "text-ink/45 line-through")}>{t.text}</span>
-                    <span title={TASK_GROUPS[t.group].label} className={cn("h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-ink/20", TASK_GROUPS[t.group].dot)} />
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <Button variant="dark" onClick={() => onNavigate("diario")}>
-                Abrir tarefas
-              </Button>
-              <Button variant="light" onClick={() => onNavigate("cofrinho")}>
-                Cofrinho
-              </Button>
-            </div>
+            <button onClick={() => onNavigate("diario")} aria-label="Abrir tarefas" className="grid h-9 w-9 place-items-center rounded-full bg-ink text-white">
+              <ArrowUpRight className="h-4 w-4" />
+            </button>
           </div>
-
-          {/* cartão preto: próximo compromisso (vem dos menus) */}
-          <button onClick={() => next && onNavigate(next.source)} className="rounded-[26px] bg-ink p-5 text-left text-white">
-            <div className="flex items-start justify-between">
-              <p className="text-sm text-white/60">Próximo compromisso</p>
-              <ArrowUpRight className="h-5 w-5 text-white/60" />
-            </div>
+          <ul className="space-y-2">
+            {pending.slice(0, 5).map((t) => (
+              <li key={t.id}>
+                <button
+                  onClick={() => setTasks((list) => list.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)))}
+                  className="flex w-full items-center gap-2.5 rounded-2xl bg-white/25 px-3 py-2 text-left text-sm font-medium transition-colors hover:bg-white/45"
+                >
+                  <span className={cn("grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 border-ink/50", t.done && "border-ink bg-ink text-white")}>{t.done && <Check className="h-3 w-3" />}</span>
+                  <span className="min-w-0 flex-1 truncate">{t.text}</span>
+                </button>
+              </li>
+            ))}
+            {pending.length === 0 && <li className="rounded-2xl bg-white/25 px-3 py-3 text-sm font-medium">Tudo feito por hoje!</li>}
+          </ul>
+          <button onClick={() => next && onNavigate(next.source)} className="mt-auto rounded-[24px] bg-ink p-4 text-left text-white">
+            <p className="text-xs text-white/60">Próximo compromisso</p>
             {next ? (
               <>
-                <p className="mt-2 text-2xl font-light leading-tight">{next.title}</p>
-                <p className="mt-1 text-sm text-white/55">{next.detail}</p>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  <Badge variant="lime" className="px-3 py-1">
+                <p className="mt-1 line-clamp-2 text-base font-medium leading-tight">{next.title}</p>
+                <p className="mt-2 flex flex-wrap gap-1.5 text-xs">
+                  <Badge variant="lime" className="px-2.5 py-0.5">
                     {next.date.slice(8, 10)}/{next.date.slice(5, 7)}
                   </Badge>
-                  {next.amount != null && <Badge className="border-white/15 bg-white/5 px-3 py-1 text-white">{brl.format(next.amount)}</Badge>}
-                  <Badge className="border-white/15 bg-white/5 px-3 py-1 text-white">{next.source === "cofrinho" ? "Cofrinho" : next.source === "shark" ? "Shark" : "Stefanini"}</Badge>
-                </div>
+                  {next.amount != null && <Badge className="border-white/15 bg-white/5 px-2.5 py-0.5 text-white">{brl.format(next.amount)}</Badge>}
+                </p>
               </>
             ) : (
-              <p className="mt-2 text-sm text-white/60">Nada marcado. Aproveite!</p>
+              <p className="mt-1 text-sm text-white/70">Nada marcado. Aproveite!</p>
             )}
           </button>
-        </div>
+        </aside>
       </div>
 
       <HomePainel cofrinho={cofrinho} shark={shark} stefanini={stefanini} tasks={tasks} go={onNavigate} />

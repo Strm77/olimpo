@@ -176,6 +176,7 @@ export function HomePainel({ cofrinho, shark, stefanini, tasks, go }: { cofrinho
           sub={fin.late.length ? `${fin.late.length} atrasada(s)!` : fin.soon.length ? `${fin.soon.length} vencendo em até 3 dias` : "Nada atrasado"}
           warn={fin.late.length > 0}
           icon={<Receipt />}
+          tone="ink"
           onClick={() => go("cofrinho")}
         />
         <Kpi
@@ -183,6 +184,7 @@ export function HomePainel({ cofrinho, shark, stefanini, tasks, go }: { cofrinho
           value={brl.format(sharkReceivedMonth)}
           sub={`${sharkDoneMonth} arte(s) feita(s) · ${sharkOpen.length} em andamento`}
           icon={<SharkIcon />}
+          tone="ink"
           onClick={() => go("shark")}
         />
         <Kpi
@@ -190,7 +192,7 @@ export function HomePainel({ cofrinho, shark, stefanini, tasks, go }: { cofrinho
           value={goal ? `${Math.round(pct * 100)}%` : "—"}
           sub={goal ? `${brlShort(stefanini.sold)} de ${brlShort(goal)}` : "Defina a meta do ano"}
           icon={<StefaniniIcon />}
-          tone="acid"
+          tone="ink"
           onClick={() => go("stefanini")}
         />
       </div>

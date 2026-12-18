@@ -22,9 +22,9 @@ export type RobotTint = "default" | "stefanini" | "shark";
 
 type Palette = { main: number; light: number; glow: [number, number]; dim: [number, number]; orb: [number, number]; dots: [number, number]; beam: number };
 const PALETTES: Record<RobotTint, Palette> = {
-  default: { main: 0xa8d81c, light: 0xe4f7a6, glow: [0xdaff6e, 0xb8ff2e], dim: [0xc8f060, 0x9fe020], orb: [0xe2ff8a, 0xb8ff2e], dots: [0xe6ff9a, 0xc8ff3a], beam: 0xd6f35b },
-  stefanini: { main: 0x3b6cf6, light: 0xc9d7ff, glow: [0xa9c1ff, 0x4b7bff], dim: [0x8aa6f8, 0x3563e8], orb: [0xc2d3ff, 0x4b7bff], dots: [0xc9d7ff, 0x5b85ff], beam: 0x6b93ff },
-  shark: { main: 0x7c4ddb, light: 0xe0d4ff, glow: [0xcdb6ff, 0x9b6bff], dim: [0xb197f5, 0x7c4ddb], orb: [0xdccbff, 0x9b6bff], dots: [0xe0d4ff, 0xa07cff], beam: 0xa98bf5 },
+  default: { main: 0xe8b9aa, light: 0xffffff, glow: [0xffd0cc, 0xff6b6b], dim: [0xff6b6b, 0xff6b6b], orb: [0xffd0cc, 0xff6b6b], dots: [0xe6ff9a, 0xc8ff3a], beam: 0xffffff },
+  stefanini: { main: 0x9cb4ff, light: 0xffffff, glow: [0xa9c1ff, 0x4b7bff], dim: [0x8aa6f8, 0x3563e8], orb: [0xc2d3ff, 0x4b7bff], dots: [0xc9d7ff, 0x5b85ff], beam: 0x6b93ff },
+  shark: { main: 0xc7a8ff, light: 0xffffff, glow: [0xcdb6ff, 0x9b6bff], dim: [0xb197f5, 0x7c4ddb], orb: [0xdccbff, 0x9b6bff], dots: [0xe0d4ff, 0xa07cff], beam: 0xa98bf5 },
 };
 
 interface Robot3DProps {
@@ -41,162 +41,185 @@ interface Robot3DProps {
 const easeInOut = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
 const approach = (cur: number, target: number, k: number) => cur + (target - cur) * Math.min(1, k);
 
-function roundedRect(w: number, h: number, r: number) {
-  const s = new THREE.Shape();
-  const x = -w / 2;
-  const y = -h / 2;
-  s.moveTo(x + r, y);
-  s.lineTo(x + w - r, y);
-  s.quadraticCurveTo(x + w, y, x + w, y + r);
-  s.lineTo(x + w, y + h - r);
-  s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  s.lineTo(x + r, y + h);
-  s.quadraticCurveTo(x, y + h, x, y + h - r);
-  s.lineTo(x, y + r);
-  s.quadraticCurveTo(x, y, x + r, y);
-  return s;
+
+/* ---------- textura de malha (moletom) feita em canvas: nervuras verticais suaves ---------- */
+function knitTexture() {
+  const c = document.createElement("canvas");
+  c.width = 128;
+  c.height = 128;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#808080";
+  g.fillRect(0, 0, 128, 128);
+  for (let x = 0; x < 128; x += 4) {
+    const lg = g.createLinearGradient(x, 0, x + 4, 0);
+    lg.addColorStop(0, "#5c5c5c");
+    lg.addColorStop(0.5, "#a8a8a8");
+    lg.addColorStop(1, "#5c5c5c");
+    g.fillStyle = lg;
+    g.fillRect(x, 0, 4, 128);
+  }
+  for (let i = 0; i < 900; i++) {
+    g.fillStyle = `rgba(${Math.random() < 0.5 ? "0,0,0" : "255,255,255"},0.08)`;
+    g.fillRect(Math.random() * 128, Math.random() * 128, 1, 2);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(10, 6);
+  return t;
 }
 
-/* ---------- modelagem do robô com primitivas ---------- */
-function buildRobot(christmas: boolean) {
-  const white = new THREE.MeshPhysicalMaterial({ color: 0xf4f6fb, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.12 });
-  const blue = new THREE.MeshPhysicalMaterial({ color: 0xa8d81c, roughness: 0.32, clearcoat: 0.9, clearcoatRoughness: 0.15 });
-  const lightBlue = new THREE.MeshPhysicalMaterial({ color: 0xe4f7a6, roughness: 0.3, clearcoat: 0.9 });
-  const screenMat = new THREE.MeshPhysicalMaterial({ color: 0x06080e, roughness: 0.1, metalness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04 });
-  const glow = new THREE.MeshStandardMaterial({ color: 0xdaff6e, emissive: 0xb8ff2e, emissiveIntensity: 1.8 });
-  const glowDim = new THREE.MeshStandardMaterial({ color: 0xc8f060, emissive: 0x9fe020, emissiveIntensity: 1.1 });
-  const orbMat = new THREE.MeshStandardMaterial({ color: 0xe2ff8a, emissive: 0xb8ff2e, emissiveIntensity: 1.6, roughness: 0.2 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.5 });
+/** sino (corpo do moletom): perfil girado em torno de Y */
+function bell(points: [number, number][], seg = 64) {
+  return new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+}
 
-  const pivot = new THREE.Group(); // centro de rotação (piruetas e saltos)
+/* ---------- robô de capuz: moletom cinza, visor preto, olhos rosados, tênis ---------- */
+function buildRobot(_christmas: boolean) {
+  const knit = knitTexture();
+  const hoodie = new THREE.MeshStandardMaterial({ color: 0x55575c, roughness: 0.97, bumpMap: knit, bumpScale: 1.6, envMapIntensity: 0.3 });
+  const hoodieIn = new THREE.MeshStandardMaterial({ color: 0x3a3b3f, roughness: 1, side: THREE.BackSide, bumpMap: knit, bumpScale: 1 });
+  const visor = new THREE.MeshPhysicalMaterial({ color: 0x0d0e11, roughness: 0.22, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.08 });
+  const blackMetal = new THREE.MeshPhysicalMaterial({ color: 0x141518, roughness: 0.3, metalness: 0.75, clearcoat: 0.6 });
+  const pants = new THREE.MeshStandardMaterial({ color: 0x1d1e22, roughness: 0.85 });
+  const sole = new THREE.MeshPhysicalMaterial({ color: 0xf6f3f0, roughness: 0.45, clearcoat: 0.4 });
+  const shoe = new THREE.MeshStandardMaterial({ color: 0xf2c9bd, roughness: 0.7 });
+  const cord = new THREE.MeshStandardMaterial({ color: 0xe8b9aa, roughness: 0.6 });
+  // olhos: o tom muda com o assunto (a paleta controla estes três)
+  const glow = new THREE.MeshStandardMaterial({ color: 0xffd0cc, emissive: 0xff6b6b, emissiveIntensity: 2.2, roughness: 0.3 });
+  const glowDim = new THREE.MeshStandardMaterial({ color: 0xff6b6b, emissive: 0xff6b6b, emissiveIntensity: 0.8, transparent: true, opacity: 0.28, depthWrite: false });
+  const orbMat = glow;
+  // mantidos para a troca de cor (cordão e solado de leve)
+  const blue = cord;
+  const lightBlue = new THREE.MeshStandardMaterial({ color: 0xffffff });
+
+  const pivot = new THREE.Group();
   pivot.position.y = 0.68;
   const inner = new THREE.Group();
   inner.position.y = -0.68;
   pivot.add(inner);
 
-  /* corpo em forma de ovo: base branca, gola azul */
-  const eggGeo = new THREE.SphereGeometry(0.62, 64, 48);
-  const egg = new THREE.Mesh(eggGeo, white);
-  egg.scale.set(1, 1.15, 0.95);
-  inner.add(egg);
-  const collar = new THREE.Mesh(new THREE.SphereGeometry(0.635, 64, 32, 0, Math.PI * 2, 0, 1.25), blue);
-  collar.scale.set(1, 1.15, 0.95);
-  inner.add(collar);
-  const tongue = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.25, 8, 24), blue);
-  tongue.position.set(0, 0.04, 0.55);
-  tongue.scale.set(1, 1, 0.5);
-  tongue.rotation.x = -0.12;
-  inner.add(tongue);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.035, 16, 48), lightBlue);
-  ring.position.set(0, 0.36, 0.5);
-  ring.rotation.x = -0.35;
-  inner.add(ring);
-  const orb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 32, 24), orbMat);
-  orb.position.set(0, 0.36, 0.49);
-  inner.add(orb);
-
-  /* pescoço */
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.2, 32), dark);
-  neck.position.y = 0.8;
-  inner.add(neck);
-
-  /* cabeça */
-  const head = new THREE.Group();
-  head.position.y = 1.32;
-  inner.add(head);
-  head.add(new THREE.Mesh(new RoundedBoxGeometry(1.5, 1.08, 1.0, 8, 0.3), white));
-
-  const screen = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(roundedRect(1.16, 0.74, 0.24), {
-      depth: 0.04,
-      bevelEnabled: true,
-      bevelThickness: 0.03,
-      bevelSize: 0.03,
-      bevelSegments: 4,
-      curveSegments: 24,
-    }),
-    screenMat
-  );
-  screen.position.z = 0.45;
-  head.add(screen);
-
-  // olhos felizes em arco
-  const eyes = new THREE.Group();
-  eyes.position.z = 0.535;
-  const eyeGeo = new THREE.TorusGeometry(0.13, 0.032, 16, 40, Math.PI);
+  /* tênis */
   for (const sx of [-1, 1]) {
-    const eye = new THREE.Mesh(eyeGeo, glow);
-    eye.position.set(sx * 0.24, -0.06, 0);
-    eyes.add(eye);
+    const foot = new THREE.Group();
+    foot.position.set(sx * 0.27, -0.9, 0.08);
+    foot.rotation.y = sx * 0.12;
+    const s = new THREE.Mesh(new RoundedBoxGeometry(0.36, 0.1, 0.62, 4, 0.05), sole);
+    s.position.y = -0.0;
+    const up = new THREE.Mesh(new THREE.SphereGeometry(0.2, 32, 20, 0, Math.PI * 2, 0, Math.PI / 2), shoe);
+    up.scale.set(0.92, 0.7, 1.45);
+    up.position.set(0, 0.05, 0.02);
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.02), visor);
+    tip.position.set(sx * 0.15, 0.02, 0.18);
+    foot.add(s, up, tip);
+    inner.add(foot);
+  }
+
+  /* calça preta com barra cinza dobrada */
+  for (const sx of [-1, 1]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.42, 32), pants);
+    leg.position.set(sx * 0.25, -0.6, 0.02);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.24, 0.12, 32), hoodie);
+    cuff.position.set(sx * 0.25, -0.78, 0.02);
+    inner.add(leg, cuff);
+  }
+
+  /* moletom: corpo em sino, barra canelada, bolso canguru */
+  const body = new THREE.Mesh(
+    bell([
+      [0.0, -0.44],
+      [0.6, -0.44],
+      [0.64, -0.34],
+      [0.66, -0.1],
+      [0.62, 0.15],
+      [0.52, 0.32],
+      [0.3, 0.42],
+      [0.0, 0.44],
+    ]),
+    hoodie
+  );
+  body.scale.z = 0.82;
+  inner.add(body);
+  const hem = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.06, 16, 64), hoodie);
+  hem.rotation.x = Math.PI / 2;
+  hem.scale.y = 0.82;
+  hem.position.y = -0.42;
+  inner.add(hem);
+  const pocket = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.3, 0.08, 4, 0.04), hoodie);
+  pocket.position.set(0, -0.2, 0.5);
+  pocket.rotation.x = -0.12;
+  inner.add(pocket);
+
+  /* cordões do capuz */
+  for (const sx of [-1, 1]) {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.42, 8), cord);
+    c.position.set(sx * 0.1, 0.18, 0.47);
+    c.rotation.z = sx * 0.05;
+    c.rotation.x = -0.25;
+    const end = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.05, 8), sole);
+    end.position.set(sx * 0.11, -0.04, 0.52);
+    inner.add(c, end);
+  }
+
+  /* cabeça: capuz + visor preto + olhos em pílula */
+  const head = new THREE.Group();
+  head.position.y = 1.02;
+  head.scale.setScalar(1.12);
+  inner.add(head);
+  const OPEN = 1.05; // abertura do capuz na frente (rad)
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.74, 64, 48, Math.PI / 2 + OPEN, Math.PI * 2 - OPEN * 2, 0, 2.35), hoodie);
+  hood.scale.set(1.02, 1, 1.02);
+  const hoodInside = new THREE.Mesh(new THREE.SphereGeometry(0.72, 64, 48, Math.PI / 2 + OPEN, Math.PI * 2 - OPEN * 2, 0, 2.35), hoodieIn);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.055, 16, 64), hoodie);
+  rim.position.set(0, -0.03, 0.42);
+  rim.scale.set(1, 1.05, 1);
+  head.add(hood, hoodInside, rim);
+  const face = new THREE.Mesh(new RoundedBoxGeometry(1.08, 0.86, 0.9, 10, 0.38), visor);
+  face.position.set(0, -0.06, 0.1);
+  head.add(face);
+  const eyes = new THREE.Group();
+  eyes.position.set(0, -0.02, 0.56);
+  for (const sx of [-1, 1]) {
+    const e = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.12, 8, 16), glow);
+    e.position.x = sx * 0.21;
+    e.scale.z = 0.4;
+    const halo = new THREE.Mesh(new THREE.CircleGeometry(0.13, 32), glowDim);
+    halo.scale.y = 1.5;
+    halo.position.set(sx * 0.21, 0, -0.01);
+    eyes.add(halo, e);
   }
   head.add(eyes);
 
-  // cantoneiras da tela
-  const hBar = new THREE.BoxGeometry(0.09, 0.018, 0.01);
-  const vBar = new THREE.BoxGeometry(0.018, 0.09, 0.01);
-  for (const sx of [-1, 1]) {
-    for (const sy of [-1, 1]) {
-      const h = new THREE.Mesh(hBar, glowDim);
-      h.position.set(sx * 0.405, sy * 0.25, 0.535);
-      const v = new THREE.Mesh(vBar, glowDim);
-      v.position.set(sx * 0.441, sy * 0.214, 0.535);
-      head.add(h, v);
-    }
-  }
+  /* colarinho entre capuz e corpo */
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.11, 16, 48), hoodie);
+  collar.rotation.x = Math.PI / 2;
+  collar.position.y = 0.46;
+  inner.add(collar);
 
-  // fones laterais + antenas
-  for (const sx of [-1, 1]) {
-    const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.16, 40), blue);
-    pod.rotation.z = Math.PI / 2;
-    pod.position.x = sx * 0.77;
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 40), lightBlue);
-    cap.rotation.z = Math.PI / 2;
-    cap.position.x = sx * 0.86;
-    const antenna = new THREE.Mesh(new THREE.SphereGeometry(0.1, 32, 24), blue);
-    antenna.scale.set(0.75, 2.6, 0.75);
-    antenna.position.set(sx * 0.86, 0.5, 0.02);
-    antenna.rotation.z = -sx * 0.45;
-    head.add(pod, cap, antenna);
-  }
-
-  /* gorro de Papai Noel (temporada de Natal) */
-  const hatMats: THREE.Material[] = [];
-  if (christmas) {
-    const red = new THREE.MeshStandardMaterial({ color: 0xa50d14, roughness: 0.75, envMapIntensity: 0.35 });
-    const fur = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 });
-    hatMats.push(red, fur);
-    const hat = new THREE.Group();
-    hat.position.set(0.02, 0.55, 0);
-    hat.rotation.z = -0.16;
-    const brim = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.12, 20, 64), fur);
-    brim.rotation.x = Math.PI / 2;
-    brim.scale.set(1, 0.74, 1);
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.5, 0.5, 48), red);
-    body.scale.z = 0.74;
-    body.position.y = 0.3;
-    const joint = new THREE.Mesh(new THREE.SphereGeometry(0.2, 32, 16), red);
-    joint.scale.z = 0.74;
-    joint.position.y = 0.55;
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.5, 40), red);
-    tip.rotation.z = -1.3;
-    tip.position.set(0.24, 0.62, 0);
-    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.12, 32, 20), fur);
-    pom.position.set(0.49, 0.68, 0);
-    hat.add(brim, body, joint, tip, pom);
-    head.add(hat);
-  }
-
-  /* braços flutuantes */
+  /* braços: manga larga + punho + mão robótica preta */
   const makeArm = (side: 1 | -1) => {
     const arm = new THREE.Group();
-    arm.position.set(side * 0.7, 0.42, 0.05);
-    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.17, 32, 24), blue);
-    shoulder.scale.set(1, 0.85, 1);
-    shoulder.position.x = side * 0.08;
-    const fore = new THREE.Mesh(new THREE.SphereGeometry(0.15, 32, 24), white);
-    fore.scale.set(1, 2.3, 1);
-    fore.position.set(side * 0.12, -0.36, 0);
-    arm.add(shoulder, fore);
+    arm.position.set(side * 0.56, 0.3, 0.02);
+    const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.42, 10, 24), hoodie);
+    sleeve.position.set(side * 0.06, -0.3, 0);
+    sleeve.rotation.z = side * 0.18;
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.1, 24), hoodie);
+    cuff.position.set(side * 0.13, -0.62, 0.02);
+    cuff.rotation.z = side * 0.18;
+    const hand = new THREE.Group();
+    hand.position.set(side * 0.15, -0.74, 0.04);
+    const palm = new THREE.Mesh(new RoundedBoxGeometry(0.16, 0.13, 0.1, 3, 0.03), blackMetal);
+    hand.add(palm);
+    for (let i = 0; i < 4; i++) {
+      const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.09, 4, 8), blackMetal);
+      f.position.set((i - 1.5) * 0.04, -0.11, 0.01);
+      f.rotation.x = 0.25;
+      hand.add(f);
+    }
+    const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.02, 0.07, 4, 8), blackMetal);
+    thumb.position.set(-side * 0.09, -0.04, 0.04);
+    thumb.rotation.z = -side * 0.7;
+    hand.add(thumb);
+    arm.add(sleeve, cuff, hand);
     inner.add(arm);
     return arm;
   };
@@ -207,14 +230,14 @@ function buildRobot(christmas: boolean) {
     pivot.traverse((o) => {
       if (o instanceof THREE.Mesh) o.geometry.dispose();
     });
-    [white, blue, lightBlue, screenMat, glow, glowDim, orbMat, dark, ...hatMats].forEach((m) => m.dispose());
+    [hoodie, hoodieIn, visor, blackMetal, pants, sole, shoe, cord, glow, glowDim, lightBlue].forEach((m) => m.dispose());
+    knit.dispose();
   };
 
   return { pivot, inner, head, eyes, armL, armR, orbMat, blue, lightBlue, glow, glowDim, dispose };
 }
 
-
-/* ---------- base arredondada (pedestal) ---------- */
+/* ---------- base dourada em dois andares ---------- */
 const BASE_TOP = -0.95;
 
 /** Perfil de um disco com bordas arredondadas, girado em torno do eixo Y */
@@ -233,76 +256,40 @@ function roundedPuck(r: number, h: number, rad: number) {
 }
 
 function buildBase() {
-  const lowerMat = new THREE.MeshPhysicalMaterial({ color: 0x0e0e0e, roughness: 0.3, metalness: 0.3, clearcoat: 1, clearcoatRoughness: 0.2 });
-  const upperMat = new THREE.MeshPhysicalMaterial({ color: 0x1b1b1b, roughness: 0.2, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08 });
-  const goldMat = new THREE.MeshPhysicalMaterial({ color: 0xf4f4f0, roughness: 0.2, metalness: 0.1, clearcoat: 1 });
-  const glowMat = new THREE.MeshStandardMaterial({ color: 0xdaff6e, emissive: 0xb8ff2e, emissiveIntensity: 2 });
-  const dotMat = new THREE.MeshStandardMaterial({ color: 0xe6ff9a, emissive: 0xc8ff3a, emissiveIntensity: 2 });
-
-  // feixe de luz suave saindo da base
-  const grad = document.createElement("canvas");
-  grad.width = 4;
-  grad.height = 64;
-  const g = grad.getContext("2d")!;
-  const lg = g.createLinearGradient(0, 0, 0, 64);
-  lg.addColorStop(0, "rgba(255,255,255,0)");
-  lg.addColorStop(1, "rgba(255,255,255,1)");
-  g.fillStyle = lg;
-  g.fillRect(0, 0, 4, 64);
-  const beamTex = new THREE.CanvasTexture(grad);
-  const beamMat = new THREE.MeshBasicMaterial({
-    color: 0xd6f35b,
-    map: beamTex,
-    transparent: true,
-    opacity: 0.22,
-    blending: THREE.NormalBlending,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false });
+  const goldMat = new THREE.MeshPhysicalMaterial({ color: 0xe2b56a, roughness: 0.22, metalness: 1, clearcoat: 0.6, clearcoatRoughness: 0.15 });
+  const goldTop = new THREE.MeshPhysicalMaterial({ color: 0xf1d59a, roughness: 0.18, metalness: 1, clearcoat: 0.8 });
+  const shadowMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false });
+  // sem feixe nem brilho nesta base: ficam só para a troca de cor não quebrar
+  const glowMat = new THREE.MeshStandardMaterial();
+  const dotMat = new THREE.MeshStandardMaterial();
+  const beamMat = new THREE.MeshBasicMaterial();
 
   const base = new THREE.Group();
-
-  const lower = new THREE.Mesh(roundedPuck(1.25, 0.2, 0.08), lowerMat);
-  lower.position.y = BASE_TOP - 0.4;
-  const goldBand = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.03, 16, 96), goldMat);
-  goldBand.rotation.x = Math.PI / 2;
-  goldBand.position.y = BASE_TOP - 0.3;
-  const upper = new THREE.Mesh(roundedPuck(1.0, 0.22, 0.1), upperMat);
-  upper.position.y = BASE_TOP - 0.22;
-  const goldRim = new THREE.Mesh(new THREE.TorusGeometry(0.93, 0.022, 16, 96), goldMat);
-  goldRim.rotation.x = Math.PI / 2;
-  goldRim.position.y = BASE_TOP - 0.005;
-  const glowRing = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.018, 12, 96), glowMat);
-  glowRing.rotation.x = Math.PI / 2;
-  glowRing.position.y = BASE_TOP + 0.005;
-
-  // pontos dourados girando em volta
+  const lower = new THREE.Mesh(roundedPuck(1.55, 0.18, 0.07), goldMat);
+  lower.position.y = BASE_TOP - 0.38;
+  const lowerTop = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 1.48, 0.01, 96), goldTop);
+  lowerTop.position.y = BASE_TOP - 0.2;
+  const upper = new THREE.Mesh(roundedPuck(1.05, 0.2, 0.07), goldMat);
+  upper.position.y = BASE_TOP - 0.2;
+  const upperTop = new THREE.Mesh(new THREE.CylinderGeometry(0.99, 0.99, 0.01, 96), goldTop);
+  upperTop.position.y = BASE_TOP - 0.0;
   const dots = new THREE.Group();
-  dots.position.y = BASE_TOP + 0.01;
-  const dotGeo = new THREE.SphereGeometry(0.035, 12, 8);
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    const d = new THREE.Mesh(dotGeo, dotMat);
-    d.position.set(Math.cos(a) * 0.8, 0, Math.sin(a) * 0.8);
-    dots.add(d);
-  }
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(1.7, 64), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.14, depthWrite: false }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = BASE_TOP - 0.385;
+  floor.scale.set(1, 1, 0.55);
 
-  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 1.7, 64, 1, true), beamMat);
-  beam.position.y = BASE_TOP + 0.85;
-
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.5, 48), shadowMat);
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.62, 48), shadowMat);
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = BASE_TOP + 0.012;
 
-  base.add(lower, goldBand, upper, goldRim, glowRing, dots, beam, shadow);
+  base.add(floor, lower, lowerTop, upper, upperTop, dots, shadow);
 
   const dispose = () => {
     base.traverse((o) => {
       if (o instanceof THREE.Mesh) o.geometry.dispose();
     });
-    [lowerMat, upperMat, goldMat, glowMat, dotMat, beamMat, shadowMat].forEach((m) => m.dispose());
-    beamTex.dispose();
+    [goldMat, goldTop, glowMat, dotMat, beamMat, shadowMat, floor.material as THREE.Material].forEach((m) => m.dispose());
   };
 
   return { base, dots, shadow, shadowMat, beamMat, glowMat, dotMat, dispose };
@@ -350,14 +337,14 @@ export function Robot3D({ mode, tint = "default", christmas = false, width, heig
     key.position.set(3, 5, 6);
     const rimPurple = new THREE.DirectionalLight(0xffffff, 1.4);
     rimPurple.position.set(-4, 2, -3);
-    const rimGold = new THREE.DirectionalLight(0xd6f35b, 1.4);
+    const rimGold = new THREE.DirectionalLight(0xffffff, 1.1);
     rimGold.position.set(4, 1.5, -3);
     scene.add(key, rimPurple, rimGold);
 
     // câmera levemente de cima, para ver o topo da base
     const camera = new THREE.PerspectiveCamera(30, width / height, 0.1, 50);
-    camera.position.set(0, 2.4, 8.6);
-    camera.lookAt(0, 0.62, 0);
+    camera.position.set(0, 1.6, 8.4);
+    camera.lookAt(0, 0.25, 0);
 
     const robot = buildRobot(christmas);
     const pedestal = buildBase();
@@ -365,7 +352,7 @@ export function Robot3D({ mode, tint = "default", christmas = false, width, heig
 
     // informa onde fica o topo da cabeça (para o balão de fala)
     camera.updateMatrixWorld();
-    const top = new THREE.Vector3(0, christmas ? 2.8 : 2.15, 0).project(camera);
+    const top = new THREE.Vector3(0, 1.75, 0).project(camera);
     headTopRef.current?.(((1 - top.y) / 2) * height);
 
     const colors = Object.fromEntries(

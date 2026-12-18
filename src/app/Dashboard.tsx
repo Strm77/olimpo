@@ -48,6 +48,7 @@ export function Dashboard({
   const [tasks, setTasks] = usePersisted<Task[]>("tarefas", []);
   const [fundo, setFundo] = usePersisted<Fundo>("ui:fundo", "escuro");
   const claro = fundo === "claro";
+  const isHome = active === "home";
   const shark = useSharkStore();
   const cofrinho = useCofrinhoStore(shark.incomes); // pagamentos do Shark entram como receita
   const stefanini = useStefaniniStore();
@@ -387,7 +388,7 @@ export function Dashboard({
               claro ? "md:text-ink" : "md:text-white"
             )}
           >
-            <div className="flex min-w-0 flex-1 items-center gap-2.5 md:flex-none">
+            <div className={cn("flex min-w-0 flex-1 items-center gap-2.5 md:flex-none", isHome && "md:sr-only")}>
               <img src={logoCoelho} alt="" aria-hidden className="h-9 w-9 shrink-0 object-contain max-[379px]:hidden md:hidden" draggable={false} />
               <div className="min-w-0">
                 <p className={cn("truncate text-xs text-white/55 md:text-sm", claro ? "md:text-neutral-500" : "md:text-white/55")}>
@@ -396,7 +397,7 @@ export function Dashboard({
                 <h1 className="truncate text-[26px] font-light leading-tight tracking-tight md:text-4xl">{current.label}</h1>
               </div>
             </div>
-            <div className="flex shrink-0 items-center gap-1.5 md:ml-auto md:flex-wrap md:justify-end md:gap-2">
+            <div className={cn("flex shrink-0 items-center gap-1.5 md:flex-wrap md:gap-2", isHome ? "md:flex-1" : "md:ml-auto md:justify-end")}>
               <button
                 onClick={() => setDrawer(true)}
                 aria-label="Abrir painel"
@@ -405,23 +406,28 @@ export function Dashboard({
               >
                 <PanelLeftOpen className="h-[18px] w-[18px]" />
               </button>
-              <BgSwitch value={fundo} onChange={setFundo} className="max-md:hidden" />
               <ModeToggle adaptive locked={locked} onLock={lockToggle} onChill={() => setGlass("chill")} />
+              <BgSwitch value={fundo} onChange={setFundo} className="max-md:hidden" />
               <button
                 onClick={() => setActive("perfil")}
                 aria-label="Abrir meu perfil"
                 aria-current={active === "perfil" ? "page" : undefined}
-                className="flex items-center gap-2.5 rounded-full bg-white/10 p-0.5 transition-colors md:bg-white md:text-ink md:p-1 md:hover:bg-white/70 lg:py-1.5 lg:pl-1.5 lg:pr-3"
+                className={cn(
+                  "flex items-center gap-2.5 rounded-full bg-white/10 p-0.5 transition-colors",
+                  isHome
+                    ? cn("md:ml-auto md:flex-row-reverse md:bg-transparent md:p-0", claro ? "md:text-ink" : "md:text-white")
+                    : "md:bg-white md:text-ink md:p-1 md:hover:bg-white/70 lg:py-1.5 lg:pl-1.5 lg:pr-3"
+                )}
               >
-                <Avatar user={account} className="h-9 w-9" />
-                <span className="hidden text-left leading-tight lg:block">
-                  <span className="block text-[11px] text-neutral-500">@{account.login}</span>
-                  <span className="block max-w-[140px] truncate text-sm">{user.name}</span>
+                <Avatar user={account} className={cn("h-9 w-9", isHome && "md:h-12 md:w-12")} />
+                <span className={cn("hidden leading-tight lg:block", isHome ? "text-right" : "text-left")}>
+                  <span className={cn("block text-[11px]", isHome && !claro ? "text-white/50" : "text-neutral-500")}>{isHome ? account.login : `@${account.login}`}</span>
+                  <span className="block max-w-[180px] truncate text-sm">{user.name}</span>
                 </span>
-                <MoreHorizontal className="ml-2 hidden h-4 w-4 text-neutral-500 lg:block" />
+                {!isHome && <MoreHorizontal className="ml-2 hidden h-4 w-4 text-neutral-500 lg:block" />}
               </button>
-              <Button variant="dark" onClick={onLogout} title="Sair" className={cn("h-10 w-10 bg-white/10 px-0 md:h-11 md:w-auto md:px-4", claro ? "md:bg-ink" : "md:bg-white/10")}>
-                <LogOut /> <span className="max-md:sr-only">Sair</span>
+              <Button variant="dark" onClick={onLogout} title="Sair" className={cn("h-10 w-10 bg-white/10 px-0 md:h-11", isHome ? "md:w-11 md:px-0" : "md:w-auto md:px-4", claro ? "md:bg-ink" : "md:bg-white/10")}>
+                <LogOut /> <span className={isHome ? "sr-only" : "max-md:sr-only"}>Sair</span>
               </Button>
             </div>
           </header>
