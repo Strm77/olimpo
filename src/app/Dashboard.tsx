@@ -4,7 +4,8 @@
  * Os estados dos menus ficam aqui para não se perderem ao trocar de menu.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowUpRight, Asterisk, Bell, ChevronDown, LogOut, MoreHorizontal, PanelLeftClose, PanelLeftOpen, WifiOff, X } from "lucide-react";
+import { ArrowUpRight, Bell, ChevronDown, LogOut, MoreHorizontal, PanelLeftClose, PanelLeftOpen, WifiOff, X } from "lucide-react";
+import logoCoelho from "@/assets/logo-coelho.png";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SidePanel } from "@/app/SidePanel";
@@ -311,7 +312,7 @@ export function Dashboard({
         <aside className="sticky top-[max(1rem,var(--safe-top))] hidden h-[calc(100dvh-max(1rem,var(--safe-top))-max(1rem,var(--safe-bottom)))] shrink-0 overflow-hidden rounded-[30px] bg-ink text-white md:flex">
           {/* trilho de ícones (rola quando falta altura, como no celular deitado) */}
           <div className="flex w-[76px] flex-col items-center gap-3 overflow-y-auto border-r [&>*]:shrink-0 border-white/10 py-5 [scrollbar-width:none]">
-            <Asterisk className="mb-1 h-10 w-10 shrink-0 text-acid" strokeWidth={3} aria-label="Nox Aurea" />
+            <img src={logoCoelho} alt="Olimpo" className="mb-1 h-11 w-11 shrink-0 object-contain" draggable={false} />
             <button
               onClick={() => setPanelOpen((o) => !o)}
               aria-label={panelOpen ? "Esconder painel" : "Mostrar painel"}
@@ -380,7 +381,7 @@ export function Dashboard({
             )}
           >
             <div className="flex min-w-0 flex-1 items-center gap-2.5 md:flex-none">
-              <Asterisk className="h-8 w-8 shrink-0 text-acid max-[379px]:hidden md:hidden" strokeWidth={3} aria-hidden />
+              <img src={logoCoelho} alt="" aria-hidden className="h-9 w-9 shrink-0 object-contain max-[379px]:hidden md:hidden" draggable={false} />
               <div className="min-w-0">
                 <p className="truncate text-xs text-white/55 md:text-sm md:text-neutral-500">
                   {greeting}, {user.name}
@@ -530,7 +531,7 @@ export function Dashboard({
             className="absolute inset-y-0 left-0 flex w-[320px] max-w-[86vw] flex-col gap-3 overflow-y-auto overscroll-contain rounded-r-[30px] bg-ink p-3 pb-[max(0.75rem,var(--safe-bottom))] pl-[max(0.75rem,var(--safe-left))] pt-[max(0.75rem,var(--safe-top))] text-white shadow-2xl animate-in slide-in-from-left duration-300 ease-out [scrollbar-width:none]"
           >
             <div className="flex items-center justify-between px-1 pt-1">
-              <Asterisk className="h-8 w-8 text-acid" strokeWidth={3} aria-hidden />
+              <img src={logoCoelho} alt="" aria-hidden className="h-9 w-9 object-contain" draggable={false} />
               <button onClick={() => setDrawer(false)} aria-label="Fechar" className="grid h-10 w-10 place-items-center rounded-full bg-white/10 hover:bg-white/20">
                 <X className="h-4 w-4" />
               </button>
