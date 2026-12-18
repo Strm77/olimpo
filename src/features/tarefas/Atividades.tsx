@@ -11,6 +11,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { Check, ChevronDown, Clock, Pencil, Plus, RotateCcw, Trash2, X, AlarmClockPlus } from "lucide-react";
 import { usePersisted } from "@/lib/storage";
 import type { Task, TaskGroup } from "./TaskBlocks";
+import type { Activity, Client } from "@/features/stefanini2/crm/model";
 import {
   addDays,
   areaStats,
@@ -186,6 +187,7 @@ const CSS = `
 .tb .blk.m .acts .ok,.tb .blk.s .acts .ok{flex:1}
 .tb .blk.m .acts .sec,.tb .blk.s .acts .sec{width:40px;padding:0}
 .tb .blk .tag{display:inline-flex;align-items:center;gap:6px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:5px 11px;white-space:nowrap}
+.tb .blk .tag.crm{letter-spacing:.04em;text-transform:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .tb .blk .daybig{font-weight:900;font-size:34px;line-height:.85;letter-spacing:-.05em;text-align:right}
 .tb .blk .daysub{font-size:11px;font-weight:800;letter-spacing:.14em;text-align:right;opacity:.75;margin-top:4px;white-space:nowrap}
 .tb .menu{position:absolute;z-index:20;right:12px;bottom:66px;background:#0d0d0d;color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:6px;display:grid;gap:2px;min-width:150px;box-shadow:0 18px 40px rgba(0,0,0,.6)}
@@ -214,7 +216,7 @@ const CSS = `
   .tb .grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:64px;gap:8px}
   .tb .blk{padding:14px;border-radius:24px}
   .tb .blk.xl .t{font-size:36px}.tb .blk.l .t{font-size:26px}.tb .blk.m .t{font-size:18px;letter-spacing:-.03em}.tb .blk.s .t{font-size:16px;letter-spacing:-.02em}
-  .tb .blk.m .prio,.tb .blk.s .prio{display:none}
+  .tb .blk.m .prio,.tb .blk.s .prio,.tb .blk.s .crm{display:none}
   .tb .blk .acts .lbl{display:none}.tb .blk .acts .ok{flex:1}.tb .blk .acts .sec{width:40px;padding:0}
   .tb .blk .daybig{font-size:26px}
 }
@@ -239,8 +241,70 @@ type Draft = { text: string; desc: string; due: string; prio: Prio; group: TaskG
 /** a próxima sexta (se hoje é sexta, a da semana que vem) */
 const nextFriday = (t: Date) => addDays(t, ((5 - t.getDay() + 7) % 7) || 7);
 
-export function Atividades({ tasks, setTasks }: { tasks: Task[]; setTasks: Dispatch<SetStateAction<Task[]>> }) {
+/* ---------- ponte com o CRM do Stefanini: as atividades de lá aparecem aqui, sem cópia ---------- */
+const CRM_ATIV = "stefanini3:crm:atividades";
+const CRM_CLIENTES = "stefanini3:crm:clientes";
+/** id numérico negativo e estável para a atividade do CRM (as tarefas usam ids positivos) */
+const crmNum = (id: string) => {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (Math.imul(h, 31) + id.charCodeAt(i)) | 0;
+  return -(Math.abs(h) + 1);
+};
+function actToTask(a: Activity, clientName: string): Task {
+  return {
+    id: crmNum(a.id),
+    crmId: a.id,
+    fonte: ["CRM", a.tipo, clientName].filter(Boolean).join(" · "),
+    text: a.titulo,
+    desc: a.descricao || undefined,
+    done: a.status === "concluida",
+    group: "stefanini",
+    due: a.vencimento || undefined,
+    prio: a.prioridade,
+    doneAt: a.concluidaEm,
+    createdAt: a.criadoEm,
+  };
+}
+function taskToAct(a: Activity, t: Task): Activity {
+  const status: Activity["status"] = t.done ? "concluida" : a.status === "concluida" || a.status === "cancelada" ? "pendente" : a.status;
+  return {
+    ...a,
+    titulo: t.text,
+    descricao: t.desc ?? "",
+    vencimento: t.due ?? "",
+    prioridade: t.prio ?? a.prioridade,
+    status,
+    concluidaEm: t.done ? (t.doneAt ?? a.concluidaEm ?? new Date().toISOString()) : undefined,
+  };
+}
+
+export function Atividades({ tasks: realTasks, setTasks: setRealTasks }: { tasks: Task[]; setTasks: Dispatch<SetStateAction<Task[]>> }) {
   useArchivo();
+  const [crmActs, setCrmActs] = usePersisted<Activity[]>(CRM_ATIV, []);
+  const [crmClients] = usePersisted<Client[]>(CRM_CLIENTES, []);
+  /* uma lista só na tela: tarefas + atividades abertas ou concluídas do CRM (canceladas ficam de fora) */
+  const crmTasks = useMemo(() => {
+    const nome = new Map(crmClients.map((c) => [c.id, c.fantasia || c.nome]));
+    return crmActs.filter((a) => a.status !== "cancelada").map((a) => actToTask(a, a.clientId ? nome.get(a.clientId) ?? "" : ""));
+  }, [crmActs, crmClients]);
+  const tasks = useMemo(() => [...realTasks, ...crmTasks], [realTasks, crmTasks]);
+  /** grava de volta só o que mudou: tarefas na lista de tarefas, atividades no CRM (apagar aqui = cancelar lá) */
+  const setTasks: Dispatch<SetStateAction<Task[]>> = (u) => {
+    const next = typeof u === "function" ? u(tasks) : u;
+    const real = next.filter((t) => !t.crmId);
+    if (real.length !== realTasks.length || real.some((t, i) => t !== realTasks[i])) setRealTasks(real);
+    const byCrm = new Map(next.filter((t) => t.crmId).map((t) => [t.crmId!, t]));
+    const before = new Map(crmTasks.map((t) => [t.crmId!, t]));
+    const changed = new Map<string, Activity>();
+    for (const a of crmActs) {
+      const t = byCrm.get(a.id);
+      if (a.status === "cancelada") {
+        if (t) changed.set(a.id, taskToAct(a, t)); // desfazer um "apagar"
+      } else if (!t) changed.set(a.id, { ...a, status: "cancelada", concluidaEm: undefined });
+      else if (t !== before.get(a.id)) changed.set(a.id, taskToAct(a, t));
+    }
+    if (changed.size) setCrmActs((l) => l.map((a) => changed.get(a.id) ?? a));
+  };
   const [areaId, setArea] = usePersisted<TaskGroup>("tarefas:area", "stefanini");
   const [sort, setSort] = usePersisted<SortMode>("tarefas:ordem", "urgencia");
   const area = areaOf(areaId);
@@ -593,6 +657,11 @@ function Block({
           ) : (
             <span className="tag prio" style={dark ? { background: "#242424", color: "#a5a5a0" } : { background: "rgba(0,0,0,.12)", color: "#000" }}>
               {t.prio === "alta" ? "Alta" : t.prio === "media" ? "Média" : "Baixa"}
+            </span>
+          )}
+          {t.fonte && (
+            <span className="tag crm" title={t.fonte} style={dark ? { background: "#242424", color: "#a5a5a0" } : { background: "rgba(0,0,0,.12)", color: "#000" }}>
+              {t.fonte}
             </span>
           )}
           {!t.due && (

@@ -20,6 +20,10 @@ export interface Task {
   doneAt?: string;
   /** quando foi criada (ISO) */
   createdAt?: string;
+  /** só no menu Atividades: atividade do CRM do Stefanini exibida como tarefa (nunca gravada na lista de tarefas) */
+  crmId?: string;
+  /** só no menu Atividades: de onde veio (ex.: "CRM · Reunião · CAIXA") */
+  fonte?: string;
 }
 
 /** Cores de cada grupo: pessoal = verde, Stefanini = azul, Shark = roxo */
