@@ -295,7 +295,7 @@ export function Dashboard({
   return (
     <div
       className={cn(
-        "theme-lime min-h-full bg-[#e6e6e2] font-outfit",
+        "theme-lime min-h-full bg-[#0a0a0a] font-outfit",
         /* margens: no celular o cabeçalho cuida do topo e a barra de abas do rodapé; no modo paisagem respeita a Dynamic Island nas laterais */
         "pb-[calc(var(--tabbar-h)+var(--safe-bottom)+1.25rem)] pl-[max(0.75rem,var(--safe-left))] pr-[max(0.75rem,var(--safe-right))]",
         "md:pb-[max(1rem,var(--safe-bottom))] md:pl-[max(1rem,var(--safe-left))] md:pr-[max(1rem,var(--safe-right))] md:pt-[max(1rem,var(--safe-top))]",
@@ -306,10 +306,10 @@ export function Dashboard({
       )}
     >
       {/* faixa escura atrás da barra de status do iPhone (app instalado): o relógio e a bateria ficam sempre legíveis */}
-      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[var(--safe-top)] bg-ink" />
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[var(--safe-top)] bg-[#070707]" />
       <div className="flex gap-4">
         {/* ---------- painel lateral preto ---------- */}
-        <aside className="sticky top-[max(1rem,var(--safe-top))] hidden h-[calc(100dvh-max(1rem,var(--safe-top))-max(1rem,var(--safe-bottom)))] shrink-0 overflow-hidden rounded-[30px] bg-ink text-white md:flex">
+        <aside className="sticky top-[max(1rem,var(--safe-top))] hidden h-[calc(100dvh-max(1rem,var(--safe-top))-max(1rem,var(--safe-bottom)))] shrink-0 overflow-hidden rounded-[30px] bg-[#070707] text-white md:flex">
           {/* trilho de ícones (rola quando falta altura, como no celular deitado) */}
           <div className="flex w-[76px] flex-col items-center gap-3 overflow-y-auto border-r [&>*]:shrink-0 border-white/10 py-5 [scrollbar-width:none]">
             <img src={logoCoelho} alt="Olimpo" className="mb-1 h-11 w-11 shrink-0 object-contain" draggable={false} />
@@ -376,14 +376,14 @@ export function Dashboard({
           {/* celular: barra superior preta e fixa (abaixo da Dynamic Island); computador: cabeçalho claro de sempre */}
           <header
             className={cn(
-              "sticky top-0 z-30 -mx-3 mb-3 flex items-center gap-3 rounded-b-[28px] bg-ink px-4 pb-3.5 pt-[calc(var(--safe-top)+0.75rem)] text-white shadow-[0_10px_30px_-18px_rgba(0,0,0,0.6)]",
-              "md:static md:mx-0 md:mb-0 md:flex-wrap md:items-start md:gap-4 md:rounded-none md:bg-transparent md:px-3 md:pb-4 md:pt-2 md:text-inherit md:shadow-none"
+              "sticky top-0 z-30 -mx-3 mb-3 flex items-center gap-3 rounded-b-[28px] bg-[#070707] px-4 pb-3.5 pt-[calc(var(--safe-top)+0.75rem)] text-white shadow-[0_10px_30px_-18px_rgba(0,0,0,0.6)]",
+              "md:static md:mx-0 md:mb-0 md:flex-wrap md:items-start md:gap-4 md:rounded-none md:bg-transparent md:px-3 md:pb-4 md:pt-2 md:text-white md:shadow-none"
             )}
           >
             <div className="flex min-w-0 flex-1 items-center gap-2.5 md:flex-none">
               <img src={logoCoelho} alt="" aria-hidden className="h-9 w-9 shrink-0 object-contain max-[379px]:hidden md:hidden" draggable={false} />
               <div className="min-w-0">
-                <p className="truncate text-xs text-white/55 md:text-sm md:text-neutral-500">
+                <p className="truncate text-xs text-white/55 md:text-sm md:text-white/55">
                   {greeting}, {user.name}
                 </p>
                 <h1 className="truncate text-[26px] font-light leading-tight tracking-tight md:text-4xl">{current.label}</h1>
@@ -403,7 +403,7 @@ export function Dashboard({
                 onClick={() => setActive("perfil")}
                 aria-label="Abrir meu perfil"
                 aria-current={active === "perfil" ? "page" : undefined}
-                className="flex items-center gap-2.5 rounded-full bg-white/10 p-0.5 transition-colors md:bg-white md:p-1 md:hover:bg-white/70 lg:py-1.5 lg:pl-1.5 lg:pr-3"
+                className="flex items-center gap-2.5 rounded-full bg-white/10 p-0.5 transition-colors md:bg-white md:text-ink md:p-1 md:hover:bg-white/70 lg:py-1.5 lg:pl-1.5 lg:pr-3"
               >
                 <Avatar user={account} className="h-9 w-9" />
                 <span className="hidden text-left leading-tight lg:block">
@@ -412,7 +412,7 @@ export function Dashboard({
                 </span>
                 <MoreHorizontal className="ml-2 hidden h-4 w-4 text-neutral-500 lg:block" />
               </button>
-              <Button variant="dark" onClick={onLogout} title="Sair" className="h-10 w-10 bg-white/10 px-0 md:h-11 md:w-auto md:bg-ink md:px-4">
+              <Button variant="dark" onClick={onLogout} title="Sair" className="h-10 w-10 bg-white/10 px-0 md:h-11 md:w-auto md:bg-white/10 md:px-4">
                 <LogOut /> <span className="max-md:sr-only">Sair</span>
               </Button>
             </div>
@@ -460,7 +460,7 @@ export function Dashboard({
 
       {/* ---------- celular: barra de abas inferior (acima do indicador Home) ---------- */}
       <nav aria-label="Menus" className="mobile-tabbar pointer-events-none fixed inset-x-0 bottom-0 z-40 pb-[max(0.5rem,var(--safe-bottom))] pl-[max(0.75rem,var(--safe-left))] pr-[max(0.75rem,var(--safe-right))] md:hidden">
-        <div className="pointer-events-auto mx-auto flex h-[var(--tabbar-h)] max-w-xl items-stretch gap-0.5 rounded-[28px] bg-ink/95 p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.55)] ring-1 ring-white/10 backdrop-blur-xl">
+        <div className="pointer-events-auto mx-auto flex h-[var(--tabbar-h)] max-w-xl items-stretch gap-0.5 rounded-[28px] bg-[#070707]/95 p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.55)] ring-1 ring-white/10 backdrop-blur-xl">
           {VISIBLE_MENUS.map((m) => {
             const on = m.id === active;
             const orb = m.id === "orbital";
@@ -528,7 +528,7 @@ export function Dashboard({
               if (swipe.current !== null && e.changedTouches[0].clientX - swipe.current < -70) setDrawer(false);
               swipe.current = null;
             }}
-            className="absolute inset-y-0 left-0 flex w-[320px] max-w-[86vw] flex-col gap-3 overflow-y-auto overscroll-contain rounded-r-[30px] bg-ink p-3 pb-[max(0.75rem,var(--safe-bottom))] pl-[max(0.75rem,var(--safe-left))] pt-[max(0.75rem,var(--safe-top))] text-white shadow-2xl animate-in slide-in-from-left duration-300 ease-out [scrollbar-width:none]"
+            className="absolute inset-y-0 left-0 flex w-[320px] max-w-[86vw] flex-col gap-3 overflow-y-auto overscroll-contain rounded-r-[30px] bg-[#070707] p-3 pb-[max(0.75rem,var(--safe-bottom))] pl-[max(0.75rem,var(--safe-left))] pt-[max(0.75rem,var(--safe-top))] text-white shadow-2xl animate-in slide-in-from-left duration-300 ease-out [scrollbar-width:none]"
           >
             <div className="flex items-center justify-between px-1 pt-1">
               <img src={logoCoelho} alt="" aria-hidden className="h-9 w-9 object-contain" draggable={false} />

@@ -33,7 +33,7 @@
     /* a cor que aparece ao "puxar" a página no iPhone acompanha a tela aberta */
     background: #050505;
   }
-  html:has(.theme-lime) { background: #e6e6e2; }
+  html:has(.theme-lime) { background: #0a0a0a; }
 }
 
 /* ================= Celular, iPhone e app instalado (PWA) ================= */
