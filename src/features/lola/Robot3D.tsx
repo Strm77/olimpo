@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { loadLola } from "./lolaModel";
+
+/** cor do brilho dos olhos da Lola 3D, por assunto */
+const LOLA_EYES: Record<RobotTint, number> = { default: 0xa855ff, stefanini: 0x4b7bff, shark: 0x9b6bff };
 
 /** Gestos que o robô faz parado sobre a base */
 export type RobotMode = "idle" | "wave" | "spin" | "flip" | "dance" | "nod" | "look";
@@ -36,6 +40,8 @@ interface Robot3DProps {
   height: number;
   /** distância (px) do topo do canvas até a ponta das antenas — usada para posicionar o balão */
   onHeadTop?: (px: number) => void;
+  /** ponteiro sobre o robô: gira mais rápido, dá um pulinho e os olhos brilham mais */
+  hover?: boolean;
 }
 
 const easeInOut = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
@@ -330,7 +336,9 @@ function buildBase() {
 }
 
 /* ---------- componente: canvas WebGL transparente ---------- */
-export function Robot3D({ mode, tint = "default", christmas = false, width, height, onHeadTop }: Robot3DProps) {
+export function Robot3D({ mode, tint = "default", christmas = false, width, height, onHeadTop, hover = false }: Robot3DProps) {
+  const hoverRef = useRef(hover);
+  hoverRef.current = hover;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const modeRef = useRef({ mode, start: performance.now() });
   const headTopRef = useRef(onHeadTop);
@@ -400,6 +408,48 @@ export function Robot3D({ mode, tint = "default", christmas = false, width, heig
       })
     ) as Record<RobotTint, { main: THREE.Color; light: THREE.Color; glow: THREE.Color[]; dim: THREE.Color[]; orb: THREE.Color[]; dots: THREE.Color[]; beam: THREE.Color }>;
 
+    /* Lola 3D (GLB): carregada sem travar a página, quando o navegador estiver livre.
+       Enquanto não chega (ou se falhar), fica o robô desenhado em código. */
+    let lola: { group: THREE.Group; mats: THREE.MeshStandardMaterial[]; born: number } | null = null;
+    let cancelled = false;
+    const attach = () => {
+      loadLola()
+        .then((asset) => {
+          if (cancelled) return;
+          const model = asset.scene.clone(true);
+          const mats: THREE.MeshStandardMaterial[] = [];
+          model.traverse((o) => {
+            const mesh = o as THREE.Mesh;
+            if (!mesh.isMesh) return;
+            const m = (mesh.material as THREE.MeshStandardMaterial).clone();
+            if (asset.eyeMask) {
+              m.emissiveMap = asset.eyeMask;
+              m.emissive = new THREE.Color(LOLA_EYES[tintRef.current]);
+              m.emissiveIntensity = 1.6;
+            }
+            m.envMapIntensity = 0.8;
+            mesh.material = m;
+            mats.push(m);
+          });
+          // altura de ~1,95 sobre a base, centralizada
+          const box = new THREE.Box3().setFromObject(model);
+          const size = box.getSize(new THREE.Vector3());
+          model.scale.setScalar(1.95 / Math.max(size.y, 1e-6));
+          box.setFromObject(model);
+          const center = box.getCenter(new THREE.Vector3());
+          model.position.set(-center.x, -0.9 - box.min.y, -center.z);
+          const group = new THREE.Group();
+          group.add(model);
+          robot.inner.children.forEach((c) => (c.visible = false));
+          robot.inner.add(group);
+          lola = { group, mats, born: performance.now() };
+        })
+        .catch(() => undefined);
+    };
+    const hasIdle = typeof window.requestIdleCallback === "function";
+    const idleId = hasIdle ? window.requestIdleCallback(attach, { timeout: 2500 }) : window.setTimeout(attach, 800);
+    let hoverAmt = 0;
+
     let nextBlink = performance.now() + 2500;
     let last = performance.now();
     let raf = 0;
@@ -413,7 +463,9 @@ export function Robot3D({ mode, tint = "default", christmas = false, width, heig
       const k = dt * 7;
 
       // giro (pirueta) e leve virada quando parado
+      hoverAmt = approach(hoverAmt, hoverRef.current ? 1 : 0, dt * 6);
       if (md === "spin") robot.pivot.rotation.y = easeInOut(p) * Math.PI * 4;
+      else if (lola && md === "idle") robot.pivot.rotation.y += dt * (0.35 + hoverAmt * 1.3);
       else robot.pivot.rotation.y = approach(robot.pivot.rotation.y % (Math.PI * 2), md === "idle" ? Math.sin(t * 0.5) * 0.15 : 0, k);
 
       // salto mortal para trás
@@ -427,7 +479,19 @@ export function Robot3D({ mode, tint = "default", christmas = false, width, heig
       let lift = 0;
       if (md === "flip") lift = Math.sin(Math.PI * p) * 0.95;
       if (md === "spin") lift = Math.sin(Math.PI * p) * 0.3;
+      if (lola) lift += hoverAmt * (0.08 + Math.abs(Math.sin(t * 5)) * 0.07);
       robot.pivot.position.y = 0.68 + lift;
+      if (lola) {
+        const g = Math.min(1, (now - lola.born) / 450);
+        lola.group.scale.setScalar(0.85 + 0.15 * easeInOut(g));
+        // dança/aceno: balança o corpo inteiro (o modelo não tem braços articulados)
+        lola.group.rotation.z = approach(lola.group.rotation.z, md === "wave" || md === "nod" ? Math.sin(t * 7) * 0.08 : 0, k);
+        const eye = new THREE.Color(LOLA_EYES[tintRef.current]);
+        for (const m of lola.mats) {
+          m.emissive.lerp(eye, Math.min(1, dt * 4));
+          m.emissiveIntensity = 1.5 + Math.sin(t * 3) * 0.45 + hoverAmt * 1.4;
+        }
+      }
 
       // flutuação sobre a base
       const fast = md === "dance";
@@ -519,6 +583,16 @@ export function Robot3D({ mode, tint = "default", christmas = false, width, heig
     raf = requestAnimationFrame(frame);
 
     return () => {
+      cancelled = true;
+      if (hasIdle) window.cancelIdleCallback(idleId);
+      else window.clearTimeout(idleId);
+      // geometria e texturas do GLB são compartilhadas entre montagens: tira o modelo antes de
+      // liberar o robô, e só os materiais clonados são descartados
+      const l = lola as { group: THREE.Group; mats: THREE.MeshStandardMaterial[] } | null;
+      if (l) {
+        robot.inner.remove(l.group);
+        l.mats.forEach((m) => m.dispose());
+      }
       cancelAnimationFrame(raf);
       robot.dispose();
       pedestal.dispose();

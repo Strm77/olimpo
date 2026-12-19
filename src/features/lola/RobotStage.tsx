@@ -31,6 +31,7 @@ export function RobotStage({ messages, christmas = false, variant = "classic" }:
   const [mode, setMode] = useState<RobotMode>("wave");
   const [msgIndex, setMsgIndex] = useState(0);
   const [headTop, setHeadTop] = useState(70);
+  const [hover, setHover] = useState(false);
   const [size, setSize] = useState({ w: 300, h: 300 * RATIO });
   const stageRef = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
@@ -102,9 +103,11 @@ export function RobotStage({ messages, christmas = false, variant = "classic" }:
               play(options[Math.floor(Math.random() * options.length)]);
               setMsgIndex((i) => i + 1);
             }}
+            onPointerEnter={(e) => e.pointerType === "mouse" && setHover(true)}
+            onPointerLeave={() => setHover(false)}
             className="robot relative z-0 block h-full w-full cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff3d0a]"
           >
-            <Robot3D mode={mode} tint={tint} christmas={christmas} width={size.w} height={size.h} onHeadTop={setHeadTop} />
+            <Robot3D mode={mode} tint={tint} christmas={christmas} width={size.w} height={size.h} onHeadTop={setHeadTop} hover={hover} />
           </button>
         </div>
         {/* sem balões: a mensagem segue disponível para leitores de tela */}
