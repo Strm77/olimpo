@@ -464,12 +464,13 @@ export function Robot3D({ mode, tint = "default", christmas = false, width, heig
 
       // giro (pirueta) e leve virada quando parado
       hoverAmt = approach(hoverAmt, hoverRef.current ? 1 : 0, dt * 6);
-      if (md === "spin") robot.pivot.rotation.y = easeInOut(p) * Math.PI * 4;
+      // Lola 3D é alta: no lugar da cambalhota, dá um giro com pulinho (não sai do quadro)
+      if (md === "spin" || (lola && md === "flip")) robot.pivot.rotation.y = easeInOut(p) * Math.PI * (md === "spin" ? 4 : 2);
       else if (lola && md === "idle") robot.pivot.rotation.y += dt * (0.35 + hoverAmt * 1.3);
       else robot.pivot.rotation.y = approach(robot.pivot.rotation.y % (Math.PI * 2), md === "idle" ? Math.sin(t * 0.5) * 0.15 : 0, k);
 
       // salto mortal para trás
-      if (md === "flip") robot.pivot.rotation.x = -easeInOut(p) * Math.PI * 2;
+      if (md === "flip" && !lola) robot.pivot.rotation.x = -easeInOut(p) * Math.PI * 2;
       else robot.pivot.rotation.x = approach(robot.pivot.rotation.x % (Math.PI * 2), 0, k);
 
       // inclinação lateral da dança
@@ -477,8 +478,8 @@ export function Robot3D({ mode, tint = "default", christmas = false, width, heig
 
       // altura: pulo no salto, leve subida na pirueta
       let lift = 0;
-      if (md === "flip") lift = Math.sin(Math.PI * p) * 0.95;
-      if (md === "spin") lift = Math.sin(Math.PI * p) * 0.3;
+      if (md === "flip") lift = Math.sin(Math.PI * p) * (lola ? 0.35 : 0.95);
+      if (md === "spin") lift = Math.sin(Math.PI * p) * (lola ? 0.2 : 0.3);
       if (lola) lift += hoverAmt * (0.08 + Math.abs(Math.sin(t * 5)) * 0.07);
       robot.pivot.position.y = 0.68 + lift;
       if (lola) {
