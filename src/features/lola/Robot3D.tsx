@@ -5,7 +5,14 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { loadLola } from "./lolaModel";
 
 /** cor do brilho dos olhos da Lola 3D, por assunto */
-const LOLA_EYES: Record<RobotTint, number> = { default: 0xa855ff, stefanini: 0x4b7bff, shark: 0x9b6bff };
+const LOLA_EYES: Record<RobotTint, number> = { default: 0xa64dff, stefanini: 0x8f5cff, shark: 0xb36bff };
+/** posição dos olhos em relação ao osso da cabeça (unidades da cena) */
+const EYE = { gap: 0.155, x: 0.095, up: 0.0, r: 0.068 };
+const _eyeP = new THREE.Vector3();
+const _eyeN = new THREE.Vector3();
+const _toCam = new THREE.Vector3();
+/** animação do corpo para cada gesto */
+const LOLA_CLIP: Record<RobotMode, string> = { idle: "idle", wave: "jump", spin: "run_inplace", flip: "jump", dance: "walk_inplace", nod: "idle", look: "turn_left" };
 
 /** Gestos que o robô faz parado sobre a base */
 export type RobotMode = "idle" | "wave" | "spin" | "flip" | "dance" | "nod" | "look";
@@ -410,39 +417,95 @@ export function Robot3D({ mode, tint = "default", christmas = false, width, heig
 
     /* Lola 3D (GLB): carregada sem travar a página, quando o navegador estiver livre.
        Enquanto não chega (ou se falhar), fica o robô desenhado em código. */
-    let lola: { group: THREE.Group; mats: THREE.MeshStandardMaterial[]; born: number } | null = null;
+    let lola: {
+      group: THREE.Group;
+      mats: THREE.Material[];
+      eyeMats: THREE.MeshBasicMaterial[];
+      eyes: THREE.Object3D[];
+      eyeGeo: THREE.BufferGeometry;
+      mixer: THREE.AnimationMixer;
+      actions: Record<string, THREE.AnimationAction>;
+      clip: string;
+      born: number;
+    } | null = null;
     let cancelled = false;
     const attach = () => {
-      loadLola()
-        .then((asset) => {
+      Promise.all([loadLola(), import("three/examples/jsm/utils/SkeletonUtils.js")])
+        .then(([asset, { clone }]) => {
           if (cancelled) return;
-          const model = asset.scene.clone(true);
-          const mats: THREE.MeshStandardMaterial[] = [];
+          // clone com esqueleto próprio (cada montagem anima o seu)
+          const model = clone(asset.scene);
+          const mats: THREE.Material[] = [];
           model.traverse((o) => {
             const mesh = o as THREE.Mesh;
             if (!mesh.isMesh) return;
             const m = (mesh.material as THREE.MeshStandardMaterial).clone();
-            if (asset.eyeMask) {
-              m.emissiveMap = asset.eyeMask;
-              m.emissive = new THREE.Color(LOLA_EYES[tintRef.current]);
-              m.emissiveIntensity = 1.6;
-            }
             m.envMapIntensity = 0.8;
             mesh.material = m;
+            mesh.frustumCulled = false;
             mats.push(m);
           });
-          // altura de ~1,95 sobre a base, centralizada
+          // altura de ~2,05 sobre a base, centralizada
           const box = new THREE.Box3().setFromObject(model);
           const size = box.getSize(new THREE.Vector3());
-          model.scale.setScalar(1.95 / Math.max(size.y, 1e-6));
+          model.scale.setScalar(2.05 / Math.max(size.y, 1e-6));
           box.setFromObject(model);
           const center = box.getCenter(new THREE.Vector3());
-          model.position.set(-center.x, -0.9 - box.min.y, -center.z);
+          model.position.set(-center.x, -0.95 - box.min.y, -center.z);
           const group = new THREE.Group();
           group.add(model);
           robot.inner.children.forEach((c) => (c.visible = false));
           robot.inner.add(group);
-          lola = { group, mats, born: performance.now() };
+          group.updateMatrixWorld(true);
+
+          const mixer = new THREE.AnimationMixer(model);
+          const actions: Record<string, THREE.AnimationAction> = {};
+          for (const c of asset.animations) actions[c.name] = mixer.clipAction(c);
+          actions.idle?.play();
+          mixer.update(0);
+          robot.pivot.updateMatrixWorld(true);
+
+          // olhos roxos brilhantes: cada olho é "projetado" na superfície do visor (um raio de frente
+          // acha o ponto exato e a curvatura) e preso ao osso da cabeça, para acompanhar as animações
+          const eyeMats: THREE.MeshBasicMaterial[] = [];
+          const eyes: THREE.Object3D[] = [];
+          const pillGeo = new THREE.CircleGeometry(EYE.r, 40);
+          const head = model.getObjectByName("Head");
+          const inner = robot.inner.matrixWorld;
+          const hp = new THREE.Vector3();
+          (head ?? model).getWorldPosition(hp);
+          hp.applyMatrix4(inner.clone().invert());
+          // ossos na pose atual, para o raio enxergar a malha animada
+          model.traverse((o) => (o as THREE.SkinnedMesh).isSkinnedMesh && (o as THREE.SkinnedMesh).skeleton.update());
+          const ray = new THREE.Raycaster();
+          const dir = new THREE.Vector3(0, 0, -1).transformDirection(inner);
+          for (const sx of [-1, 1]) {
+            const origin = new THREE.Vector3(hp.x + EYE.x + sx * EYE.gap, hp.y + EYE.up, 3).applyMatrix4(inner);
+            ray.set(origin, dir);
+            const hit = ray.intersectObject(model, true)[0];
+            if (!hit) continue;
+            const n = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : dir.clone().negate();
+            if (n.dot(dir) > 0) n.negate();
+            // desenhados por cima do vidro curvo do visor; somem quando ela vira de costas (ver frame)
+            const core = new THREE.MeshBasicMaterial({ color: LOLA_EYES[tintRef.current], toneMapped: false, transparent: true, depthTest: false });
+            const halo = new THREE.MeshBasicMaterial({ color: LOLA_EYES[tintRef.current], transparent: true, opacity: 0.35, depthWrite: false, depthTest: false, toneMapped: false });
+            const eye = new THREE.Group();
+            const pill = new THREE.Mesh(pillGeo, core);
+            pill.scale.set(0.85, 1, 1);
+            const glow = new THREE.Mesh(pillGeo, halo);
+            glow.scale.set(1.55, 1.6, 1);
+            eye.add(glow, pill);
+            eye.position.copy(hit.point).addScaledVector(n, 0.01);
+            // de frente para onde a cabeça olha (não pela curva, para os dois ficarem retos)
+            eye.lookAt(eye.position.clone().sub(dir));
+            pill.renderOrder = glow.renderOrder = 10;
+            scene.add(eye); // em coordenadas de mundo por um instante
+            (head ?? model).attach(eye);
+            eyes.push(eye);
+            eyeMats.push(core, halo);
+          }
+
+          lola = { group, mats, eyeMats, eyes, eyeGeo: pillGeo, mixer, actions, clip: "idle", born: performance.now() };
         })
         .catch(() => undefined);
     };
@@ -466,7 +529,7 @@ export function Robot3D({ mode, tint = "default", christmas = false, width, heig
       hoverAmt = approach(hoverAmt, hoverRef.current ? 1 : 0, dt * 6);
       // Lola 3D é alta: no lugar da cambalhota, dá um giro com pulinho (não sai do quadro)
       if (md === "spin" || (lola && md === "flip")) robot.pivot.rotation.y = easeInOut(p) * Math.PI * (md === "spin" ? 4 : 2);
-      else if (lola && md === "idle") robot.pivot.rotation.y += dt * (0.35 + hoverAmt * 1.3);
+      else if (lola && md === "idle") robot.pivot.rotation.y += dt * (0.25 + hoverAmt * 0.6);
       else robot.pivot.rotation.y = approach(robot.pivot.rotation.y % (Math.PI * 2), md === "idle" ? Math.sin(t * 0.5) * 0.15 : 0, k);
 
       // salto mortal para trás
@@ -478,25 +541,49 @@ export function Robot3D({ mode, tint = "default", christmas = false, width, heig
 
       // altura: pulo no salto, leve subida na pirueta
       let lift = 0;
-      if (md === "flip") lift = Math.sin(Math.PI * p) * (lola ? 0.35 : 0.95);
+      if (md === "flip") lift = Math.sin(Math.PI * p) * 0.95;
       if (md === "spin") lift = Math.sin(Math.PI * p) * (lola ? 0.2 : 0.3);
-      if (lola) lift += hoverAmt * (0.08 + Math.abs(Math.sin(t * 5)) * 0.07);
+      if (lola) lift = 0; // o pulo vem da própria animação
       robot.pivot.position.y = 0.68 + lift;
       if (lola) {
         const g = Math.min(1, (now - lola.born) / 450);
         lola.group.scale.setScalar(0.85 + 0.15 * easeInOut(g));
-        // dança/aceno: balança o corpo inteiro (o modelo não tem braços articulados)
-        lola.group.rotation.z = approach(lola.group.rotation.z, md === "wave" || md === "nod" ? Math.sin(t * 7) * 0.08 : 0, k);
-        const eye = new THREE.Color(LOLA_EYES[tintRef.current]);
-        for (const m of lola.mats) {
-          m.emissive.lerp(eye, Math.min(1, dt * 4));
-          m.emissiveIntensity = 1.5 + Math.sin(t * 3) * 0.45 + hoverAmt * 1.4;
+        // animação: gesto atual; com o mouse em cima, pula
+        let want = LOLA_CLIP[md];
+        if (md === "idle" && hoverRef.current) want = "jump";
+        if (!lola.actions[want]) want = "idle";
+        if (want !== lola.clip && lola.actions[want]) {
+          const prev = lola.actions[lola.clip];
+          const next = lola.actions[want].reset().setEffectiveTimeScale(1).setEffectiveWeight(1).fadeIn(0.3).play();
+          if (prev) prev.fadeOut(0.3);
+          void next;
+          lola.clip = want;
         }
+        lola.mixer.update(dt);
+        // olhos: cor do assunto, pulsando, mais fortes com o mouse em cima
+        const eye = new THREE.Color(LOLA_EYES[tintRef.current]);
+        const pulse = 0.85 + Math.sin(t * 3) * 0.15 + hoverAmt * 0.3;
+        // visível só quando o rosto está virado para a câmera
+        lola.eyes.forEach((e, i) => {
+          e.getWorldPosition(_eyeP);
+          _eyeN.set(0, 0, 1).transformDirection(e.matrixWorld);
+          const facing = _eyeN.dot(_toCam.copy(camera.position).sub(_eyeP).normalize());
+          const vis = Math.min(1, Math.max(0, (facing - 0.62) / 0.2));
+          const core = lola!.eyeMats[i * 2];
+          const halo = lola!.eyeMats[i * 2 + 1];
+          core.color.lerp(eye.clone().multiplyScalar(1.6 * pulse), Math.min(1, dt * 4));
+          halo.color.lerp(eye, Math.min(1, dt * 4));
+          core.opacity = vis;
+          halo.opacity = (0.25 + 0.15 * pulse) * vis;
+        });
+        // piscar de vez em quando
+        const blink = (t % 4.2) < 0.12 ? 0.15 : 1;
+        for (const e of lola.eyes) e.scale.y = approach(e.scale.y, blink, Math.min(1, dt * 30));
       }
 
       // flutuação sobre a base
       const fast = md === "dance";
-      robot.inner.position.y = -0.68 + Math.sin(t * (fast ? 12 : 2.2)) * (fast ? 0.04 : 0.06);
+      robot.inner.position.y = lola ? -0.68 : -0.68 + Math.sin(t * (fast ? 12 : 2.2)) * (fast ? 0.04 : 0.06);
 
       // braços
       let zl = -0.25;
@@ -589,10 +676,13 @@ export function Robot3D({ mode, tint = "default", christmas = false, width, heig
       else window.clearTimeout(idleId);
       // geometria e texturas do GLB são compartilhadas entre montagens: tira o modelo antes de
       // liberar o robô, e só os materiais clonados são descartados
-      const l = lola as { group: THREE.Group; mats: THREE.MeshStandardMaterial[] } | null;
+      const l = lola as { group: THREE.Group; mats: THREE.Material[]; eyeMats: THREE.Material[]; eyeGeo: THREE.BufferGeometry; mixer: THREE.AnimationMixer } | null;
       if (l) {
+        l.mixer.stopAllAction();
         robot.inner.remove(l.group);
         l.mats.forEach((m) => m.dispose());
+        l.eyeMats.forEach((m) => m.dispose());
+        l.eyeGeo.dispose();
       }
       cancelAnimationFrame(raf);
       robot.dispose();
