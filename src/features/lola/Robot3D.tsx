@@ -7,7 +7,14 @@ import { loadLola } from "./lolaModel";
 /** cor do brilho dos olhos da Lola 3D, por assunto */
 const LOLA_EYES: Record<RobotTint, number> = { default: 0xa64dff, stefanini: 0x8f5cff, shark: 0xb36bff };
 /** posição dos olhos em relação ao osso da cabeça (unidades da cena) */
-const EYE = { gap: 0.155, x: 0.095, up: 0.0, r: 0.068 };
+const EYE = { gap: 0.155, x: 0.095, up: 0.075, r: 0.068 };
+interface EyeAnchor {
+  mesh: THREE.SkinnedMesh;
+  idx: [number, number, number];
+  bary: THREE.Vector3;
+  eye: THREE.Object3D;
+}
+const _eyeV = new THREE.Vector3();
 const _eyeP = new THREE.Vector3();
 const _eyeN = new THREE.Vector3();
 const _toCam = new THREE.Vector3();
@@ -422,6 +429,7 @@ export function Robot3D({ mode, tint = "default", christmas = false, width, heig
       mats: THREE.Material[];
       eyeMats: THREE.MeshBasicMaterial[];
       eyes: THREE.Object3D[];
+      anchors: EyeAnchor[];
       eyeGeo: THREE.BufferGeometry;
       mixer: THREE.AnimationMixer;
       actions: Record<string, THREE.AnimationAction>;
@@ -469,6 +477,7 @@ export function Robot3D({ mode, tint = "default", christmas = false, width, heig
           // acha o ponto exato e a curvatura) e preso ao osso da cabeça, para acompanhar as animações
           const eyeMats: THREE.MeshBasicMaterial[] = [];
           const eyes: THREE.Object3D[] = [];
+          const anchors: EyeAnchor[] = [];
           const pillGeo = new THREE.CircleGeometry(EYE.r, 40);
           const head = model.getObjectByName("Head");
           const inner = robot.inner.matrixWorld;
@@ -502,10 +511,18 @@ export function Robot3D({ mode, tint = "default", christmas = false, width, heig
             scene.add(eye); // em coordenadas de mundo por um instante
             (head ?? model).attach(eye);
             eyes.push(eye);
+            // âncora: o ponto da malha do visor sob o olho (3 vértices + pesos), seguido a cada quadro
+            const sm = hit.object as THREE.SkinnedMesh;
+            if (sm.isSkinnedMesh && hit.face) {
+              const idx: [number, number, number] = [hit.face.a, hit.face.b, hit.face.c];
+              const [va, vb, vc] = idx.map((i) => sm.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(sm.matrixWorld));
+              const bary = THREE.Triangle.getBarycoord(hit.point, va, vb, vc, new THREE.Vector3());
+              if (bary) anchors.push({ mesh: sm, idx, bary, eye });
+            }
             eyeMats.push(core, halo);
           }
 
-          lola = { group, mats, eyeMats, eyes, eyeGeo: pillGeo, mixer, actions, clip: "idle", born: performance.now() };
+          lola = { group, mats, eyeMats, eyes, anchors, eyeGeo: pillGeo, mixer, actions, clip: "idle", born: performance.now() };
         })
         .catch(() => undefined);
     };
@@ -560,6 +577,21 @@ export function Robot3D({ mode, tint = "default", christmas = false, width, heig
           lola.clip = want;
         }
         lola.mixer.update(dt);
+        // olhos grudados no visor: reposiciona cada um no ponto da malha já animada
+        if (lola.anchors.length) {
+          robot.pivot.updateMatrixWorld(true);
+          lola.anchors[0].mesh.skeleton.update();
+          for (const a of lola.anchors) {
+            _eyeP.set(0, 0, 0);
+            a.idx.forEach((vi, j) => {
+              a.mesh.getVertexPosition(vi, _eyeV).applyMatrix4(a.mesh.matrixWorld);
+              _eyeP.addScaledVector(_eyeV, a.bary.getComponent(j));
+            });
+            _eyeN.set(0, 0, 1).transformDirection(a.eye.matrixWorld);
+            _eyeP.addScaledVector(_eyeN, 0.01);
+            a.eye.parent!.worldToLocal(a.eye.position.copy(_eyeP));
+          }
+        }
         // olhos: cor do assunto, pulsando, mais fortes com o mouse em cima
         const eye = new THREE.Color(LOLA_EYES[tintRef.current]);
         const pulse = 0.85 + Math.sin(t * 3) * 0.15 + hoverAmt * 0.3;
