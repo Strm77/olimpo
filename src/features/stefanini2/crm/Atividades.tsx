@@ -1,6 +1,7 @@
 /**
  * Atividades: UM registro por atividade, visto na central e nas fichas de cliente, projeto e oportunidade.
  */
+import { takeIntent } from "@/lib/intent";
 import { useMemo, useState } from "react";
 import { CalendarDays, Check, ChevronLeft, ChevronRight, List, ListChecks, Plus, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -267,7 +268,7 @@ export function CentralAtividades() {
   const [mode, setMode] = useState<"lista" | "calendario">("lista");
   const [q, setQ] = useState("");
   const [f, setF] = useState({ cliente: "", negocio: "", origem: "", responsavel: "", tipo: "", status: "abertas", prioridade: "", periodo: "todos" as Period });
-  const [edit, setEdit] = useState<Activity | "new" | null>(null);
+  const [edit, setEdit] = useState<Activity | "new" | null>(() => (takeIntent("novo-compromisso") ? "new" : null));
   const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
 
   const list = useMemo(() => {

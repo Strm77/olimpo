@@ -7,11 +7,13 @@
  * - prazo obrigatório só em tarefa nova ou editada; tarefa antiga sem prazo aparece com "Definir prazo".
  * A tela é sempre escura, mesmo no tema claro do app.
  */
+import { useUnifiedTasks } from "./crmBridge";
+import type { CrmStore } from "@/features/stefanini2/crm/store";
+import { takeIntent } from "@/lib/intent";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import { Check, ChevronDown, Clock, Pencil, Plus, RotateCcw, Trash2, X, AlarmClockPlus } from "lucide-react";
 import { usePersisted } from "@/lib/storage";
 import type { Task, TaskGroup } from "./TaskBlocks";
-import type { Activity, Client } from "@/features/stefanini2/crm/model";
 import {
   addDays,
   areaStats,
@@ -241,75 +243,18 @@ type Draft = { text: string; desc: string; due: string; prio: Prio; group: TaskG
 /** a próxima sexta (se hoje é sexta, a da semana que vem) */
 const nextFriday = (t: Date) => addDays(t, ((5 - t.getDay() + 7) % 7) || 7);
 
-/* ---------- ponte com o CRM do Stefanini: as atividades de lá aparecem aqui, sem cópia ---------- */
-const CRM_ATIV = "stefanini3:crm:atividades";
-const CRM_CLIENTES = "stefanini3:crm:clientes";
-/** id numérico negativo e estável para a atividade do CRM (as tarefas usam ids positivos) */
-const crmNum = (id: string) => {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (Math.imul(h, 31) + id.charCodeAt(i)) | 0;
-  return -(Math.abs(h) + 1);
-};
-function actToTask(a: Activity, clientName: string): Task {
-  return {
-    id: crmNum(a.id),
-    crmId: a.id,
-    fonte: ["CRM", a.tipo, clientName].filter(Boolean).join(" · "),
-    text: a.titulo,
-    desc: a.descricao || undefined,
-    done: a.status === "concluida",
-    group: "stefanini",
-    due: a.vencimento || undefined,
-    prio: a.prioridade,
-    doneAt: a.concluidaEm,
-    createdAt: a.criadoEm,
-  };
-}
-function taskToAct(a: Activity, t: Task): Activity {
-  const status: Activity["status"] = t.done ? "concluida" : a.status === "concluida" || a.status === "cancelada" ? "pendente" : a.status;
-  return {
-    ...a,
-    titulo: t.text,
-    descricao: t.desc ?? "",
-    vencimento: t.due ?? "",
-    prioridade: t.prio ?? a.prioridade,
-    status,
-    concluidaEm: t.done ? (t.doneAt ?? a.concluidaEm ?? new Date().toISOString()) : undefined,
-  };
-}
-
-export function Atividades({ tasks: realTasks, setTasks: setRealTasks }: { tasks: Task[]; setTasks: Dispatch<SetStateAction<Task[]>> }) {
+export function Atividades({ tasks: realTasks, setTasks: setRealTasks, crm }: { tasks: Task[]; setTasks: Dispatch<SetStateAction<Task[]>>; crm: CrmStore }) {
   useArchivo();
-  const [crmActs, setCrmActs] = usePersisted<Activity[]>(CRM_ATIV, []);
-  const [crmClients] = usePersisted<Client[]>(CRM_CLIENTES, []);
+  /* mesma instância do CRM que o Dashboard usa: Home, Tarefas e Stefanini nunca ficam com cópias diferentes */
+  const crmActs = crm.activities;
+  const crmClients = crm.clients;
   /* uma lista só na tela: tarefas + atividades abertas ou concluídas do CRM (canceladas ficam de fora) */
-  const crmTasks = useMemo(() => {
-    const nome = new Map(crmClients.map((c) => [c.id, c.fantasia || c.nome]));
-    return crmActs.filter((a) => a.status !== "cancelada").map((a) => actToTask(a, a.clientId ? nome.get(a.clientId) ?? "" : ""));
-  }, [crmActs, crmClients]);
-  const tasks = useMemo(() => [...realTasks, ...crmTasks], [realTasks, crmTasks]);
-  /** grava de volta só o que mudou: tarefas na lista de tarefas, atividades no CRM (apagar aqui = cancelar lá) */
-  const setTasks: Dispatch<SetStateAction<Task[]>> = (u) => {
-    const next = typeof u === "function" ? u(tasks) : u;
-    const real = next.filter((t) => !t.crmId);
-    if (real.length !== realTasks.length || real.some((t, i) => t !== realTasks[i])) setRealTasks(real);
-    const byCrm = new Map(next.filter((t) => t.crmId).map((t) => [t.crmId!, t]));
-    const before = new Map(crmTasks.map((t) => [t.crmId!, t]));
-    const changed = new Map<string, Activity>();
-    for (const a of crmActs) {
-      const t = byCrm.get(a.id);
-      if (a.status === "cancelada") {
-        if (t) changed.set(a.id, taskToAct(a, t)); // desfazer um "apagar"
-      } else if (!t) changed.set(a.id, { ...a, status: "cancelada", concluidaEm: undefined });
-      else if (t !== before.get(a.id)) changed.set(a.id, taskToAct(a, t));
-    }
-    if (changed.size) setCrmActs((l) => l.map((a) => changed.get(a.id) ?? a));
-  };
+  const { tasks, setTasks } = useUnifiedTasks(realTasks, setRealTasks, crmActs, crmClients, (changed) => changed.forEach((a) => crm.saveActivity(a)));
   const [areaId, setArea] = usePersisted<TaskGroup>("tarefas:area", "stefanini");
   const [sort, setSort] = usePersisted<SortMode>("tarefas:ordem", "urgencia");
   const area = areaOf(areaId);
   const [view, setView] = useState<"ativas" | "feitas">("ativas");
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(() => takeIntent("nova-tarefa", "novo-lembrete"));
   const [editId, setEditId] = useState<number | null>(null);
   const [adiarId, setAdiarId] = useState<number | null>(null);
   const [drawer, setDrawer] = useState(false);

@@ -1,4 +1,5 @@
 /** Clientes: cadastro (com checagem de CNPJ duplicado), lista e o dossiê completo da instituição. */
+import { takeIntent } from "@/lib/intent";
 import { useMemo, useState, type ReactNode } from "react";
 import { Building2, CalendarClock, Globe, Mail, MapPin, Pencil, Phone, Plus, Star, StickyNote, Trash2, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -171,7 +172,7 @@ export function ClientesTab() {
   const { store, sector, go, look } = useCrm();
   const [q, setQ] = useState("");
   const [f, setF] = useState({ status: "", origem: "", responsavel: "", ano: "" });
-  const [add, setAdd] = useState(false);
+  const [add, setAdd] = useState(() => takeIntent("novo-cliente-stefanini"));
   const years = [...new Set(store.clients.map((c) => c.anoEntrada))].sort((a, b) => b - a);
   const list = useMemo(
     () =>

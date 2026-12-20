@@ -1,3 +1,4 @@
+import { takeIntent } from "@/lib/intent";
 import { LogoIcon } from "@/components/LogoIcon";
 /**
  * Shark — quadro de artes, clientes (com banner e método de controle próprio),
@@ -517,6 +518,10 @@ function ClientsGrid({ store }: { store: SharkStore }) {
     setOpenClient(id);
     setEditingNew(id);
   };
+  useEffect(() => {
+    if (takeIntent("novo-projeto-shark")) create();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="space-y-5">

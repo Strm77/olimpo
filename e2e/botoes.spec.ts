@@ -52,6 +52,8 @@ for (const [menu, tab] of SCREENS) {
         continue; // ficou coberto ou saiu da tela: segue
       }
       clicked++;
+      // busca (Ctrl+K) e notificações abrem por cima da tela: fecha antes do próximo clique, como a pessoa faria
+      if (await page.getByRole("dialog", { name: /^(Busca global|Notificações)$/ }).isVisible().catch(() => false)) await page.keyboard.press("Escape");
       // se o clique trocou de menu ou de aba, volta para a tela testada
       const title = await page.locator("header h1").first().innerText().catch(() => "");
       const selected = tab ? await page.locator("main [role=tab][aria-selected=true]").first().innerText().catch(() => "") : "";

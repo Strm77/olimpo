@@ -3,8 +3,8 @@
  * detalhado), cabeçalho, navegação do celular, modo Lock e o conteúdo de cada menu.
  * Os estados dos menus ficam aqui para não se perderem ao trocar de menu.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowUpRight, Bell, ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, Plus, WifiOff, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowLeft, ArrowUpRight, Bell, ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, Search, WifiOff, X } from "lucide-react";
 import logoCoelho from "@/assets/logo-coelho.png";
 import { BgSwitch, type Fundo } from "@/components/BgSwitch";
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,10 @@ import { isOpenOpp, isProject } from "@/features/stefanini2/crm/model";
 import { TaskBlock, type Task } from "@/features/tarefas/TaskBlocks";
 import { MENUS, PROFILE_MENU, VISIBLE_MENUS, type MenuId } from "@/app/menus";
 import { Home } from "@/features/home/Home";
+import { buildNotifications } from "@/features/home/homeData";
+import { makeGo, makeQuick } from "@/features/home/nav";
+import { CommandPalette, NotificationCenter, useCtrlK } from "@/features/home/Overlays";
+import { useUnifiedTasks } from "@/features/tarefas/crmBridge";
 import { Tarefas } from "@/features/tarefas/Tarefas";
 import { Atividades } from "@/features/tarefas/Atividades";
 import { Diario } from "@/features/diario/Diario";
@@ -54,6 +58,17 @@ export function Dashboard({
   const stefanini = useStefaniniStore();
   const stefanini2 = useCrmStore(user.name);
   const stefanini3 = useCrmStore(user.name, "stefanini3");
+  /* tarefas + atividades do CRM numa lista só (mesma ponte do menu Tarefas) — usada pela Home, busca e notificações */
+  const unified = useUnifiedTasks(tasks, setTasks, stefanini3.activities, stefanini3.clients, (changed) => changed.forEach((a) => stefanini3.saveActivity(a)));
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifRead, setNotifRead] = usePersisted<string[]>("home:notificacoes-lidas", []);
+  const notifs = useMemo(() => buildNotifications(unified.tasks, stefanini3, shark), [unified.tasks, stefanini3, shark]);
+  const unread = notifs.filter((n) => !notifRead.includes(n.id)).length;
+  // guarda só o "lido" de avisos que ainda existem (a lista não cresce para sempre)
+  const markRead = (ids: string[]) => setNotifRead(ids.filter((id) => notifs.some((n) => n.id === id)));
+  const openSearch = useCallback(() => setSearchOpen(true), []);
+  useCtrlK(openSearch);
   /* painel detalhado da lateral: começa aberto (no celular deitado, onde falta altura, começa fechado) */
   const [panelOpen, setPanelOpen] = useState(() => !window.matchMedia?.("(max-height: 560px)").matches);
   const [drawer, setDrawer] = useState(false);
@@ -157,8 +172,11 @@ export function Dashboard({
     perfil: { text: "Conta e preferências", chip: "Perfil" },
   };
 
+  const goTo = makeGo(setActive, shark);
+  const quick = makeQuick(setActive, shark);
+
   const content: Record<MenuId, ReactNode> = {
-    home: <Home user={user} tasks={tasks} setTasks={setTasks} onNavigate={(m) => setActive(m === "stefanini" ? "stefanini3" : m)} shark={shark} stefanini={stefanini} cofrinho={cofrinho} />,
+    home: <Home user={user} tasks={unified.tasks} setTasks={unified.setTasks} crm={stefanini3} shark={shark} go={goTo} quick={quick} onSearch={openSearch} onNotifs={() => setNotifOpen(true)} unread={unread} />,
     cofrinho: <Cofrinho store={cofrinho} />,
     shark: (
       <Shark
@@ -171,7 +189,7 @@ export function Dashboard({
     stefanini2: <Stefanini2 store={stefanini2} />,
     stefanini3: <Stefanini3 store={stefanini3} tasks={tasks} setTasks={setTasks} />,
     /* "Tarefas" mostra a tela em blocos; a tela antiga fica no menu oculto "Atividades 2" */
-    diario: <Atividades tasks={tasks} setTasks={setTasks} />,
+    diario: <Atividades tasks={tasks} setTasks={setTasks} crm={stefanini3} />,
     atividades: <Tarefas tasks={tasks} setTasks={setTasks} />,
     bordo: <Diario cloud={!!account.cloud} email={account.cloud ? account.login : undefined} />,
     orbital: <LeitorEdital cloud={!!account.cloud} stefanini={stefanini} goStefanini={() => setActive("stefanini")} />,
@@ -199,6 +217,7 @@ export function Dashboard({
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
+  const dateLabel = new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   const isLocked = locked && unlocked !== active;
   const checkPin = (value: string) => (value === pin ? null : "Senha incorreta. Tente de novo.");
 
@@ -349,9 +368,9 @@ export function Dashboard({
               </button>
             ))}
             <div className="mt-auto flex flex-col items-center gap-3">
-              <button aria-label="Notificações" className="relative grid h-11 w-11 place-items-center rounded-full bg-white/[0.06] text-white/70 hover:bg-white/15">
+              <button onClick={() => setNotifOpen(true)} aria-label={`Notificações${unread ? ` (${unread} não lidas)` : ""}`} className="relative grid h-11 w-11 place-items-center rounded-full bg-white/[0.06] text-white/70 hover:bg-white/15">
                 <Bell className="h-[18px] w-[18px]" />
-                <span className="absolute right-3 top-3 h-2 w-2 rounded-full bg-acid" />
+                {unread > 0 && <span className="absolute right-3 top-3 h-2 w-2 rounded-full bg-acid" />}
               </button>
               <button
                 onClick={() => setActive("perfil")}
@@ -388,7 +407,7 @@ export function Dashboard({
             )}
           >
             {/* título da tela (no computador fica na segunda linha, como na referência) */}
-            <div className={cn("flex min-w-0 flex-1 items-center gap-2.5 md:order-3 md:w-full md:flex-none md:basis-full md:gap-4", active === "diario" && "md:sr-only")}>
+            <div className={cn("flex min-w-0 flex-1 items-center gap-2.5 md:order-3 md:gap-4", active === "diario" ? "md:sr-only" : "md:w-full md:flex-none md:basis-full")}>
               <img src={logoCoelho} alt="" aria-hidden className="h-9 w-9 shrink-0 object-contain max-[379px]:hidden md:hidden" draggable={false} />
               {!isHome && (
                 <button
@@ -403,6 +422,7 @@ export function Dashboard({
               <div className="min-w-0 md:flex-1">
                 <p className="truncate text-xs text-white/55 md:text-sm md:font-semibold md:text-[#8a8a85]">
                   {greeting}, {user.name}
+                  {isHome && <span className="max-sm:hidden"> · {dateLabel}</span>}
                 </p>
                 <h1 className="truncate text-[26px] font-light leading-tight tracking-tight md:py-1 md:text-[clamp(48px,5.2vw,76px)] md:font-black md:leading-[0.85] md:tracking-[-0.065em]">
                   {current.label}
@@ -412,10 +432,10 @@ export function Dashboard({
               </div>
               {isHome && (
                 <button
-                  onClick={() => setActive("diario")}
-                  className="hidden h-14 shrink-0 items-center gap-2 rounded-full bg-[#f4f4f0] px-7 text-base font-extrabold text-black transition-transform hover:-translate-y-0.5 md:flex"
+                  onClick={() => document.getElementById("lola")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                  className="hidden h-12 shrink-0 items-center gap-2 rounded-full border border-[#262626] bg-[#121212] pl-1.5 pr-5 text-sm font-extrabold text-[#f4f4f0] transition-colors hover:bg-[#1b1b1b] md:flex"
                 >
-                  <Plus className="h-4 w-4" /> Nova tarefa
+                  <img src={logoCoelho} alt="" aria-hidden className="h-9 w-9 object-contain" draggable={false} /> Resumo da Lola
                 </button>
               )}
             </div>
@@ -432,9 +452,12 @@ export function Dashboard({
               </button>
               <ModeToggle adaptive locked={locked} onLock={lockToggle} onChill={() => setGlass("chill")} />
               <BgSwitch value={fundo} onChange={setFundo} className="max-md:hidden" />
-              <button aria-label="Notificações" className="relative hidden h-11 w-11 place-items-center rounded-full border border-[#262626] bg-[#121212] text-[#c9c9c4] hover:text-white md:grid">
+              <button onClick={openSearch} aria-label="Buscar (Ctrl+K)" title="Buscar (Ctrl+K)" className="relative hidden h-11 w-11 place-items-center rounded-full border border-[#262626] bg-[#121212] text-[#c9c9c4] hover:text-white lg:grid">
+                <Search className="h-4 w-4" />
+              </button>
+              <button onClick={() => setNotifOpen(true)} aria-label={`Notificações${unread ? ` (${unread} não lidas)` : ""}`} className="relative hidden h-11 w-11 place-items-center rounded-full border border-[#262626] bg-[#121212] text-[#c9c9c4] hover:text-white md:grid">
                 <Bell className="h-4 w-4" />
-                <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-[#ff4d17] ring-2 ring-[#121212]" />
+                {unread > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#ff4d17] px-1 text-[10px] font-black text-black ring-2 ring-[#080808]">{unread > 9 ? "9+" : unread}</span>}
               </button>
               <button
                 onClick={() => setActive("perfil")}
@@ -553,6 +576,21 @@ export function Dashboard({
           }}
         />
       )}
+
+      <CommandPalette
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        tasks={unified.tasks}
+        crm={stefanini3}
+        shark={shark}
+        menus={VISIBLE_MENUS}
+        go={goTo}
+        goMenu={(m) => {
+          setActive(m);
+          setDrawer(false);
+        }}
+      />
+      <NotificationCenter open={notifOpen} onClose={() => setNotifOpen(false)} items={notifs} read={notifRead} setRead={markRead} go={goTo} />
 
       {/* celular/tablet pequeno: o painel detalhado abre como gaveta (fecha com toque fora, Esc ou deslizando para a esquerda) */}
       {drawer && (
