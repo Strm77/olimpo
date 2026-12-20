@@ -229,76 +229,89 @@ html[data-keyboard] .mobile-tabbar { transform: translateY(calc(100% + 40px)); p
 .pin-shake { animation: pin-shake 0.4s ease; }
 
 /* =====================================================================
-   Conteúdo escuro: as telas foram feitas para o painel claro; aqui as cores
-   claras viram tons escuros, com laranja e roxo como destaque.
+   Estilo da aba Tarefas aplicado às outras telas (só visual):
+   fundo preto, cartões #121212, linhas #262626, fonte Archivo pesada,
+   pílulas brancas e números grandes.
    ===================================================================== */
+.estilo-tarefas { font-family: "Archivo", "Outfit", system-ui, sans-serif; }
 .conteudo-escuro {
-  --background: 240 9% 8%;
-  --foreground: 240 10% 95%;
-  --card: 240 9% 10%;
-  --card-foreground: 240 10% 95%;
-  --popover: 240 9% 11%;
-  --popover-foreground: 240 10% 95%;
-  --secondary: 240 8% 16%;
-  --secondary-foreground: 240 10% 95%;
-  --muted: 240 8% 14%;
-  --muted-foreground: 240 6% 64%;
-  --accent: 240 8% 16%;
-  --accent-foreground: 240 10% 95%;
-  --border: 240 7% 19%;
-  --input: 240 7% 22%;
-  color: #ececf1;
+  --background: 0 0% 3%;
+  --foreground: 60 10% 95%;
+  --card: 0 0% 7%;
+  --card-foreground: 60 10% 95%;
+  --popover: 0 0% 7%;
+  --popover-foreground: 60 10% 95%;
+  --secondary: 0 0% 11%;
+  --secondary-foreground: 60 10% 95%;
+  --muted: 0 0% 11%;
+  --muted-foreground: 60 2% 53%;
+  --accent: 0 0% 11%;
+  --accent-foreground: 60 10% 95%;
+  --border: 0 0% 15%;
+  --input: 0 0% 15%;
+  font-family: "Archivo", "Outfit", system-ui, sans-serif;
+  color: #f4f4f0;
   color-scheme: dark;
 }
-/* destaque laranja no lugar do verde-limão (menus com cor própria, como Stefanini e Shark, mantêm a sua) */
 .theme-lime:not(.accent-stefanini):not(.accent-shark):not(.accent-orbital):not(.accent-bordo) .conteudo-escuro {
   --acid: 255 106 43;
   --acid-600: 255 77 23;
   --acid-soft: 74 36 22;
 }
 
+/* tipografia: títulos e números pesados e apertados, como na aba Tarefas */
+.conteudo-escuro :is(h2, h3) { font-weight: 800; letter-spacing: -0.03em; }
+.conteudo-escuro :is(.text-xl, .text-2xl, .text-3xl, .text-4xl, .text-5xl, .text-6xl, [class*="text-[2"], [class*="text-[3"], [class*="text-[4"], [class*="text-[5"]) { font-weight: 800; letter-spacing: -0.04em; }
+.conteudo-escuro :is(.text-3xl, .text-4xl, .text-5xl, .text-6xl, [class*="text-[3"], [class*="text-[4"], [class*="text-[5"]) { font-weight: 900; letter-spacing: -0.05em; }
+.conteudo-escuro :is(.text-lg) { font-weight: 700; letter-spacing: -0.02em; }
+.conteudo-escuro .uppercase { letter-spacing: 0.12em; }
+.conteudo-escuro .font-medium { font-weight: 600; }
+
 /* fundos claros -> superfícies escuras */
-.conteudo-escuro .bg-white { background-color: #18181e; }
-.conteudo-escuro :is(.bg-\[\#f6f6f3\], .bg-\[\#f2f2ee\], .bg-\[\#fafaf7\], .bg-\[\#f7f7f4\], .bg-neutral-50, .bg-\[\#efefea\], .bg-\[\#ecece7\], .bg-\[\#ecece6\]) { background-color: #1f1f26; }
-.conteudo-escuro :is(.bg-neutral-100, .bg-\[\#e4e4de\], .bg-\[\#e5e5df\]) { background-color: #25252d; }
-.conteudo-escuro .bg-neutral-200 { background-color: #2c2c35; }
-.conteudo-escuro .bg-neutral-300 { background-color: #3a3a45; }
-.conteudo-escuro .bg-ink { background-color: #24242c; }
-.conteudo-escuro .bg-ink .bg-white { background-color: #f4f4f7; }
-.conteudo-escuro :is(.hover\:bg-white, .hover\:bg-neutral-50, .hover\:bg-neutral-100, .hover\:bg-\[\#efefea\], .hover\:bg-\[\#f2f2ee\], .hover\:bg-\[\#f6f6f3\]):hover { background-color: #2a2a33; }
-.conteudo-escuro .hover\:bg-neutral-200:hover { background-color: #31313b; }
+.conteudo-escuro .bg-white { background-color: #121212; }
+.conteudo-escuro :is(.bg-\[\#f6f6f3\], .bg-\[\#f2f2ee\], .bg-\[\#fafaf7\], .bg-\[\#f7f7f4\], .bg-neutral-50, .bg-\[\#efefea\], .bg-\[\#ecece7\], .bg-\[\#ecece6\]) { background-color: #1b1b1b; }
+.conteudo-escuro :is(.bg-neutral-100, .bg-\[\#e4e4de\], .bg-\[\#e5e5df\]) { background-color: #222; }
+.conteudo-escuro .bg-neutral-200 { background-color: #262626; }
+.conteudo-escuro .bg-neutral-300 { background-color: #333; }
+.conteudo-escuro .bg-ink { background-color: #1b1b1b; }
+.conteudo-escuro .bg-ink .bg-white { background-color: #f4f4f0; }
+.conteudo-escuro :is(.hover\:bg-white, .hover\:bg-neutral-50, .hover\:bg-neutral-100, .hover\:bg-\[\#efefea\], .hover\:bg-\[\#f2f2ee\], .hover\:bg-\[\#f6f6f3\]):hover { background-color: #222; }
+.conteudo-escuro .hover\:bg-neutral-200:hover { background-color: #2a2a2a; }
+/* cartões brancos com sombra viram cartões com linha, como os da aba Tarefas */
+.conteudo-escuro .bg-white:is([class*="rounded-["], .rounded-2xl, .rounded-3xl) { border: 1px solid #262626; box-shadow: none; }
 
 /* textos */
-.conteudo-escuro .text-ink { color: #f1f1f5; }
-.conteudo-escuro :is(.text-ink\/40, .text-ink\/50) { color: rgb(241 241 245 / 0.5); }
-.conteudo-escuro :is(.text-ink\/60, .text-ink\/70, .text-ink\/80) { color: rgb(241 241 245 / 0.7); }
-.conteudo-escuro .text-neutral-300 { color: #5c5c68; }
-.conteudo-escuro .text-neutral-400 { color: #7f7f8b; }
-.conteudo-escuro .text-neutral-500 { color: #9a9aa6; }
-.conteudo-escuro .text-neutral-600 { color: #ababb6; }
-.conteudo-escuro .text-neutral-700 { color: #c5c5ce; }
-.conteudo-escuro .text-neutral-800 { color: #dcdce2; }
+.conteudo-escuro .text-ink { color: #f4f4f0; }
+.conteudo-escuro :is(.text-ink\/40, .text-ink\/50) { color: rgb(244 244 240 / 0.5); }
+.conteudo-escuro :is(.text-ink\/60, .text-ink\/70, .text-ink\/80) { color: rgb(244 244 240 / 0.72); }
+.conteudo-escuro .text-neutral-300 { color: #4a4a47; }
+.conteudo-escuro .text-neutral-400 { color: #6f6f6b; }
+.conteudo-escuro .text-neutral-500 { color: #8a8a85; }
+.conteudo-escuro .text-neutral-600 { color: #a5a5a0; }
+.conteudo-escuro .text-neutral-700 { color: #c9c9c4; }
+.conteudo-escuro .text-neutral-800 { color: #e0e0dc; }
 .conteudo-escuro .hover\:text-ink:hover { color: #fff; }
-.conteudo-escuro .placeholder\:text-neutral-400::placeholder { color: #6c6c78; }
+.conteudo-escuro .placeholder\:text-neutral-400::placeholder { color: #6f6f6b; }
 
 /* bordas e anéis */
-.conteudo-escuro :is(.border-neutral-100, .border-neutral-200) { border-color: rgb(255 255 255 / 0.08); }
-.conteudo-escuro .border-neutral-300 { border-color: rgb(255 255 255 / 0.14); }
-.conteudo-escuro :is(.border-ink, .border-black) { border-color: rgb(255 255 255 / 0.55); }
-.conteudo-escuro :is(.border-black\/5, .border-black\/10, .border-ink\/10) { border-color: rgb(255 255 255 / 0.08); }
-.conteudo-escuro :is(.ring-ink, .ring-black) { --tw-ring-color: rgb(255 255 255 / 0.7); }
-.conteudo-escuro .divide-neutral-200 > :not([hidden]) ~ :not([hidden]) { border-color: rgb(255 255 255 / 0.08); }
+.conteudo-escuro :is(.border-neutral-100, .border-neutral-200) { border-color: #262626; }
+.conteudo-escuro .border-neutral-300 { border-color: #333; }
+.conteudo-escuro :is(.border-ink, .border-black) { border-color: rgb(244 244 240 / 0.6); }
+.conteudo-escuro :is(.border-black\/5, .border-black\/10, .border-ink\/10) { border-color: #262626; }
+.conteudo-escuro :is(.ring-ink, .ring-black) { --tw-ring-color: rgb(244 244 240 / 0.8); }
+.conteudo-escuro .divide-neutral-200 > :not([hidden]) ~ :not([hidden]) { border-color: #262626; }
 
-/* fundos de cor clara (chips, etiquetas, destaques) continuam com texto escuro */
+/* fundos de cor clara (chips, etiquetas, destaques) continuam com texto preto */
 .conteudo-escuro :is(.bg-acid, .bg-acid-soft, .bg-gold-300, .bg-gold-400, .bg-gold-500, .bg-\[\#d6f35b\], .bg-\[\#dfe7ff\], .bg-\[\#ece4ff\], .bg-\[\#e3eaff\], .bg-\[\#eef2ff\], .bg-\[\#efe7cf\], .bg-\[\#faf7ee\], .bg-\[\#fff2c4\], [class^="bg-amber-"], [class*=" bg-amber-"], [class^="bg-yellow-"], [class*=" bg-yellow-"], [class^="bg-lime-"], [class*=" bg-lime-"], [class^="bg-emerald-"], [class*=" bg-emerald-"], [class^="bg-green-"], [class*=" bg-green-"], [class^="bg-red-1"], [class*=" bg-red-1"], [class^="bg-red-5"], [class*=" bg-red-5"], [class^="bg-orange-1"], [class*=" bg-orange-1"], [class^="bg-orange-5"], [class*=" bg-orange-5"], [class^="bg-sky-"], [class*=" bg-sky-"], [class^="bg-blue-1"], [class*=" bg-blue-1"], [class^="bg-blue-5"], [class*=" bg-blue-5"], [class^="bg-violet-1"], [class*=" bg-violet-1"], [class^="bg-violet-5"], [class*=" bg-violet-5"], [class^="bg-indigo-1"], [class*=" bg-indigo-1"], [class^="bg-indigo-5"], [class*=" bg-indigo-5"], [class^="bg-pink-1"], [class*=" bg-pink-1"], [class^="bg-rose-1"], [class*=" bg-rose-1"], .bg-ink .bg-white) :is(.text-ink, .text-neutral-500, .text-neutral-600, .text-neutral-700),
-.conteudo-escuro :is(.bg-acid, .bg-acid-soft, .bg-gold-300, .bg-gold-400, .bg-gold-500, .bg-\[\#d6f35b\], .bg-\[\#dfe7ff\], .bg-\[\#ece4ff\], .bg-\[\#e3eaff\], .bg-\[\#eef2ff\], .bg-\[\#efe7cf\], .bg-\[\#faf7ee\], .bg-\[\#fff2c4\], .bg-ink .bg-white).text-ink { color: #0d0d0d; }
-.conteudo-escuro .bg-acid :is(.text-ink\/60, .text-ink\/70, .text-ink\/50), .conteudo-escuro .bg-acid:is(.text-ink\/60, .text-ink\/70) { color: rgb(13 13 13 / 0.7); }
-.conteudo-escuro .bg-acid .bg-ink { background-color: #0d0d0d; }
+.conteudo-escuro :is(.bg-acid, .bg-acid-soft, .bg-gold-300, .bg-gold-400, .bg-gold-500, .bg-\[\#d6f35b\], .bg-\[\#dfe7ff\], .bg-\[\#ece4ff\], .bg-\[\#e3eaff\], .bg-\[\#eef2ff\], .bg-\[\#efe7cf\], .bg-\[\#faf7ee\], .bg-\[\#fff2c4\], .bg-ink .bg-white).text-ink { color: #000; }
+.conteudo-escuro .bg-acid :is(.text-ink\/60, .text-ink\/70, .text-ink\/50), .conteudo-escuro .bg-acid:is(.text-ink\/60, .text-ink\/70) { color: rgb(0 0 0 / 0.72); }
+.conteudo-escuro .bg-acid .bg-ink { background-color: #000; }
 
-/* botões: escuro vira roxo, limão vira laranja */
-.conteudo-escuro .btn-escuro { background-image: linear-gradient(90deg, #7b5cff, #5b3df5); background-color: #6a4cf7; color: #fff; }
-.conteudo-escuro .btn-escuro:hover { filter: brightness(1.08); }
-.conteudo-escuro .btn-lima { background-image: linear-gradient(90deg, #ff6a2b, #ff3d0a); color: #fff !important; }
-.conteudo-escuro .btn-lima:hover { filter: brightness(1.08); }
-.conteudo-escuro .btn-claro { background-color: #23232b; border-color: rgb(255 255 255 / 0.08); color: #f1f1f5; }
-.conteudo-escuro .btn-claro:hover { background-color: #2c2c36; }
+/* botões: o escuro vira a pílula branca da aba Tarefas; o limão vira laranja */
+.conteudo-escuro :is(.btn-escuro, .btn-lima, .btn-claro) { font-weight: 800; }
+.conteudo-escuro .btn-escuro { background-color: #f4f4f0; color: #000 !important; }
+.conteudo-escuro .btn-escuro:hover { background-color: #fff; }
+.conteudo-escuro .btn-lima { background-color: #ff6a2b; color: #000 !important; }
+.conteudo-escuro .btn-lima:hover { background-color: #ff7f47; }
+.conteudo-escuro .btn-claro { background-color: #1b1b1b; border-color: #262626; color: #f4f4f0; }
+.conteudo-escuro .btn-claro:hover { background-color: #242424; }

@@ -13,8 +13,15 @@ import { TASK_GROUPS, type Task, type TaskGroup } from "@/features/tarefas/TaskB
 import { addDays, daysUntil, isLate, relDue, sortByUrgency, toYmd, parseYmd } from "@/features/tarefas/logic";
 import { HomePainel, buildAgenda, cofrinhoMonth } from "./HomePainel";
 
-const ROXO = "linear-gradient(135deg,#7b5cff 0%,#5b3df5 55%,#4a2fd6 100%)";
-const card = "rounded-[26px] border border-white/[0.06] bg-[#141419] p-5";
+/* cores das áreas, iguais às da aba Tarefas */
+const AREA_COR: Record<TaskGroup, { main: string; light: string }> = {
+  stefanini: { main: "#9b8cff", light: "#c6bdff" },
+  shark: { main: "#4be38d", light: "#a6f4c6" },
+  pessoal: { main: "#ffd84d", light: "#ffe99a" },
+};
+const LAVANDA = "#9b8cff";
+const LARANJA = "#ff6a2b";
+const card = "rounded-[24px] border border-[#262626] bg-[#121212] p-[22px]";
 
 /* ======================= 1. Home ======================= */
 function useRobotMessages(user: UserAccount, tasks: Task[], shark: SharkStore, stef: StefaniniStore, cof: CofrinhoStore): RobotMessage[] {
@@ -96,13 +103,13 @@ function lastMonths(n = 6) {
 }
 
 function Trend({ now, before, label = "desde o mês passado" }: { now: number; before: number; label?: string }) {
-  if (!before) return <p className="mt-1 text-xs text-white/40">sem comparação com o mês passado</p>;
+  if (!before) return <p className="mt-1 text-[13px] font-semibold text-[#8a8a85]">sem comparação com o mês passado</p>;
   const pct = ((now - before) / Math.abs(before)) * 100;
   const up = pct >= 0;
   return (
-    <p className="mt-1 flex items-center gap-1 text-xs text-white/45">
-      {up ? <TrendingUp className="h-3.5 w-3.5 text-[#ff6a2b]" /> : <TrendingDown className="h-3.5 w-3.5 text-[#8b6cff]" />}
-      <span className={up ? "text-[#ff6a2b]" : "text-[#8b6cff]"}>{Math.abs(pct).toFixed(1).replace(".", ",")}%</span> {label}
+    <p className="mt-1 flex items-center gap-1 text-[13px] font-semibold text-[#8a8a85]">
+      {up ? <TrendingUp className="h-3.5 w-3.5 text-[#4be38d]" /> : <TrendingDown className="h-3.5 w-3.5 text-[#ff4fa3]" />}
+      <span className={cn("font-bold", up ? "text-[#4be38d]" : "text-[#ff4fa3]")}>{Math.abs(pct).toFixed(1).replace(".", ",")}%</span> {label}
     </p>
   );
 }
@@ -110,7 +117,10 @@ function Trend({ now, before, label = "desde o mês passado" }: { now: number; b
 function CardHead({ title, icon, tone = "roxo", onClick }: { title: string; icon: ReactNode; tone?: "roxo" | "laranja"; onClick?: () => void }) {
   return (
     <div className="flex items-start justify-between gap-2">
-      <p className="text-sm font-medium text-white/80">{title}</p>
+      <p className="flex items-center gap-2 text-sm font-semibold text-[#c9c9c4]">
+        <i className="inline-block h-2 w-2 rounded-full" style={{ background: tone === "laranja" ? LARANJA : LAVANDA }} />
+        {title}
+      </p>
       <button
         onClick={onClick}
         tabIndex={onClick ? 0 : -1}
@@ -118,8 +128,8 @@ function CardHead({ title, icon, tone = "roxo", onClick }: { title: string; icon
         aria-hidden={onClick ? undefined : true}
         className={cn(
           "grid h-8 w-8 shrink-0 place-items-center rounded-full border [&_svg]:h-4 [&_svg]:w-4",
-          tone === "laranja" ? "border-[#ff6a2b]/30 bg-[#ff6a2b]/10 text-[#ff6a2b]" : "border-[#8b6cff]/30 bg-[#8b6cff]/10 text-[#a48dff]",
-          onClick && "transition-colors hover:bg-white/10"
+          "border-[#262626] bg-[#1b1b1b] text-[#c9c9c4]",
+          onClick && "transition-colors hover:bg-[#242424] hover:text-white"
         )}
       >
         {icon}
@@ -138,11 +148,11 @@ function Bars({ values, labels }: { values: number[]; labels: string[] }) {
         return (
           <div key={labels[i]} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
             <div
-              className="w-full rounded-t-[6px] rounded-b-[3px]"
-              style={{ height: `${Math.max(6, (Math.abs(v) / max) * 70)}px`, background: last ? ROXO : "rgba(139,108,255,0.28)", boxShadow: last ? "0 6px 18px -6px rgba(123,92,255,0.9)" : undefined }}
+              className="w-full rounded-[8px]"
+              style={{ height: `${Math.max(6, (Math.abs(v) / max) * 70)}px`, background: last ? LAVANDA : "#262626" }}
               title={`${labels[i]}: ${brl.format(v)}`}
             />
-            <span className="text-[10px] capitalize text-white/35">{labels[i]}</span>
+            <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#8a8a85]">{labels[i]}</span>
           </div>
         );
       })}
@@ -161,14 +171,14 @@ function Line({ values }: { values: number[] }) {
     <svg viewBox={`0 0 ${W} ${H}`} className="mt-auto h-[92px] w-full" preserveAspectRatio="none" aria-hidden>
       <defs>
         <linearGradient id="home-line" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#7b5cff" stopOpacity="0.45" />
-          <stop offset="100%" stopColor="#7b5cff" stopOpacity="0" />
+          <stop offset="0%" stopColor="#4be38d" stopOpacity="0.35" />
+          <stop offset="100%" stopColor="#4be38d" stopOpacity="0" />
         </linearGradient>
       </defs>
       <polygon points={`${pts[0][0]},${H} ${line} ${pts[pts.length - 1][0]},${H}`} fill="url(#home-line)" />
-      <polyline points={line} fill="none" stroke="#8b6cff" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      <polyline points={line} fill="none" stroke="#4be38d" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
       {pts.map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r={i === pts.length - 1 ? 4 : 2.8} fill={i === pts.length - 1 ? "#ff6a2b" : "#8b6cff"} stroke="#141419" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+        <circle key={i} cx={x} cy={y} r={i === pts.length - 1 ? 4 : 2.8} fill={i === pts.length - 1 ? "#f4f4f0" : "#4be38d"} stroke="#121212" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
       ))}
     </svg>
   );
@@ -249,7 +259,7 @@ export function Home({
   const update = (id: number, patch: Partial<Task>) => setTasks((list) => list.map((t) => (t.id === id ? { ...t, ...patch } : t)));
   const adiar = (t: Task) => update(t.id, { due: toYmd(addDays(parseYmd(t.due) ?? new Date(), 1)) });
 
-  const selectCls = "h-11 w-full appearance-none rounded-full border border-white/[0.07] bg-[#141419] pl-4 pr-10 text-sm text-white/80 outline-none transition-colors hover:border-white/15 focus:border-[#8b6cff]";
+  const selectCls = "h-[46px] w-full appearance-none rounded-full border border-[#262626] bg-[#121212] pl-[18px] pr-10 text-[15px] font-semibold text-[#f4f4f0] outline-none transition-colors hover:border-[#333] focus:border-[#f4f4f0]";
 
   return (
     <div className="space-y-5" data-testid="home">
@@ -259,21 +269,21 @@ export function Home({
         <section className={cn(card, "relative flex min-h-[270px] flex-col overflow-hidden p-0 sm:min-h-[290px]")} aria-label="Lola">
           <div className="relative z-10 p-5 pb-0">
             <CardHead title="Lola" icon={<Sparkles />} tone="laranja" />
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-white/45">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#ff6a2b] shadow-[0_0_8px_#ff6a2b]" /> sua assistente está online
+            <p className="mt-1 flex items-center gap-1.5 text-[13px] font-semibold text-[#8a8a85]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#4be38d]" /> sua assistente está online
             </p>
-            <p className="mt-2 line-clamp-2 min-h-[2.5rem] text-[13px] leading-snug text-white/70" aria-hidden>
+            <p className="mt-2 line-clamp-2 min-h-[2.5rem] text-[14px] font-semibold leading-snug text-[#f4f4f0]" aria-hidden>
               {fala}
             </p>
           </div>
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-[radial-gradient(ellipse_at_50%_100%,rgba(123,92,255,0.28),transparent_70%)]" />
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-[radial-gradient(ellipse_at_50%_100%,rgba(255,106,43,0.16),transparent_70%)]" />
           <RobotStage variant="home" messages={messages} christmas={isChristmasSeason(new Date())} stageClassName="relative -mt-1 min-h-[170px] w-full flex-1" onMessage={onMessage} />
         </section>
 
         {/* Saldo */}
         <section className={cn(card, "flex min-h-[220px] flex-col sm:min-h-[290px]")} aria-label="Saldo do mês">
           <CardHead title={`Saldo de ${monthName(fin.m).toLowerCase()}`} icon={<CalendarClock />} onClick={() => onNavigate("cofrinho")} />
-          <p className="mt-3 truncate text-[28px] font-semibold tracking-tight tabular-nums">{brl.format(fin.balance)}</p>
+          <p className="mt-3 truncate text-[clamp(30px,2.6vw,40px)] font-black leading-none tracking-[-0.05em] tabular-nums">{brl.format(fin.balance)}</p>
           <Trend now={balances[5]} before={balances[4]} />
           <Bars values={balances} labels={monthLabels} />
         </section>
@@ -281,9 +291,9 @@ export function Home({
         {/* Shark */}
         <section className={cn(card, "flex min-h-[220px] flex-col sm:min-h-[290px]")} aria-label="Shark no mês">
           <CardHead title="Shark no mês" icon={<Clock3 />} onClick={() => onNavigate("shark")} />
-          <p className="mt-3 truncate text-[28px] font-semibold tracking-tight tabular-nums">{brl.format(sharkByMonth[5])}</p>
-          <p className="mt-1 text-xs text-white/45">
-            <span className="text-[#a48dff]">{sharkOpen}</span> arte(s) em andamento
+          <p className="mt-3 truncate text-[clamp(30px,2.6vw,40px)] font-black leading-none tracking-[-0.05em] tabular-nums">{brl.format(sharkByMonth[5])}</p>
+          <p className="mt-1 text-[13px] font-semibold text-[#8a8a85]">
+            <span className="font-bold text-[#4be38d]">{sharkOpen}</span> arte(s) em andamento
           </p>
           <Line values={sharkByMonth} />
         </section>
@@ -291,14 +301,17 @@ export function Home({
         {/* Stefanini */}
         <section className={cn(card, "flex min-h-[220px] flex-col sm:min-h-[290px]")} aria-label="Meta Stefanini">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-sm font-medium text-white/80">Meta Stefanini {stefanini.plan.year}</p>
-            <button onClick={() => onNavigate("stefanini")} aria-label="Abrir Stefanini" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-white transition-colors hover:bg-white/10">
+            <p className="flex items-center gap-2 text-sm font-semibold text-[#c9c9c4]">
+              <i className="inline-block h-2 w-2 rounded-full" style={{ background: LAVANDA }} />
+              Meta Stefanini {stefanini.plan.year}
+            </p>
+            <button onClick={() => onNavigate("stefanini")} aria-label="Abrir Stefanini" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#f4f4f0] text-black transition-colors hover:bg-white">
               <ArrowUpRight className="h-4 w-4" />
             </button>
           </div>
-          <div className="mt-2 flex items-center gap-2">
-            <p className="truncate text-[28px] font-semibold tracking-tight tabular-nums">{brlShort(stefanini.sold)}</p>
-            <span className="shrink-0 rounded-full border border-white/10 px-2.5 py-0.5 text-[11px] text-white/60">{goal ? `${Math.round(pct * 100)}% da meta` : "sem meta"}</span>
+          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5">
+            <p className="min-w-0 max-w-full truncate text-[clamp(26px,2.4vw,40px)] font-black leading-none tracking-[-0.05em] tabular-nums">{brlShort(stefanini.sold)}</p>
+            <span className="shrink-0 rounded-full bg-[#242424] px-2.5 py-0.5 text-[11px] font-extrabold text-[#c9c9c4]">{goal ? `${Math.round(pct * 100)}% da meta` : "sem meta"}</span>
           </div>
           <div className="mt-auto grid grid-cols-3 items-end gap-2 pt-4">
             {[
@@ -306,9 +319,9 @@ export function Home({
               { k: "Meta", v: goal ? brlShort(goal) : "—", h: "h-[112px]", on: true },
               { k: "Falta", v: goal ? brlShort(Math.max(0, goal - stefanini.sold)) : "—", h: "h-[78px]", on: false },
             ].map((x) => (
-              <div key={x.k} className={cn("flex flex-col justify-between rounded-2xl p-2.5", x.h, x.on ? "text-white shadow-[0_10px_24px_-10px_rgba(123,92,255,0.9)]" : "border border-white/[0.07] bg-white/[0.03]")} style={x.on ? { background: ROXO } : undefined}>
-                <p className="truncate text-[12px] font-medium tabular-nums">{x.v}</p>
-                <p className={cn("text-[11px]", x.on ? "text-white/75" : "text-white/40")}>{x.k}</p>
+              <div key={x.k} className={cn("flex flex-col justify-between rounded-[18px] p-2.5", x.h, x.on ? "text-black" : "border border-[#262626] bg-[#1b1b1b]")} style={x.on ? { background: LAVANDA } : undefined}>
+                <p className="truncate text-[13px] font-extrabold tabular-nums">{x.v}</p>
+                <p className={cn("truncate text-[10px] font-bold uppercase tracking-[0.04em]", x.on ? "text-black/70" : "text-[#8a8a85]")}>{x.k}</p>
               </div>
             ))}
           </div>
@@ -317,8 +330,8 @@ export function Home({
 
       {/* ---------- filtros ---------- */}
       <div className="flex flex-wrap items-center gap-3" aria-label="Filtros das tarefas">
-        <p className="flex shrink-0 items-center gap-2 pl-1 text-sm font-medium">
-          Filtros ativos <span className="grid h-6 min-w-6 place-items-center rounded-full bg-white/10 px-1.5 text-xs">{activeFilters}</span>
+        <p className="flex shrink-0 items-center gap-2 pl-1 text-[15px] font-bold">
+          Filtros ativos <span className="grid h-6 min-w-6 place-items-center rounded-full bg-[#f4f4f0] px-1.5 text-[11px] font-extrabold text-black">{activeFilters}</span>
         </p>
         <label className="relative min-w-[170px] flex-1">
           <span className="sr-only">Área</span>
@@ -330,7 +343,7 @@ export function Home({
               </option>
             ))}
           </select>
-          <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
+          <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a8a85]" />
         </label>
         <label className="relative min-w-[170px] flex-1">
           <span className="sr-only">Prazo</span>
@@ -339,24 +352,24 @@ export function Home({
             <option value="semana">Até 7 dias</option>
             <option value="sem">Sem prazo</option>
           </select>
-          <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
+          <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a8a85]" />
         </label>
-        <div className="flex h-11 min-w-[170px] flex-1 items-center rounded-full border border-white/[0.07] bg-[#141419] px-4 text-sm text-white/45">
+        <div className="flex h-[46px] min-w-[170px] flex-1 items-center rounded-full border border-[#262626] bg-[#121212] px-[18px] text-[15px] font-semibold text-[#8a8a85]">
           <CalendarClock className="mr-2 h-4 w-4 shrink-0" />
           <span className="truncate">{next ? `Próximo: ${next.title} · ${next.date.slice(8, 10)}/${next.date.slice(5, 7)}` : "Nada marcado na agenda"}</span>
         </div>
         <label className="relative min-w-[200px] flex-1">
           <span className="sr-only">Buscar tarefa</span>
-          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar tarefa" className="h-11 w-full rounded-full border border-white/[0.07] bg-[#141419] pl-4 pr-10 text-sm text-white outline-none placeholder:text-white/35 focus:border-[#8b6cff]" />
-          <Search className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
+          <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar tarefa" className="h-[46px] w-full rounded-full border border-[#262626] bg-[#121212] pl-[18px] pr-10 text-[15px] font-semibold text-[#f4f4f0] outline-none placeholder:text-[#6f6f6b] focus:border-[#f4f4f0]" />
+          <Search className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8a8a85]" />
         </label>
       </div>
 
       {/* ---------- painel escuro: lista + detalhe ---------- */}
-      <section className="relative rounded-[28px] border border-white/[0.06] bg-[#17171f] p-3 pt-16 sm:p-4 sm:pt-16" aria-label="Tarefas pendentes">
-        <h2 className="absolute left-5 top-5 text-base font-medium sm:left-6"><span className="max-sm:sr-only">Tarefas pendentes</span><span className="sm:hidden" aria-hidden>Tarefas</span></h2>
+      <section className="relative rounded-[28px] border border-[#262626] bg-[#121212] p-3 pt-[72px] sm:p-4 sm:pt-[76px]" aria-label="Tarefas pendentes">
+        <h2 className="absolute left-5 top-6 text-[20px] font-extrabold tracking-[-0.02em] sm:left-6"><span className="max-sm:sr-only">Tarefas pendentes</span><span className="sm:hidden" aria-hidden>Tarefas</span></h2>
         {/* abas no recorte do painel */}
-        <div className="absolute right-3 top-3 flex items-center gap-1 rounded-full border border-white/[0.06] bg-[#0f0f13] p-1 sm:left-1/2 sm:right-auto sm:-translate-x-1/2" role="tablist" aria-label="Filtrar lista">
+        <div className="absolute right-3 top-3 flex items-center gap-1 rounded-full border border-[#262626] bg-[#080808] p-[5px] sm:left-1/2 sm:right-auto sm:-translate-x-1/2" role="tablist" aria-label="Filtrar lista">
           {([
             ["todas", "Todas", pending.length],
             ["hoje", "Hoje", todayCount],
@@ -367,18 +380,17 @@ export function Home({
               role="tab"
               aria-selected={aba === id}
               onClick={() => setAba(id)}
-              className={cn("flex h-8 items-center gap-1.5 rounded-full px-3 text-xs transition-colors sm:px-4", aba === id ? "text-white" : "text-white/55 hover:text-white")}
-              style={aba === id ? { background: ROXO } : undefined}
+              className={cn("flex h-10 items-center gap-2 rounded-full px-3 text-[12px] font-extrabold uppercase tracking-[0.1em] transition-colors sm:px-4", aba === id ? "bg-[#f4f4f0] text-black" : "text-[#8a8a85] hover:text-[#f4f4f0]")}
             >
               {label}
-              <span className={cn("grid h-5 min-w-5 place-items-center rounded-full px-1 text-[10px]", aba === id ? "bg-white/25" : "bg-white/10")}>{n}</span>
+              <span className={cn("grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] tracking-normal", aba === id ? "bg-black text-white" : "bg-[#242424] text-[#f4f4f0]")}>{n}</span>
             </button>
           ))}
         </div>
 
         <div className="grid gap-4 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
           <ul className="max-h-[420px] space-y-1.5 overflow-y-auto pr-1 [scrollbar-width:thin]">
-            {filtered.length === 0 && <li className="rounded-2xl border border-dashed border-white/10 px-4 py-10 text-center text-sm text-white/45">{pending.length ? "Nenhuma tarefa com esses filtros." : "Tudo feito por hoje!"}</li>}
+            {filtered.length === 0 && <li className="rounded-[24px] border-2 border-dashed border-[#262626] px-4 py-10 text-center text-[22px] font-black tracking-[-0.03em] text-[#8a8a85]">{pending.length ? "Nenhuma tarefa com esses filtros." : "Tudo feito por hoje!"}</li>}
             {filtered.map((t) => {
               const on = selected?.id === t.id;
               const late = isLate(t);
@@ -387,17 +399,17 @@ export function Home({
                   <button
                     onClick={() => setSel(t.id)}
                     aria-pressed={on}
-                    className={cn("flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors", on ? "text-white shadow-[0_10px_26px_-12px_rgba(123,92,255,0.9)]" : "hover:bg-white/[0.04]")}
-                    style={on ? { background: ROXO } : undefined}
+                    className={cn("flex w-full items-center gap-3 rounded-[20px] px-3 py-2.5 text-left transition-colors", on ? "text-black" : "hover:bg-[#1b1b1b]")}
+                    style={on ? { background: AREA_COR[t.group].main } : undefined}
                   >
-                    <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full ring-2", on ? "bg-white/15 ring-white/30" : "bg-white/[0.06] ring-white/10")}>
-                      <span className={cn("h-3 w-3 rounded-full", TASK_GROUPS[t.group].dot)} />
+                    <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full", on ? "bg-black/15" : "bg-[#1b1b1b]")}>
+                      <span className="h-3 w-3 rounded-full" style={{ background: on ? "#000" : AREA_COR[t.group].main }} />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">{t.text}</span>
-                      <span className={cn("block truncate text-xs", on ? "text-white/70" : late ? "text-[#ff6a2b]" : "text-white/45")}>{dueLabel(t)}</span>
+                      <span className="block truncate text-[15px] font-extrabold tracking-[-0.02em]">{t.text}</span>
+                      <span className={cn("block truncate text-[13px] font-bold", on ? "text-black/70" : late ? "text-[#ff4fa3]" : "text-[#8a8a85]")}>{dueLabel(t)}</span>
                     </span>
-                    <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[11px]", on ? "bg-[#ffffff] text-[#4a2fd6]" : "bg-white/[0.07] text-white/60")}>{TASK_GROUPS[t.group].label}</span>
+                    <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em]", on ? "bg-black/15 text-black" : "bg-[#242424] text-[#a5a5a0]")}>{TASK_GROUPS[t.group].label}</span>
                   </button>
                 </li>
               );
@@ -406,27 +418,26 @@ export function Home({
 
           {/* detalhe roxo */}
           {selected ? (
-            <div className="relative overflow-hidden rounded-[24px] p-5 text-white sm:p-6" style={{ background: ROXO }} aria-label="Detalhes da tarefa">
-              <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
+            <div className="relative overflow-hidden rounded-[28px] p-5 text-black sm:p-6" style={{ background: AREA_COR[selected.group].main }} aria-label="Detalhes da tarefa">
               <div className="relative grid gap-4 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,0.8fr)_minmax(0,0.9fr)]">
                 <div className="min-w-0">
-                  <p className="text-xs text-white/65">Detalhes da tarefa</p>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-black/65">Detalhes da tarefa</p>
                   <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                    <p className="line-clamp-2 min-w-0 break-words text-xl font-semibold leading-tight tracking-tight sm:text-2xl">{selected.text}</p>
-                    <span className={cn("rounded-full px-2.5 py-0.5 text-[11px]", isLate(selected) ? "bg-[#ff4d17] text-white" : "bg-white/15")}>{isLate(selected) ? "Atrasada" : "Pendente"}</span>
+                    <p className="line-clamp-2 min-w-0 break-words text-[28px] font-black leading-[0.95] tracking-[-0.05em] sm:text-[32px]">{selected.text}</p>
+                    <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-[0.12em]", isLate(selected) ? "bg-[#ff4fa3] text-black" : "bg-black/15")}>{isLate(selected) ? "Atrasada" : "Pendente"}</span>
                   </div>
                 </div>
                 <div>
-                  <p className="text-xs text-white/65">Área</p>
-                  <p className="mt-2 flex items-center gap-2 text-lg font-medium">
-                    <span className={cn("h-3 w-3 rounded-full ring-2 ring-white/40", TASK_GROUPS[selected.group].dot)} />
+                  <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-black/65">Área</p>
+                  <p className="mt-2 flex items-center gap-2 text-lg font-extrabold">
+                    <span className="h-3 w-3 rounded-full bg-black" />
                     {TASK_GROUPS[selected.group].label}
                   </p>
                 </div>
                 <div>
-                  <p className="text-xs text-white/65">Prazo</p>
-                  <p className="mt-2 text-sm font-medium">{selected.due ? `${selected.due.slice(8, 10)}/${selected.due.slice(5, 7)}/${selected.due.slice(0, 4)}` : "Sem prazo"}</p>
-                  <p className="text-xs text-white/65">{relDue(selected.due)}</p>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-black/65">Prazo</p>
+                  <p className="mt-2 text-sm font-extrabold">{selected.due ? `${selected.due.slice(8, 10)}/${selected.due.slice(5, 7)}/${selected.due.slice(0, 4)}` : "Sem prazo"}</p>
+                  <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-black/65">{relDue(selected.due)}</p>
                 </div>
               </div>
 
@@ -436,44 +447,44 @@ export function Home({
                   { v: dueLabel(selected), k: "Prazo" },
                   { v: selected.createdAt ? `${selected.createdAt.slice(8, 10)}/${selected.createdAt.slice(5, 7)}` : "—", k: "Criada em" },
                 ].map((x) => (
-                  <div key={x.k} className="flex min-h-[96px] flex-col justify-between rounded-2xl border border-white/15 bg-white/10 p-3.5 backdrop-blur-sm">
+                  <div key={x.k} className="flex min-h-[96px] flex-col justify-between rounded-[20px] bg-black/[0.12] p-3.5">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="line-clamp-2 text-sm font-semibold leading-snug">{x.v}</p>
-                      <ArrowUpRight className="h-4 w-4 shrink-0 text-white/60" />
+                      <p className="line-clamp-2 text-[15px] font-extrabold leading-snug tracking-[-0.02em]">{x.v}</p>
+                      <ArrowUpRight className="h-4 w-4 shrink-0 text-black/50" />
                     </div>
-                    <p className="text-xs text-white/70">{x.k}</p>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-black/65">{x.k}</p>
                   </div>
                 ))}
-                <button onClick={() => onNavigate("diario")} className="flex min-h-[96px] flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-white/35 text-sm text-white/85 transition-colors hover:bg-white/10">
-                  <span className="grid h-8 w-8 place-items-center rounded-full bg-white/15">
+                <button onClick={() => onNavigate("diario")} className="flex min-h-[96px] flex-col items-center justify-center gap-1.5 rounded-[20px] border-2 border-dashed border-black/30 text-sm font-extrabold transition-colors hover:bg-black/[0.08]">
+                  <span className="grid h-8 w-8 place-items-center rounded-full bg-black text-white">
                     <Plus className="h-4 w-4" />
                   </span>
                   Nova tarefa
                 </button>
               </div>
-              {selected.desc && <p className="relative mt-4 line-clamp-2 text-sm text-white/80">{selected.desc}</p>}
+              {selected.desc && <p className="relative mt-4 line-clamp-2 text-sm font-semibold text-black/75">{selected.desc}</p>}
 
-              <div className="relative mt-5 flex flex-wrap items-end gap-x-8 gap-y-3 border-t border-white/15 pt-4">
+              <div className="relative mt-5 flex flex-wrap items-end gap-x-8 gap-y-3 border-t border-black/15 pt-4">
                 {[
                   ["Pendentes", pending.length],
                   ["Concluídas", doneCount],
                   ["Atrasadas", lateCount],
                 ].map(([k, v]) => (
                   <div key={k}>
-                    <p className="text-xs text-white/65">{k}</p>
-                    <p className="text-xl font-semibold tabular-nums">{v}</p>
+                    <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-black/65">{k}</p>
+                    <p className="text-[30px] font-black leading-none tracking-[-0.05em] tabular-nums">{v}</p>
                   </div>
                 ))}
                 <div className="ml-auto flex items-center gap-2">
-                  <button onClick={() => adiar(selected)} aria-label="Adiar 1 dia" title="Adiar 1 dia" className="grid h-11 w-11 place-items-center rounded-full border border-white/30 transition-colors hover:bg-white/10">
+                  <button onClick={() => adiar(selected)} aria-label="Adiar 1 dia" title="Adiar 1 dia" className="grid h-11 w-11 place-items-center rounded-full bg-black/[0.12] transition-colors hover:bg-black/20">
                     <CalendarPlus className="h-4 w-4" />
                   </button>
-                  <button onClick={() => onNavigate("diario")} aria-label="Abrir tarefas" title="Abrir tarefas" className="grid h-11 w-11 place-items-center rounded-full border border-white/30 transition-colors hover:bg-white/10">
+                  <button onClick={() => onNavigate("diario")} aria-label="Abrir tarefas" title="Abrir tarefas" className="grid h-11 w-11 place-items-center rounded-full bg-black/[0.12] transition-colors hover:bg-black/20">
                     <AlertCircle className="h-4 w-4" />
                   </button>
                   <button
                     onClick={() => update(selected.id, { done: true, doneAt: new Date().toISOString() })}
-                    className="flex h-11 items-center gap-2 rounded-full bg-[#ffffff] px-5 text-sm font-medium text-[#2a1a7a] transition-transform hover:-translate-y-0.5"
+                    className="flex h-11 items-center gap-2 rounded-full bg-[#000000] px-5 text-sm font-extrabold text-[#ffffff] transition-transform hover:-translate-y-0.5"
                   >
                     <Check className="h-4 w-4" /> Concluir
                   </button>
@@ -481,10 +492,10 @@ export function Home({
               </div>
             </div>
           ) : (
-            <div className="grid min-h-[260px] place-items-center rounded-[24px] border border-dashed border-white/10 p-6 text-center text-sm text-white/45">
+            <div className="grid min-h-[260px] place-items-center rounded-[28px] border-2 border-dashed border-[#262626] p-6 text-center text-[22px] font-black tracking-[-0.03em] text-[#8a8a85]">
               <div>
                 <p>Nenhuma tarefa selecionada.</p>
-                <button onClick={() => onNavigate("diario")} className="mt-3 inline-flex h-10 items-center gap-2 rounded-full px-5 text-sm text-white" style={{ background: ROXO }}>
+                <button onClick={() => onNavigate("diario")} className="mt-4 inline-flex h-12 items-center gap-2 rounded-full bg-[#f4f4f0] px-6 text-[15px] font-extrabold tracking-normal text-black">
                   <Plus className="h-4 w-4" /> Nova tarefa
                 </button>
               </div>

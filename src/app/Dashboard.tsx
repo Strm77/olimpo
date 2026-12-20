@@ -379,7 +379,7 @@ export function Dashboard({
         </aside>
 
         {/* ---------- área principal clara ---------- */}
-        <div className="flex min-w-0 flex-1 flex-col md:rounded-[30px] md:border md:border-white/[0.06] md:bg-[#0f0f13] md:p-6 md:shadow-[0_30px_80px_-40px_rgba(0,0,0,0.8)]">
+        <div className="flex min-w-0 flex-1 flex-col estilo-tarefas md:rounded-[30px] md:border md:border-[#1c1c1c] md:bg-[#080808] md:p-6 md:shadow-[0_30px_80px_-40px_rgba(0,0,0,0.8)]">
           {/* celular: barra superior preta e fixa (abaixo da Dynamic Island); computador: cabeçalho claro de sempre */}
           <header
             className={cn(
@@ -388,29 +388,32 @@ export function Dashboard({
             )}
           >
             {/* título da tela (no computador fica na segunda linha, como na referência) */}
-            <div className="flex min-w-0 flex-1 items-center gap-2.5 md:order-3 md:w-full md:flex-none md:basis-full md:gap-4">
+            <div className={cn("flex min-w-0 flex-1 items-center gap-2.5 md:order-3 md:w-full md:flex-none md:basis-full md:gap-4", active === "diario" && "md:sr-only")}>
               <img src={logoCoelho} alt="" aria-hidden className="h-9 w-9 shrink-0 object-contain max-[379px]:hidden md:hidden" draggable={false} />
               {!isHome && (
                 <button
                   onClick={() => setActive("home")}
                   aria-label="Voltar para a Home"
                   title="Voltar para a Home"
-                  className="hidden h-11 w-11 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-white/80 transition-colors hover:border-[#8b6cff] hover:text-white md:grid"
+                  className="hidden h-12 w-12 shrink-0 place-items-center rounded-full border border-[#262626] bg-[#121212] text-[#f4f4f0] transition-colors hover:bg-[#1b1b1b] md:grid"
                 >
                   <ArrowLeft className="h-[18px] w-[18px]" />
                 </button>
               )}
               <div className="min-w-0 md:flex-1">
-                <p className="truncate text-xs text-white/55 md:text-sm md:font-medium md:text-[#ff6a2b]">
+                <p className="truncate text-xs text-white/55 md:text-sm md:font-semibold md:text-[#8a8a85]">
                   {greeting}, {user.name}
                 </p>
-                <h1 className="truncate text-[26px] font-light leading-tight tracking-tight md:text-[42px] md:font-semibold md:tracking-[-0.02em]">{current.label}</h1>
-                <p className="hidden truncate text-sm text-white/45 md:block">{current.description}</p>
+                <h1 className="truncate text-[26px] font-light leading-tight tracking-tight md:py-1 md:text-[clamp(48px,5.2vw,76px)] md:font-black md:leading-[0.85] md:tracking-[-0.065em]">
+                  {current.label}
+                  <span aria-hidden className="ml-[0.04em] hidden h-[0.2em] w-[0.2em] bg-[#ff6a2b] md:inline-block" />
+                </h1>
+                <p className="hidden truncate text-[15px] font-semibold text-[#8a8a85] md:mt-1 md:block">{current.description}</p>
               </div>
               {isHome && (
                 <button
                   onClick={() => setActive("diario")}
-                  className="hidden h-12 shrink-0 items-center gap-2 rounded-full bg-gradient-to-r from-[#ff6a2b] to-[#ff3d0a] px-6 text-sm font-medium text-white shadow-[0_10px_30px_-10px_rgba(255,77,23,0.7)] transition-transform hover:-translate-y-0.5 md:flex"
+                  className="hidden h-14 shrink-0 items-center gap-2 rounded-full bg-[#f4f4f0] px-7 text-base font-extrabold text-black transition-transform hover:-translate-y-0.5 md:flex"
                 >
                   <Plus className="h-4 w-4" /> Nova tarefa
                 </button>
@@ -419,7 +422,7 @@ export function Dashboard({
 
             {/* abas em pílula (computador) */}
             <nav aria-label="Menus" className="hidden min-w-0 md:order-1 md:flex md:flex-1">
-              <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-white/[0.06] bg-[#141419] p-1 [scrollbar-width:none]">
+              <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-[#262626] bg-[#121212] p-[5px] [scrollbar-width:none]">
                 {VISIBLE_MENUS.map((m) => {
                   const on = m.id === active;
                   return (
@@ -428,12 +431,11 @@ export function Dashboard({
                       onClick={() => setActive(m.id)}
                       aria-current={on ? "page" : undefined}
                       className={cn(
-                        "flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] transition-colors",
-                        on ? "bg-gradient-to-r from-[#7b5cff] to-[#5b3df5] text-white shadow-[0_6px_20px_-8px_rgba(123,92,255,0.9)]" : "text-white/65 hover:bg-white/[0.06] hover:text-white"
+                        "flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-[11px] font-extrabold uppercase tracking-[0.06em] transition-colors xl:px-3.5",
+                        on ? "bg-[#f4f4f0] text-black" : "text-[#8a8a85] hover:bg-[#1b1b1b] hover:text-[#f4f4f0]"
                       )}
                     >
-                      {on && <Plus className="h-3.5 w-3.5" />}
-                      {m.label}
+                                            {m.label}
                     </button>
                   );
                 })}
@@ -451,23 +453,23 @@ export function Dashboard({
               </button>
               <ModeToggle adaptive locked={locked} onLock={lockToggle} onChill={() => setGlass("chill")} />
               <BgSwitch value={fundo} onChange={setFundo} className="max-md:hidden" />
-              <button aria-label="Notificações" className={cn("relative hidden h-10 w-10 place-items-center rounded-full border border-white/[0.06] bg-[#141419] text-white/75 hover:text-white md:grid")}>
+              <button aria-label="Notificações" className="relative hidden h-11 w-11 place-items-center rounded-full border border-[#262626] bg-[#121212] text-[#c9c9c4] hover:text-white md:grid">
                 <Bell className="h-4 w-4" />
-                <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-[#ff4d17] ring-2 ring-[#141419]" />
+                <span className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-[#ff4d17] ring-2 ring-[#121212]" />
               </button>
               <button
                 onClick={() => setActive("perfil")}
                 aria-label="Abrir meu perfil"
                 aria-current={active === "perfil" ? "page" : undefined}
-                className="flex items-center gap-2.5 rounded-full bg-white/10 p-0.5 transition-colors md:border md:border-white/[0.06] md:bg-[#141419] md:p-1 md:hover:bg-white/10 lg:pr-3"
+                className="flex items-center gap-2.5 rounded-full bg-white/10 p-0.5 transition-colors md:border md:border-[#262626] md:bg-[#121212] md:p-1 md:hover:bg-[#1b1b1b] lg:pr-3"
               >
                 <Avatar user={account} className="h-9 w-9 md:h-8 md:w-8" />
                 <span className="hidden text-left leading-tight lg:block">
-                  <span className="block text-[10px] text-white/45">@{account.login}</span>
-                  <span className="block max-w-[140px] truncate text-xs text-white">{user.name}</span>
+                  <span className="block text-[10px] font-semibold text-[#8a8a85]">@{account.login}</span>
+                  <span className="block max-w-[140px] truncate text-xs font-bold text-[#f4f4f0]">{user.name}</span>
                 </span>
               </button>
-              <Button variant="dark" onClick={onLogout} title="Sair" className="h-10 w-10 bg-white/10 px-0 md:border md:border-white/[0.06] md:bg-[#141419] md:hover:bg-white/10">
+              <Button variant="dark" onClick={onLogout} title="Sair" className="h-10 w-10 bg-white/10 px-0 md:h-11 md:w-11 md:border md:border-[#262626] md:bg-[#121212] md:hover:bg-[#1b1b1b]">
                 <LogOut /> <span className="sr-only">Sair</span>
               </Button>
             </div>
@@ -494,7 +496,7 @@ export function Dashboard({
             </div>
           )}
 
-          <main key={active} className={cn("conteudo-escuro relative flex-1 rounded-[30px] animate-in fade-in slide-in-from-bottom-2 duration-300", isHome ? "" : "bg-[#141419] md:border md:border-white/[0.05]", isLocked && "min-h-[560px] overflow-hidden")}>
+          <main key={active} className={cn("conteudo-escuro relative flex-1 rounded-[30px] animate-in fade-in slide-in-from-bottom-2 duration-300", isHome ? "" : "bg-[#0d0d0d] md:border md:border-[#1c1c1c]", isLocked && "min-h-[560px] overflow-hidden")}>
             {/* o conteúdo continua atrás do vidro, só que embaçado e sem interação */}
             <div className={isHome ? "" : "p-3 sm:p-6"} aria-hidden={isLocked || undefined} {...(isLocked ? { inert: "" } : {})}>
               {isLocked && active === "perfil" ? <div className="h-[560px]" /> : content[active]}
