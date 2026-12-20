@@ -525,3 +525,37 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const mesNome = (m: string) => fromIso(`${m}-01`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 export const mesCurto = (m: string) => fromIso(`${m}-01`).toLocaleDateString("pt-BR", { month: "short" }).replace(".", "");
 export { addDays };
+
+/* ======================= conferência dos dados (só avisa, não altera nada) ======================= */
+export interface DataCheck {
+  id: string;
+  text: string;
+  tab: Flow["ref"]["tab"];
+}
+export function dataChecks(l: Ledger, today = todayIso()): DataCheck[] {
+  const out: DataCheck[] = [];
+  /* conta avulsa de dívida paga no mesmo mês e pelo mesmo valor de uma parcela já marcada como paga */
+  const parcels = l.bills.filter((b) => b.debtId && b.paidAt);
+  for (const b of l.bills.filter((x) => !x.debtId && !x.canceledAt && x.paidAt && x.type === "divida")) {
+    const twin = parcels.find((p) => monthKey(p.paidAt!) === monthKey(b.paidAt!) && Math.abs(p.amount - b.amount) < 0.05);
+    if (twin)
+      out.push({
+        id: `dup-${b.id}-${twin.id}`,
+        text: `Possível duplicidade: a conta "${b.name}" (${fmt(b.amount)}, paga em ${b.paidAt!.split("-").reverse().join("/")}) e a parcela "${twin.name}" pagas no mesmo mês. As duas saem do saldo.`,
+        tab: "contas",
+      });
+  }
+  /* parcelas marcadas como pagas com data no futuro */
+  for (const d of l.debts) {
+    const fut = Object.entries(d.paid).filter(([, date]) => date > today);
+    if (fut.length)
+      out.push({
+        id: `fut-${d.id}-${fut.length}`,
+        text: `A dívida "${d.name}" tem ${fut.length} parcela(s) marcada(s) como paga(s) com data futura (${fut.map(([k]) => k).join(", ")}). Elas contam como pagas no saldo devedor, mas só saem do saldo nas datas registradas.`,
+        tab: "dividas",
+      });
+  }
+  if (!l.config.saldoRef && (l.incomes.length || l.bills.some((b) => b.paidAt)))
+    out.push({ id: "sem-ref", text: "O saldo atual é calculado só pelo que foi registrado aqui. Para ele bater com o banco, informe quanto você tem hoje no topo do Painel.", tab: "movimentacoes" });
+  return out;
+}

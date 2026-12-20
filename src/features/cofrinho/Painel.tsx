@@ -8,6 +8,7 @@ import {
   calendarItems,
   categoryTotals,
   CAT_COLOR,
+  dataChecks,
   forecast,
   fmt,
   insights as buildInsights,
@@ -38,6 +39,7 @@ export function Painel({ store }: { store: CofrinhoStore }) {
   return (
     <div className="space-y-4">
       <SaldoRef store={store} saldo={saldo} />
+      <Conferencia store={store} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
         <Kpi
@@ -651,6 +653,33 @@ function Categorias({ store }: { store: CofrinhoStore }) {
             <div className="mt-2">
               <Bar pct={(c.value / total) * 100} color={CAT_COLOR[c.category] ?? C.cinza} />
             </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/* ======================= conferência dos dados ======================= */
+function Conferencia({ store }: { store: CofrinhoStore }) {
+  const { ledger, setTab, readAlerts, setReadAlerts } = store;
+  const list = useMemo(() => dataChecks(ledger), [ledger]).filter((c) => !readAlerts.includes(`conf:${c.id}`));
+  if (!list.length) return null;
+  return (
+    <section className="rounded-[22px] border border-[#3d3a1c] bg-[#14120a] p-4" aria-label="Conferência dos dados">
+      <p className="flex items-center gap-2 text-sm font-bold text-[#ffd84d]">
+        <AlertTriangle className="h-4 w-4" /> Conferência dos dados · nada foi alterado
+      </p>
+      <ul className="mt-2 space-y-1.5">
+        {list.map((c) => (
+          <li key={c.id} className="flex flex-wrap items-start gap-2 text-sm text-[#e8e4c8]">
+            <span className="min-w-0 flex-1">{c.text}</span>
+            <button type="button" onClick={() => setTab(c.tab)} className="text-xs font-semibold text-[#f4f4f0] hover:underline">
+              Ver
+            </button>
+            <button type="button" onClick={() => setReadAlerts((l) => [...l, `conf:${c.id}`].slice(-400))} className="text-xs font-semibold text-[#8a8a85] hover:text-[#f4f4f0]">
+              Está certo, ocultar
+            </button>
           </li>
         ))}
       </ul>
