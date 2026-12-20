@@ -420,27 +420,6 @@ export function Dashboard({
               )}
             </div>
 
-            {/* abas em pílula (computador) */}
-            <nav aria-label="Menus" className="hidden min-w-0 md:order-1 md:flex md:flex-1">
-              <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-[#262626] bg-[#121212] p-[5px] [scrollbar-width:none]">
-                {VISIBLE_MENUS.map((m) => {
-                  const on = m.id === active;
-                  return (
-                    <button
-                      key={m.id}
-                      onClick={() => setActive(m.id)}
-                      aria-current={on ? "page" : undefined}
-                      className={cn(
-                        "flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-[11px] font-extrabold uppercase tracking-[0.06em] transition-colors xl:px-3.5",
-                        on ? "bg-[#f4f4f0] text-black" : "text-[#8a8a85] hover:bg-[#1b1b1b] hover:text-[#f4f4f0]"
-                      )}
-                    >
-                                            {m.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </nav>
 
             <div className="flex shrink-0 items-center gap-1.5 md:order-2 md:ml-auto md:gap-2">
               <button
