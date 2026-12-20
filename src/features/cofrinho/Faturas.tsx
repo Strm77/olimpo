@@ -319,7 +319,7 @@ export function Faturas({ store }: { store: CofrinhoStore }) {
             ]}
           />
         </div>
-        <div className="mt-4 hidden grid-cols-[80px_minmax(0,1fr)_160px_110px_110px] gap-3 px-3 text-xs font-medium text-neutral-500 md:grid">
+        <div className="mt-4 hidden md:grid-cols-[80px_minmax(0,1fr)_160px_110px_110px] gap-3 px-3 text-xs font-medium text-neutral-500 md:grid">
           <span>Data</span>
           <span>Descrição</span>
           <span>Categoria</span>

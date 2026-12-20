@@ -1,10 +1,14 @@
 import { useState, type FormEvent } from "react";
-import { Check, Pencil, Plus, Repeat, Trash2, X } from "lucide-react";
+import { Check, Pause, Pencil, Play, Plus, Repeat, Trash2, X, Ban } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SUB_CATALOG, brl, cardKey, cardLabel, money, parseBRL, shortDate, subColor, type BankId, type Subscription } from "./data";
 import type { CofrinhoStore } from "./store";
 import { MiniCard, field, smallLabel, tableSub, tableTitle, whiteCard } from "./ui";
+import { nextCharge, subActive } from "./engine";
+import { todayIso } from "./data";
+
+const STATUS_TXT = { ativa: "Ativa", pausada: "Pausada", cancelada: "Cancelada" } as const;
 
 const perMonth = (s: Pick<Subscription, "amount" | "cycle">) => (s.cycle === "mensal" ? s.amount : s.amount / 12);
 const perYear = (s: Pick<Subscription, "amount" | "cycle">) => (s.cycle === "mensal" ? s.amount * 12 : s.amount);
@@ -16,14 +20,23 @@ export function Assinaturas({ store }: { store: CofrinhoStore }) {
   const [editing, setEditing] = useState<number | "new" | null>(null);
 
   const rows: Row[] = [...autoSubs, ...subscriptions];
-  const month = rows.reduce((a, s) => a + perMonth(s), 0);
-  const year = rows.reduce((a, s) => a + perYear(s), 0);
+  const activeRows = rows.filter(subActive);
+  const month = activeRows.reduce((a, s) => a + perMonth(s), 0);
+  const year = activeRows.reduce((a, s) => a + perYear(s), 0);
+  const upcoming = activeRows
+    .filter((s) => !s.auto)
+    .map((s) => ({ s, d: nextCharge(s) }))
+    .filter((x): x is { s: Row; d: string } => !!x.d)
+    .sort((a, b) => (a.d < b.d ? -1 : 1))
+    .slice(0, 4);
+  const setStatus = (id: number, status: NonNullable<Subscription["status"]>) =>
+    setSubscriptions((l) => l.map((s) => (s.id === id ? { ...s, status, statusAt: todayIso() } : s)));
 
   /* cartões conhecidos (das faturas) + os já usados nas assinaturas */
   const cards = [...new Set([...invoices.map(cardKey), ...subscriptions.map((s) => s.card), "debito"])];
 
   const byCard = cards
-    .map((c) => ({ card: c, value: rows.filter((r) => r.card === c).reduce((a, r) => a + perMonth(r), 0) }))
+    .map((c) => ({ card: c, value: activeRows.filter((r) => r.card === c).reduce((a, r) => a + perMonth(r), 0) }))
     .filter((c) => c.value > 0)
     .sort((a, b) => b.value - a.value);
 
@@ -40,7 +53,7 @@ export function Assinaturas({ store }: { store: CofrinhoStore }) {
           <p className="mt-2 text-4xl font-light tracking-tight" data-testid="subs-mes">
             {brl.format(month)}
           </p>
-          <p className="text-xs text-white/55">{rows.length} assinaturas ativas</p>
+          <p className="text-xs text-white/55">{activeRows.length} assinatura(s) ativa(s){rows.length > activeRows.length ? ` · ${rows.length - activeRows.length} pausada(s)/cancelada(s)` : ""}</p>
         </div>
         <div className="rounded-[26px] bg-acid p-5 text-ink sm:p-6">
           <p className="text-sm text-ink/60">Total por ano</p>
@@ -67,6 +80,22 @@ export function Assinaturas({ store }: { store: CofrinhoStore }) {
         </div>
       </div>
 
+      {upcoming.length > 0 && (
+        <section className={whiteCard} aria-label="Próximas cobranças">
+          <p className="text-sm text-neutral-500">Próximas cobranças</p>
+          <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {upcoming.map(({ s, d }) => (
+              <li key={s.id} className="rounded-2xl bg-[#f6f6f3] p-3 text-sm">
+                <p className="break-words font-medium">{s.name}</p>
+                <p className="text-xs text-neutral-500">
+                  {shortDate(d)} · {brl.format(s.amount)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section className={whiteCard}>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
@@ -80,7 +109,7 @@ export function Assinaturas({ store }: { store: CofrinhoStore }) {
 
         {editing === "new" && <SubEditor cards={cards} onCancel={() => setEditing(null)} onSave={(d) => save("new", d)} />}
 
-        <div className="mt-5 hidden grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_90px_110px_110px_110px_80px] gap-3 px-3 text-xs font-medium text-neutral-500 lg:grid">
+        <div className="mt-5 hidden lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_90px_110px_110px_110px_150px] gap-3 px-3 text-xs font-medium text-neutral-500 lg:grid">
           <span>Assinatura</span>
           <span>Cartão</span>
           <span>Ciclo</span>
@@ -108,15 +137,17 @@ export function Assinaturas({ store }: { store: CofrinhoStore }) {
             ) : (
               <li
                 key={s.key ?? s.id}
-                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-2xl bg-[#f6f6f3] p-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_90px_110px_110px_110px_80px]"
+                className={cn("grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-2xl bg-[#f6f6f3] p-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_90px_110px_110px_110px_150px]", !subActive(s) && "opacity-55")}
               >
                 <div className="col-span-2 flex min-w-0 items-center gap-3 lg:col-span-1">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-semibold text-white" style={{ background: subColor(s.name) }}>
                     {s.name.charAt(0).toUpperCase()}
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate font-medium">{s.name}</p>
-                    <p className="text-xs text-neutral-500">{s.auto ? `Da fatura · visto em ${shortDate(s.lastSeen!)}` : "Adicionada por você"}</p>
+                    <p className="break-words font-medium">{s.name}</p>
+                    <p className="text-xs text-neutral-500">
+                      {s.auto ? `Da fatura · visto em ${shortDate(s.lastSeen!)}` : `${STATUS_TXT[s.status ?? "ativa"]}${s.category ? ` · ${s.category}` : ""}${subActive(s) && nextCharge(s) ? ` · próxima ${shortDate(nextCharge(s)!)}` : ""}`}
+                    </p>
                   </div>
                 </div>
                 <p className="text-right font-medium tabular-nums lg:hidden">{brl.format(perMonth(s))}/mês</p>
@@ -153,9 +184,30 @@ export function Assinaturas({ store }: { store: CofrinhoStore }) {
                       <X className="h-4 w-4" />
                     </button>
                   ) : (
-                    <button onClick={() => setEditing(s.id)} aria-label={`Editar ${s.name}`} className="grid h-9 w-9 place-items-center rounded-full bg-white hover:bg-neutral-200">
-                      <Pencil className="h-4 w-4" />
-                    </button>
+                    <>
+                      {(s.status ?? "ativa") === "ativa" ? (
+                        <button onClick={() => setStatus(s.id, "pausada")} aria-label={`Pausar ${s.name}`} title="Pausar" className="grid h-9 w-9 place-items-center rounded-full bg-white hover:bg-neutral-200">
+                          <Pause className="h-4 w-4" />
+                        </button>
+                      ) : (
+                        <button onClick={() => setStatus(s.id, "ativa")} aria-label={`Reativar ${s.name}`} title="Reativar" className="grid h-9 w-9 place-items-center rounded-full bg-white hover:bg-neutral-200">
+                          <Play className="h-4 w-4" />
+                        </button>
+                      )}
+                      {s.status !== "cancelada" && (
+                        <button
+                          onClick={() => window.confirm(`Cancelar ${s.name}? Ela para de gerar cobranças; o que já foi pago continua no histórico.`) && setStatus(s.id, "cancelada")}
+                          aria-label={`Cancelar ${s.name}`}
+                          title="Cancelar assinatura"
+                          className="grid h-9 w-9 place-items-center rounded-full bg-white hover:bg-neutral-200"
+                        >
+                          <Ban className="h-4 w-4" />
+                        </button>
+                      )}
+                      <button onClick={() => setEditing(s.id)} aria-label={`Editar ${s.name}`} className="grid h-9 w-9 place-items-center rounded-full bg-white hover:bg-neutral-200">
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                    </>
                   )}
                 </div>
               </li>
@@ -184,18 +236,22 @@ function SubEditor({
   const [amount, setAmount] = useState(sub ? money(sub.amount) : "");
   const [cycle, setCycle] = useState<Subscription["cycle"]>(sub?.cycle ?? "mensal");
   const [card, setCard] = useState(sub?.card ?? cards[0] ?? "debito");
+  const [day, setDay] = useState(String(sub?.chargeDay ?? new Date().getDate()));
+  const [category, setCategory] = useState(sub?.category ?? "Streaming");
   const [error, setError] = useState("");
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const v = parseBRL(amount);
     if (!name.trim() || v === null) return setError("Informe o nome e um valor válido.");
-    onSave({ name: name.trim(), amount: v, cycle, card });
+    const d = Math.round(Number(day));
+    if (!(d >= 1 && d <= 31)) return setError("Dia da cobrança entre 1 e 31.");
+    onSave({ name: name.trim(), amount: v, cycle, card, chargeDay: d, category, status: sub?.status ?? "ativa", start: sub?.start ?? todayIso().slice(0, 8) + String(d).padStart(2, "0") });
   };
 
   return (
     <form onSubmit={submit} className="mt-3 rounded-2xl border-2 border-dashed border-neutral-300 bg-white p-4" aria-label={sub ? "Editar assinatura" : "Nova assinatura"}>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <label>
           <span className={smallLabel}>Nome</span>
           <input value={name} onChange={(e) => setName(e.target.value)} list="catalogo-assinaturas" placeholder="Ex.: Netflix" className={field} />
@@ -217,7 +273,7 @@ function SubEditor({
           </select>
         </label>
         <label>
-          <span className={smallLabel}>Cartão vinculado</span>
+          <span className={smallLabel}>Meio de pagamento</span>
           <select value={card} onChange={(e) => setCard(e.target.value)} className={field}>
             {cards.map((c) => (
               <option key={c} value={c}>
@@ -226,7 +282,20 @@ function SubEditor({
             ))}
           </select>
         </label>
+        <label>
+          <span className={smallLabel}>Dia da cobrança</span>
+          <input value={day} onChange={(e) => setDay(e.target.value)} inputMode="numeric" className={field} />
+        </label>
+        <label>
+          <span className={smallLabel}>Categoria</span>
+          <select value={category} onChange={(e) => setCategory(e.target.value)} className={field}>
+            {["Streaming", "Aplicativos", "Softwares", "Serviços", "Telefonia", "Internet", "Outros"].map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </label>
       </div>
+      {card === "debito" && <p className="mt-2 text-xs text-neutral-500">No débito, cada cobrança aparece em Contas para marcar como paga (e só então sai do saldo).</p>}
       {error && (
         <p role="alert" className="mt-3 text-sm text-red-600">
           {error}

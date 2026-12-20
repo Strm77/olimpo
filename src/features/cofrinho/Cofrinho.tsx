@@ -1,83 +1,160 @@
 /**
- * Cofrinho — controle financeiro pessoal (protótipo).
+ * Cofrinho — gestão financeira pessoal.
  *
- * Submenus: Painel (saldo, contas, dívidas, metas), Faturas (leitura de PDF) e Assinaturas.
- * Os dados ficam em memória (some ao recarregar). Arquivos em src/components/cofrinho/:
- *  - data.ts: tipos, bancos, categorias, assinaturas conhecidas e dados de exemplo
- *  - parser.ts: leitor de faturas em PDF
- *  - store.ts: estado compartilhado (contas, faturas espelhadas, assinaturas automáticas)
+ * Abas: Painel · Movimentações · Contas · Cartões e faturas · Dívidas · Metas · Assinaturas.
+ * Arquivos:
+ *  - data.ts ....... tipos, catálogos e datas (formatos antigos continuam válidos)
+ *  - engine.ts ..... cálculos puros: livro-caixa único, saldo, previsão, calendário, insights e alertas
+ *  - store.ts ...... estado gravado (contas da nuvem do usuário ou do navegador na conta de teste)
+ *  - kit.tsx ....... peças visuais escuras
  */
-import { FileText, LayoutDashboard, Repeat, RotateCcw } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useRef, useState } from "react";
+import { CreditCard, Download, FileUp, HandCoins, LayoutDashboard, ListChecks, ArrowLeftRight, Repeat, RotateCcw, Target } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { brl, monthKey } from "@/features/cofrinho/data";
-import type { CofrinhoStore } from "@/features/cofrinho/store";
+import { isCloud } from "@/lib/storage";
+import { monthKey } from "@/features/cofrinho/data";
+import { fmt } from "@/features/cofrinho/engine";
+import type { CofrinhoStore, CofrinhoTab } from "@/features/cofrinho/store";
 import { MonthRoller } from "@/features/cofrinho/ui";
 import { Painel } from "@/features/cofrinho/Painel";
+import { Movimentacoes } from "@/features/cofrinho/Movimentacoes";
+import { Contas } from "@/features/cofrinho/Contas";
+import { Cartoes } from "@/features/cofrinho/Cartoes";
 import { Faturas } from "@/features/cofrinho/Faturas";
+import { Dividas } from "@/features/cofrinho/Dividas";
+import { Metas } from "@/features/cofrinho/Metas";
 import { Assinaturas } from "@/features/cofrinho/Assinaturas";
+import { Btn, useToast } from "@/features/cofrinho/kit";
 
 export { useCofrinhoStore } from "@/features/cofrinho/store";
 
-type Tab = "painel" | "faturas" | "assinaturas";
-const TABS: { id: Tab; label: string; icon: JSX.Element }[] = [
+const TABS: { id: CofrinhoTab; label: string; icon: JSX.Element }[] = [
   { id: "painel", label: "Painel", icon: <LayoutDashboard /> },
-  { id: "faturas", label: "Faturas", icon: <FileText /> },
+  { id: "movimentacoes", label: "Movimentações", icon: <ArrowLeftRight /> },
+  { id: "contas", label: "Contas", icon: <ListChecks /> },
+  { id: "faturas", label: "Cartões e faturas", icon: <CreditCard /> },
+  { id: "dividas", label: "Dívidas", icon: <HandCoins /> },
+  { id: "metas", label: "Metas", icon: <Target /> },
   { id: "assinaturas", label: "Assinaturas", icon: <Repeat /> },
 ];
+const WITH_MONTH: CofrinhoTab[] = ["painel", "movimentacoes", "contas"];
 
 export function Cofrinho({ store }: { store: CofrinhoStore }) {
-  const { tab, setTab, month, setMonth, bills, invoices, hasData, clearAll } = store;
+  const { tab, setTab, month, setMonth, bills, hasData, clearAll, counts, exportData, importData } = store;
+  const fileRef = useRef<HTMLInputElement>(null);
+  const { toast, node: toastNode } = useToast();
+  const [busy, setBusy] = useState(false);
 
   const info = (m: string) => {
-    if (tab === "faturas") {
-      const t = invoices.filter((i) => monthKey(i.due) === m).reduce((a, i) => a + i.total, 0);
-      return t ? `${brl.format(t)} em faturas` : "sem faturas";
+    const open = bills.filter((b) => !b.canceledAt && monthKey(b.due) === m && !b.paidAt).reduce((a, b) => a + b.amount, 0);
+    return open ? `${fmt(open)} a pagar` : "tudo pago";
+  };
+
+  const download = () => {
+    const blob = new Blob([JSON.stringify(exportData(), null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `cofrinho-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast("Backup baixado.");
+  };
+  const restore = async (file: File) => {
+    setBusy(true);
+    try {
+      const data = JSON.parse(await file.text());
+      if (hasData && !window.confirm("Restaurar este backup SUBSTITUI todos os dados atuais do Cofrinho pelos do arquivo. Continuar?")) return;
+      const err = importData(data);
+      toast(err ?? "Backup restaurado.");
+    } catch {
+      toast("Não consegui ler este arquivo.");
+    } finally {
+      setBusy(false);
+      if (fileRef.current) fileRef.current.value = "";
     }
-    const open = bills.filter((b) => monthKey(b.due) === m && !b.paidAt).reduce((a, b) => a + b.amount, 0);
-    return open ? `${brl.format(open)} a pagar` : "tudo pago";
+  };
+  const wipe = () => {
+    const resumo = [
+      counts.contas && `${counts.contas} conta(s)`,
+      counts.recorrencias && `${counts.recorrencias} recorrência(s)`,
+      counts.receitas && `${counts.receitas} receita(s)`,
+      counts.despesas && `${counts.despesas} despesa(s)`,
+      counts.dividas && `${counts.dividas} dívida(s)`,
+      counts.cartoes && `${counts.cartoes} cartão(ões)`,
+      counts.faturas && `${counts.faturas} fatura(s) em PDF`,
+      counts.metas && `${counts.metas} meta(s)`,
+      counts.assinaturas && `${counts.assinaturas} assinatura(s)`,
+    ]
+      .filter(Boolean)
+      .join(", ");
+    if (
+      window.confirm(
+        `APAGAR TUDO do Cofrinho?\n\nSerão apagados: ${resumo || "todos os registros"}, além de depósitos, compras, pagamentos e configurações.\n${isCloud() ? "Isso vale para todos os seus aparelhos." : "Isso vale para este navegador."}\nOs pagamentos do Shark continuam (são do Shark).\n\nNão dá para desfazer. Se quiser guardar uma cópia, cancele e use "Baixar backup" antes.`
+      )
+    ) {
+      clearAll();
+      toast("Dados do Cofrinho apagados.");
+    }
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* ---------- submenu ---------- */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div role="tablist" aria-label="Submenu do Cofrinho" className="inline-flex max-w-full overflow-x-auto rounded-full bg-white p-1 [scrollbar-width:none]">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => setTab(t.id)}
-              className={cn(
-                "flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm transition-colors [&_svg]:h-4 [&_svg]:w-4",
-                tab === t.id ? "bg-ink text-white" : "text-neutral-600 hover:text-ink"
-              )}
-            >
-              <span className={tab === t.id ? "text-acid" : ""}>{t.icon}</span>
-              {t.label}
-            </button>
-          ))}
-        </div>
-        <p className="hidden text-xs text-neutral-500 md:block">{hasData ? "Gravado neste navegador." : "Sem dados ainda."}</p>
-        {hasData && (
-          <Button
-            variant="light"
-            size="sm"
-            className="ml-auto h-9 px-4"
-            onClick={() => window.confirm("Apagar TODOS os dados do Cofrinho (contas, receitas, faturas, assinaturas e metas)? Não dá para desfazer.") && clearAll()}
+      <div role="tablist" aria-label="Submenu do Cofrinho" className="flex max-w-full gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={cn(
+              "flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-xs font-bold uppercase tracking-[0.06em] transition-colors [&_svg]:h-4 [&_svg]:w-4",
+              tab === t.id ? "bg-[#ffffff] text-[#000000]" : "border border-[#2c2c2c] text-[#bdbdb8] hover:bg-[#1c1c1c]"
+            )}
           >
-            <RotateCcw /> Apagar tudo
-          </Button>
-        )}
+            {t.icon}
+            {t.label}
+          </button>
+        ))}
       </div>
 
-      {/* ---------- roleta de meses ---------- */}
-      <MonthRoller value={month} onChange={setMonth} info={info} />
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-xs text-[#8a8a85]">
+          {hasData ? (isCloud() ? "Gravado na sua conta (sincroniza entre aparelhos)." : "Conta de teste: gravado só neste navegador.") : "Sem dados ainda."}
+        </p>
+        <div className="ml-auto flex flex-wrap gap-1.5">
+          {hasData && (
+            <Btn onClick={download}>
+              <Download /> Baixar backup
+            </Btn>
+          )}
+          <Btn onClick={() => fileRef.current?.click()} disabled={busy}>
+            <FileUp /> Restaurar backup
+          </Btn>
+          <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" aria-label="Arquivo de backup" onChange={(e) => e.target.files?.[0] && restore(e.target.files[0])} />
+          {hasData && (
+            <Btn kind="danger" onClick={wipe}>
+              <RotateCcw /> Apagar tudo
+            </Btn>
+          )}
+        </div>
+      </div>
+
+      {WITH_MONTH.includes(tab) && <MonthRoller value={month} onChange={setMonth} info={info} />}
 
       {tab === "painel" && <Painel store={store} />}
-      {tab === "faturas" && <Faturas store={store} />}
+      {tab === "movimentacoes" && <Movimentacoes store={store} />}
+      {tab === "contas" && <Contas store={store} />}
+      {tab === "faturas" && (
+        <div className="space-y-4">
+          <Cartoes store={store} />
+          <Faturas store={store} />
+        </div>
+      )}
+      {tab === "dividas" && <Dividas store={store} />}
+      {tab === "metas" && <Metas store={store} />}
       {tab === "assinaturas" && <Assinaturas store={store} />}
+      {toastNode}
     </div>
   );
 }

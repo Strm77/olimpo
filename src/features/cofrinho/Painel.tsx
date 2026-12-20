@@ -1,843 +1,659 @@
-import { useState, type FormEvent } from "react";
-import { ArrowDownRight, ArrowUpRight, Check, Pencil, PiggyBank, Plus, Trash2, Undo2, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useMemo, useState, type FormEvent } from "react";
+import { AlertTriangle, ArrowRight, Bell, CalendarDays, Check, Lightbulb, Pencil, Plus, Settings2, TrendingUp, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { addMonths, dayInMonth, monthKey, monthName, shortDate, todayIso } from "./data";
 import {
-  BILL_TYPES,
-  STATUS_STYLE,
-  addMonths,
-  billStatus,
-  brl,
-  dayInMonth,
-  daysUntil,
-  debtBills,
-  debtDue,
-  debtPaidAmount,
-  debtPaidCount,
-  debtParcel,
-  monthKey,
-  monthName,
-  money,
-  parseBRL,
-  shortDate,
-  todayIso,
-  type Bill,
-  type BillType,
-  type Debt,
-} from "./data";
-import type { CofrinhoStore } from "./store";
-import { BillIcon, Segmented, field, smallLabel, tableSub, tableTitle, whiteCard } from "./ui";
+  alerts as buildAlerts,
+  balanceAt,
+  calendarItems,
+  categoryTotals,
+  CAT_COLOR,
+  forecast,
+  fmt,
+  insights as buildInsights,
+  mesCurto,
+  mesNome,
+  monthSummary,
+  monthlySeries,
+  sum,
+  type CalKind,
+} from "./engine";
+import type { CofrinhoStore, CofrinhoTab } from "./store";
+import { Badge, Bar, Btn, C, Chips, Empty, IconBtn, inp, Kpi, lbl, moneyStr, panel, parseMoney, h2, sub } from "./kit";
 
-const endOf = (key: string) => dayInMonth(key, 31);
-
-/* ======================= Painel principal ======================= */
 export function Painel({ store }: { store: CofrinhoStore }) {
-  const { month, bills, incomes, deposits } = store;
-  const end = endOf(month);
-
-  const monthBills = bills.filter((b) => monthKey(b.due) === month);
-  const totalBills = monthBills.reduce((a, b) => a + b.amount, 0);
-  const pendingBills = monthBills.filter((b) => !b.paidAt);
-  const toPay = pendingBills.reduce((a, b) => a + b.amount, 0);
-  const overdue = pendingBills.filter((b) => billStatus(b) === "atrasada");
-  const paidThisMonth = bills.filter((b) => b.paidAt && monthKey(b.paidAt) === month).reduce((a, b) => a + b.amount, 0);
-  const income = incomes.filter((i) => monthKey(i.date) === month).reduce((a, i) => a + i.amount, 0);
-
-  /* saldo acumulado até o fim do mês escolhido */
-  const balance =
-    incomes.filter((i) => i.date <= end).reduce((a, i) => a + i.amount, 0) -
-    bills.filter((b) => b.paidAt && b.paidAt <= end).reduce((a, b) => a + b.amount, 0) -
-    deposits.filter((d) => d.date <= end).reduce((a, d) => a + d.amount, 0);
-
-  const saving = income - totalBills;
-  const savingPct = income > 0 ? Math.round((saving / income) * 100) : 0;
-  const available = balance - toPay;
-  const paidPct = totalBills ? Math.round(((totalBills - toPay) / totalBills) * 100) : 0;
+  const { month, ledger, flows, setTab } = store;
+  const today = todayIso();
+  const cur = monthKey(today);
+  const s = useMemo(() => monthSummary(ledger, flows, month), [ledger, flows, month]);
+  const saldo = useMemo(() => balanceAt(ledger, flows, today), [ledger, flows, today]);
+  /* compromissos até o fim do mês atual: contas em aberto do mês + atrasadas de antes */
+  const comprometido = sum(
+    ledger.bills.filter((b) => !b.canceledAt && !b.paidAt && b.due <= dayInMonth(cur, 31)),
+    (b) => b.amount
+  );
+  const disponivel = Math.round((saldo - comprometido) * 100) / 100;
+  const isCur = month === cur;
 
   return (
-    <div className="space-y-5">
-      {/* ---------- resumo ---------- */}
-      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-[1.25fr_1.15fr_1fr]">
-        {/* saldo atual (mantido) */}
-        <div className="rounded-[26px] bg-ink p-5 text-white sm:p-6">
-          <div className="flex items-start justify-between">
-            <p className="text-sm text-white/60">Saldo atual</p>
-            <PiggyBank className="h-6 w-6 text-acid" />
-          </div>
-          <p className={cn("mt-2 whitespace-nowrap text-4xl font-light tracking-tight sm:text-5xl xl:text-[clamp(2rem,3vw,3rem)]", balance < 0 && "text-red-300")}>
-            {brl.format(balance)}
-          </p>
-          <div className="mt-5 grid grid-cols-2 gap-3">
-            <div className="rounded-2xl bg-white/[0.06] p-3">
-              <p className="flex items-center gap-1.5 text-xs text-white/60">
-                <ArrowUpRight className="h-3.5 w-3.5 text-acid" /> Receitas do mês
-              </p>
-              <p className="mt-1 text-lg">{brl.format(income)}</p>
-            </div>
-            <div className="rounded-2xl bg-white/[0.06] p-3">
-              <p className="flex items-center gap-1.5 text-xs text-white/60">
-                <ArrowDownRight className="h-3.5 w-3.5 text-red-300" /> Pago no mês
-              </p>
-              <p className="mt-1 text-lg">{brl.format(paidThisMonth)}</p>
-            </div>
-          </div>
-        </div>
+    <div className="space-y-4">
+      <SaldoRef store={store} saldo={saldo} />
 
-        {/* bloco verde: economia, falta pagar e disponível */}
-        <div className="rounded-[26px] bg-acid p-5 text-ink sm:p-6" data-testid="bloco-verde">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-sm text-ink/60">Economia do mês</p>
-              <p className={cn("mt-1 text-4xl font-light tracking-tight", saving < 0 && "text-red-700")}>{brl.format(saving)}</p>
-              <p className="text-xs text-ink/60">
-                {income > 0 ? `${savingPct}% das receitas depois de todas as contas` : "Cadastre suas receitas para calcular"}
-              </p>
-            </div>
-            <span className="shrink-0 rounded-full bg-ink px-3 py-1 text-sm font-medium text-acid">{savingPct}%</span>
-          </div>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
+        <Kpi
+          label="Saldo atual"
+          value={fmt(saldo)}
+          testid="saldo-atual"
+          tone={saldo < 0 ? "vermelho" : "cinza"}
+          hint={ledger.config.saldoRef ? `a partir do saldo informado em ${shortDate(ledger.config.saldoRef.data)}` : "receitas − saídas registradas até hoje"}
+          info={
+            <>
+              Dinheiro disponível <b>hoje</b>. {ledger.config.saldoRef ? "Parte do saldo que você informou e soma" : "Soma"} as receitas e desconta contas pagas, despesas, antecipações, pagamentos de fatura e o que foi guardado em
+              metas (retiradas voltam). Não inclui nada futuro.
+            </>
+          }
+        />
+        <Kpi
+          label={`Receitas ${isCur ? "do mês" : mesCurto(month)}`}
+          value={fmt(s.receitas)}
+          tone="verde"
+          hint={s.previstas > 0 ? `+ ${fmt(s.previstas)} previstas` : "entradas registradas"}
+          info="Entradas efetivamente registradas no mês (inclui pagamentos do Shark). Receitas previstas de recorrências aparecem à parte até você confirmar."
+          onClick={() => setTab("movimentacoes")}
+        />
+        <Kpi
+          label={`Despesas pagas ${isCur ? "no mês" : mesCurto(month)}`}
+          value={fmt(s.despesas)}
+          tone="vermelho"
+          hint={s.guardado ? `${fmt(s.guardado)} foram para metas (à parte)` : "só o que já foi pago"}
+          info="Saídas efetivas do mês: contas pagas, despesas avulsas, antecipações de dívida e pagamentos de fatura. Contas em aberto NÃO entram aqui. Compras no cartão só contam quando a fatura é paga."
+          onClick={() => setTab("movimentacoes")}
+        />
+        <Kpi
+          label="Contas pendentes"
+          value={fmt(s.pendentes)}
+          tone={s.pendentes > 0 ? "amarelo" : "cinza"}
+          hint={`${s.pendCount} conta(s) a pagar em ${mesCurto(month)}`}
+          testid="falta-pagar"
+          info="Contas com vencimento neste mês ainda não pagas: contas, ocorrências de recorrência, parcelas de dívidas, faturas e assinaturas no débito."
+          onClick={() => setTab("contas")}
+        />
+        <Kpi
+          label="Valores vencidos"
+          value={fmt(s.vencidas)}
+          tone={s.vencidas > 0 ? "vermelho" : "cinza"}
+          hint={s.vencCount ? `${s.vencCount} conta(s) atrasada(s)` : "nada atrasado"}
+          info="Tudo que já passou do vencimento e não foi pago, de qualquer mês."
+          onClick={() => setTab("contas")}
+        />
+        <Kpi
+          label="Disponível após compromissos"
+          value={fmt(disponivel)}
+          tone={disponivel < 0 ? "vermelho" : "azul"}
+          hint={disponivel < 0 ? "o saldo não cobre o que vence até o fim do mês" : `saldo − ${fmt(comprometido)} a pagar até ${shortDate(dayInMonth(cur, 31))}`}
+          testid="disponivel"
+          info="Saldo atual menos as contas em aberto até o fim do mês atual (incluindo as atrasadas). É uma estimativa: não soma receitas futuras."
+        />
+      </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <div className="rounded-2xl bg-white/55 p-3">
-              <p className="text-xs text-ink/60">Falta pagar</p>
-              <p className="mt-0.5 text-lg font-medium" data-testid="falta-pagar">
-                {brl.format(toPay)}
-              </p>
-              <p className={cn("text-[11px]", overdue.length ? "font-medium text-red-700" : "text-ink/55")}>
-                {pendingBills.length} conta(s){overdue.length ? ` · ${overdue.length} atrasada(s)` : ""}
-              </p>
-            </div>
-            <div className={cn("rounded-2xl p-3", available < 0 ? "bg-red-600 text-white" : "bg-ink text-white")}>
-              <p className="text-xs opacity-70">Disponível p/ pagar</p>
-              <p className="mt-0.5 text-lg font-medium" data-testid="disponivel">
-                {brl.format(available)}
-              </p>
-              <p className="text-[11px] opacity-70">{available < 0 ? "o saldo não cobre as contas" : "saldo − contas em aberto"}</p>
-            </div>
-          </div>
-
-          <div className="mt-4">
-            <div className="flex justify-between text-xs text-ink/60">
-              <span>Contas pagas</span>
-              <span>
-                {brl.format(totalBills - toPay)} de {brl.format(totalBills)}
-              </span>
-            </div>
-            <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-ink/10">
-              <div className="h-full rounded-full bg-ink transition-[width] duration-500" style={{ width: `${paidPct}%` }} />
-            </div>
-          </div>
-        </div>
-
+      <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
+        <Evolucao store={store} />
         <Receitas store={store} />
       </div>
 
-      <ControlePagamento store={store} />
+      <div className="grid gap-4 xl:grid-cols-[1.25fr_1fr]">
+        <Previsao store={store} />
+        <Calendario store={store} />
+      </div>
 
-      <Dividas store={store} />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Alertas store={store} />
+        <Insights store={store} />
+      </div>
 
-      <Metas store={store} />
+      <Categorias store={store} />
     </div>
   );
 }
 
-/* ======================= Receitas do mês ======================= */
+/* ======================= saldo de referência ======================= */
+function SaldoRef({ store, saldo }: { store: CofrinhoStore; saldo: number }) {
+  const { config, setConfig } = store;
+  const [open, setOpen] = useState(false);
+  const [val, setVal] = useState("");
+  const [err, setErr] = useState("");
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    const neg = val.trim().startsWith("-");
+    const v = parseMoney(val.replace("-", ""), true);
+    if (v === null) return setErr("Informe um valor, por exemplo 2.350,00.");
+    setConfig({ ...config, saldoRef: { valor: neg ? -v : v, data: todayIso() } });
+    setOpen(false);
+    setErr("");
+  };
+  if (!open)
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-xs text-[#8a8a85]">
+        <span>{config.saldoRef ? `Saldo de referência: ${fmt(config.saldoRef.valor)} em ${shortDate(config.saldoRef.data)}.` : "O saldo é calculado só pelo que foi registrado aqui."}</span>
+        <button type="button" onClick={() => (setVal(moneyStr(saldo)), setOpen(true))} className="inline-flex items-center gap-1 font-semibold text-[#f4f4f0] underline-offset-2 hover:underline">
+          <Pencil className="h-3 w-3" /> {config.saldoRef ? "Atualizar saldo de referência" : "Informar quanto tenho hoje"}
+        </button>
+        {config.saldoRef && (
+          <button type="button" onClick={() => setConfig({ ...config, saldoRef: undefined })} className="font-semibold text-[#ff8b7d] hover:underline">
+            Remover referência
+          </button>
+        )}
+      </div>
+    );
+  return (
+    <form onSubmit={save} className={cn(panel, "flex flex-wrap items-end gap-3")} aria-label="Saldo de referência">
+      <label className="min-w-[200px] flex-1">
+        <span className={lbl}>Quanto você tem hoje nas contas?</span>
+        <input value={val} onChange={(e) => setVal(e.target.value)} inputMode="decimal" className={inp} autoFocus aria-label="Saldo de hoje" />
+      </label>
+      <p className="w-full text-xs text-[#8a8a85] sm:w-auto sm:flex-1">O saldo atual passa a partir deste valor e soma só o que for registrado depois de hoje. Nenhum lançamento é alterado.</p>
+      {err && (
+        <p role="alert" className="w-full text-sm text-[#ff8b7d]">
+          {err}
+        </p>
+      )}
+      <Btn onClick={() => setOpen(false)}>Cancelar</Btn>
+      <Btn kind="primary" type="submit">
+        <Check /> Salvar
+      </Btn>
+    </form>
+  );
+}
+
+/* ======================= receitas do mês (atalho) ======================= */
 function Receitas({ store }: { store: CofrinhoStore }) {
-  const { month, incomes, setIncomes } = store;
+  const { month, incomes, setIncomes, expected, confirmIncome } = store;
   const [desc, setDesc] = useState("");
   const [value, setValue] = useState("");
-  const list = incomes.filter((i) => monthKey(i.date) === month);
-
+  const [err, setErr] = useState("");
+  const list = incomes.filter((i) => monthKey(i.date) === month).sort((a, b) => (a.date < b.date ? 1 : -1));
+  const prev = expected.filter((i) => monthKey(i.date) === month);
   const add = (e: FormEvent) => {
     e.preventDefault();
-    const v = parseBRL(value);
-    if (!desc.trim() || v === null) return;
+    const v = parseMoney(value);
+    if (!desc.trim() || v === null) return setErr("Informe a descrição e um valor maior que zero.");
     const date = monthKey(todayIso()) === month ? todayIso() : dayInMonth(month, 1);
-    setIncomes((l) => [...l, { id: Date.now(), description: desc.trim(), amount: v, date }]);
+    setIncomes((l) => [...l, { id: Date.now(), description: desc.trim(), amount: v, date, category: "Outras receitas" }]);
     setDesc("");
     setValue("");
+    setErr("");
   };
-
   return (
-    <div className={cn(whiteCard, "flex flex-col md:col-span-2 xl:col-span-1")}>
-      <div className="flex items-start justify-between gap-3">
-        <h2 className={cn(tableTitle, "min-w-0")}>Receitas de {monthName(month).toLowerCase()}</h2>
-        <ArrowUpRight className="mt-1 h-5 w-5 shrink-0 text-neutral-400" />
+    <section className={cn(panel, "flex flex-col")} aria-label="Receitas do mês">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <h2 className={h2}>Receitas de {monthName(month).toLowerCase()}</h2>
+          <p className={sub}>{fmt(sum(list, (i) => i.amount))} recebidos</p>
+        </div>
+        <Btn onClick={() => store.setTab("movimentacoes")}>
+          Todas <ArrowRight />
+        </Btn>
       </div>
-      <ul className="mt-3 flex-1 space-y-1.5">
-        {list.length === 0 && <li className="py-3 text-sm text-neutral-500">Nenhuma receita neste mês.</li>}
+      <form onSubmit={add} className="mt-3 grid grid-cols-[minmax(0,1fr)_110px_auto] gap-2">
+        <input aria-label="Descrição da receita" placeholder="Ex.: salário" value={desc} onChange={(e) => setDesc(e.target.value)} className={inp} />
+        <input aria-label="Valor da receita" placeholder="0,00" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} className={inp} />
+        <IconBtn label="Adicionar receita" type="submit" className="border-[#4be38d] text-[#4be38d]">
+          <Plus />
+        </IconBtn>
+      </form>
+      {err && (
+        <p role="alert" className="mt-2 text-xs text-[#ff8b7d]">
+          {err}
+        </p>
+      )}
+      <ul className="mt-3 max-h-64 flex-1 space-y-1.5 overflow-y-auto">
+        {list.length + prev.length === 0 && <li className="py-3 text-sm text-[#8a8a85]">Nenhuma receita neste mês.</li>}
+        {prev.map((i) => (
+          <li key={i.id} className="flex items-center gap-2 rounded-xl border border-dashed border-[#2c4a6e] px-3 py-2 text-sm">
+            <span className="min-w-0 flex-1 break-words">
+              {i.description} <span className="text-xs text-[#6aa8ff]">prevista · {shortDate(i.date)}</span>
+            </span>
+            <span className="tabular-nums text-[#6aa8ff]">{fmt(i.amount)}</span>
+            <IconBtn label={`Confirmar recebimento de ${i.description}`} onClick={() => confirmIncome(i, i.date > todayIso() ? i.date : todayIso())}>
+              <Check />
+            </IconBtn>
+          </li>
+        ))}
         {list.map((i) => (
-          <li key={i.id} className="group flex items-center gap-2 rounded-xl bg-[#f6f6f3] px-3 py-2 text-sm">
-            <span className="min-w-0 flex-1 truncate">{i.description}</span>
-            <span className="font-medium tabular-nums">{brl.format(i.amount)}</span>
+          <li key={i.id} className="flex items-center gap-2 rounded-xl bg-[#1a1a1a] px-3 py-2 text-sm">
+            <span className="min-w-0 flex-1 break-words">{i.description}</span>
+            <span className="font-bold tabular-nums text-[#4be38d]">{fmt(i.amount)}</span>
             {i.source === "shark" ? (
-              <span title="Pagamento do Shark — edite no menu Shark" className="rounded-full bg-[#ece4ff] px-2 py-0.5 text-[10px] text-[#5b34b8]">
-                Shark
-              </span>
+              <Badge tone="cinza">Shark</Badge>
             ) : (
-              <button
-                onClick={() => setIncomes((l) => l.filter((x) => x.id !== i.id))}
-                aria-label={`Excluir ${i.description}`}
-                className="text-neutral-400 hover:text-red-600"
-              >
+              <button onClick={() => setIncomes((l) => l.filter((x) => x.id !== i.id))} aria-label={`Excluir ${i.description}`} className="text-[#8a8a85] hover:text-[#ff6b5a]">
                 <X className="h-3.5 w-3.5" />
               </button>
             )}
           </li>
         ))}
       </ul>
-      <form onSubmit={add} className="mt-3 flex gap-2">
-        <input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Receita" aria-label="Descrição da receita" className={cn(field, "flex-[1.4]")} />
-        <input value={value} onChange={(e) => setValue(e.target.value)} placeholder="R$" inputMode="decimal" aria-label="Valor da receita" className={cn(field, "flex-1")} />
-        <button type="submit" aria-label="Adicionar receita" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-acid">
-          <Plus className="h-4 w-4" />
-        </button>
-      </form>
-    </div>
+    </section>
   );
 }
 
-/* ======================= Controle de Pagamento ======================= */
-type BillDraft = { name: string; type: BillType; due: string; amount: string; paidAt: string; repeat: boolean };
-
-const toDraft = (b: Bill): BillDraft => ({ name: b.name, type: b.type, due: b.due, amount: money(b.amount), paidAt: b.paidAt ?? "", repeat: false });
-
-function ControlePagamento({ store }: { store: CofrinhoStore }) {
-  const { month, bills, saveBill, deleteBill, invoices } = store;
-  const [filter, setFilter] = useState<"todas" | "pagar" | "pagas">("todas");
-  const [editing, setEditing] = useState<number | null>(null);
-  const [creating, setCreating] = useState(false);
-
-  const order = { atrasada: 0, vencendo: 1, aberta: 2, paga: 3 };
-  const monthBills = bills
-    .filter((b) => monthKey(b.due) === month)
-    .sort((a, b) => order[billStatus(a)] - order[billStatus(b)] || (a.due < b.due ? -1 : 1));
-  const visible = monthBills.filter((b) => (filter === "todas" ? true : filter === "pagas" ? b.paidAt : !b.paidAt));
-  const count = (s: keyof typeof order) => monthBills.filter((b) => billStatus(b) === s).length;
-  const bankOf = (b: Bill) => invoices.find((i) => i.id === b.invoiceId)?.bank;
-
-  const togglePaid = (b: Bill) => saveBill({ ...b, paidAt: b.paidAt ? undefined : todayIso() });
+/* ======================= evolução (gráfico) ======================= */
+type Periodo = "6" | "12" | "ano" | "custom";
+function Evolucao({ store }: { store: CofrinhoStore }) {
+  const { ledger, flows } = store;
+  const cur = monthKey(todayIso());
+  const [per, setPer] = useState<Periodo>("12");
+  const [from, setFrom] = useState(addMonths(cur, -5));
+  const [to, setTo] = useState(cur);
+  const [sel, setSel] = useState<number | null>(null);
+  const [show, setShow] = useState({ receitas: true, despesas: true, saldo: true });
+  const [a, b] = per === "6" ? [addMonths(cur, -5), cur] : per === "12" ? [addMonths(cur, -11), cur] : per === "ano" ? [`${cur.slice(0, 4)}-01`, cur] : from <= to ? [from, to] : [to, from];
+  const data = useMemo(() => monthlySeries(ledger, flows, a, b), [ledger, flows, a, b]);
+  const max = Math.max(1, ...data.flatMap((d) => [show.receitas ? d.receitas : 0, show.despesas ? d.despesas : 0, show.saldo ? d.saldo : 0]));
+  const min = Math.min(0, ...data.map((d) => (show.saldo ? d.saldo : 0)));
+  const W = 640;
+  const H = 220;
+  const top = 10;
+  const bottom = 22;
+  const y = (v: number) => top + ((max - v) / (max - min)) * (H - top - bottom);
+  const bw = (W - 20) / Math.max(1, data.length);
+  const x = (i: number) => 10 + bw * i + bw / 2;
+  const active = sel !== null ? data[sel] : data.at(-1);
+  const empty = data.every((d) => d.receitas === 0 && d.despesas === 0);
 
   return (
-    <section className={whiteCard} aria-labelledby="controle-titulo">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h2 id="controle-titulo" className={tableTitle}>
-            Controle de pagamento
+    <section className={panel} aria-label="Evolução financeira">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className={cn(h2, "flex items-center gap-2")}>
+            <TrendingUp className="h-5 w-5 text-[#6aa8ff]" /> Evolução financeira
           </h2>
-          <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
-            <span className="rounded-full bg-acid px-2.5 py-0.5">{count("paga")} pagas</span>
-            <span className="rounded-full bg-[#f2f2ee] px-2.5 py-0.5">{count("aberta")} a vencer</span>
-            <span className="rounded-full bg-amber-300 px-2.5 py-0.5 text-amber-950">{count("vencendo")} vencendo</span>
-            <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-white">{count("atrasada")} atrasadas</span>
-          </div>
+          <p className={sub}>Receitas, despesas pagas e saldo no fim de cada mês</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Segmented
-            value={filter}
-            onChange={setFilter}
-            options={[
-              { value: "todas", label: "Todas" },
-              { value: "pagar", label: "A pagar" },
-              { value: "pagas", label: "Pagas" },
-            ]}
-          />
-          <Button variant="lime" className="h-9 px-4" onClick={() => setCreating((c) => !c)}>
-            <Plus /> Nova conta
-          </Button>
-        </div>
-      </div>
-
-      {creating && (
-        <BillEditor
-          draft={{ name: "", type: "outros", due: dayInMonth(month, monthKey(todayIso()) === month ? new Date().getDate() : 10), amount: "", paidAt: "", repeat: false }}
-          isNew
-          onCancel={() => setCreating(false)}
-          onSave={(d, value) => {
-            const base: Bill = { id: Date.now(), name: d.name, type: d.type, due: d.due, amount: value, paidAt: d.paidAt || undefined };
-            saveBill(base);
-            if (d.repeat) {
-              for (let i = 1; i < 12; i++) {
-                const key = addMonths(monthKey(d.due), i);
-                saveBill({ ...base, id: base.id + i, due: dayInMonth(key, Number(d.due.slice(8))), paidAt: undefined });
-              }
-            }
-            setCreating(false);
-          }}
+        <Chips
+          label="Período do gráfico"
+          value={per}
+          onChange={setPer}
+          options={[
+            { value: "6", label: "6 meses" },
+            { value: "12", label: "12 meses" },
+            { value: "ano", label: "Ano atual" },
+            { value: "custom", label: "Personalizado" },
+          ]}
         />
-      )}
-
-      {/* cabeçalho da tabela (desktop) */}
-      <div className="mt-5 hidden grid-cols-[minmax(0,2.2fr)_repeat(4,minmax(0,1fr))_152px] gap-3 px-3 text-xs font-medium text-neutral-500 lg:grid">
-        <span>Conta / tipo</span>
-        <span>Vencimento</span>
-        <span>Valor</span>
-        <span>Status</span>
-        <span>Pago em</span>
-        <span className="text-right">Ações</span>
       </div>
+      {per === "custom" && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <label className="w-40">
+            <span className={lbl}>De</span>
+            <input type="month" value={from} onChange={(e) => e.target.value && setFrom(e.target.value)} className={inp} />
+          </label>
+          <label className="w-40">
+            <span className={lbl}>Até</span>
+            <input type="month" value={to} onChange={(e) => e.target.value && setTo(e.target.value)} className={inp} />
+          </label>
+        </div>
+      )}
+      <div className="mt-3 flex flex-wrap gap-3 text-xs">
+        {(
+          [
+            ["receitas", "Receitas", C.verde],
+            ["despesas", "Despesas", C.vermelho],
+            ["saldo", "Saldo", C.azul],
+          ] as const
+        ).map(([k, l, c]) => (
+          <label key={k} className="flex cursor-pointer items-center gap-1.5 text-[#bdbdb8]">
+            <input type="checkbox" checked={show[k]} onChange={(e) => setShow((s) => ({ ...s, [k]: e.target.checked }))} className="accent-[#ff4d17]" />
+            <span className="h-2.5 w-2.5 rounded-sm" style={{ background: c }} /> {l}
+          </label>
+        ))}
+      </div>
+      {empty ? (
+        <div className="mt-3">
+          <Empty>Ainda não há movimentos neste período.</Empty>
+        </div>
+      ) : (
+        <>
+          <svg viewBox={`0 0 ${W} ${H}`} className="mt-2 h-auto w-full touch-pan-y" role="img" aria-label="Gráfico de receitas, despesas e saldo por mês" onMouseLeave={() => setSel(null)}>
+            <line x1={0} x2={W} y1={y(0)} y2={y(0)} stroke="#333" />
+            {data.map((d, i) => {
+              const w = Math.min(18, bw / 3);
+              return (
+                <g key={d.month} onMouseEnter={() => setSel(i)} onClick={() => setSel(i)} className="cursor-pointer">
+                  <rect x={x(i) - bw / 2} y={0} width={bw} height={H} fill={sel === i ? "#1a1a1a" : "transparent"} />
+                  {show.receitas && <rect x={x(i) - w - 1} y={y(d.receitas)} width={w} height={Math.max(0, y(0) - y(d.receitas))} rx={3} fill={C.verde} />}
+                  {show.despesas && <rect x={x(i) + 1} y={y(d.despesas)} width={w} height={Math.max(0, y(0) - y(d.despesas))} rx={3} fill={C.vermelho} />}
+                  <text x={x(i)} y={H - 4} textAnchor="middle" fontSize={11} fill="#8a8a85">
+                    {mesCurto(d.month)}
+                  </text>
+                </g>
+              );
+            })}
+            {show.saldo && (
+              <>
+                <polyline fill="none" stroke={C.azul} strokeWidth={2.5} points={data.map((d, i) => `${x(i)},${y(d.saldo)}`).join(" ")} pointerEvents="none" />
+                {data.map((d, i) => (
+                  <circle key={d.month} cx={x(i)} cy={y(d.saldo)} r={sel === i ? 5 : 3} fill={C.azul} pointerEvents="none" />
+                ))}
+              </>
+            )}
+          </svg>
+          {active && (
+            <div className="mt-2 grid grid-cols-2 gap-2 rounded-xl bg-[#0b0b0b] p-3 text-xs sm:grid-cols-4" aria-live="polite">
+              <p className="col-span-2 font-bold capitalize text-[#f4f4f0] sm:col-span-4">{mesNome(active.month)}</p>
+              <p>
+                <span className="text-[#8a8a85]">Receitas </span>
+                <b className="tabular-nums text-[#4be38d]">{fmt(active.receitas)}</b>
+              </p>
+              <p>
+                <span className="text-[#8a8a85]">Despesas </span>
+                <b className="tabular-nums text-[#ff6b5a]">{fmt(active.despesas)}</b>
+              </p>
+              <p>
+                <span className="text-[#8a8a85]">Resultado </span>
+                <b className={cn("tabular-nums", active.resultado < 0 ? "text-[#ff6b5a]" : "text-[#f4f4f0]")}>{fmt(active.resultado)}</b>
+              </p>
+              <p>
+                <span className="text-[#8a8a85]">Saldo no fim </span>
+                <b className="tabular-nums text-[#6aa8ff]">{fmt(active.saldo)}</b>
+              </p>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
 
-      <ul className="mt-2 space-y-2" aria-label="Contas do mês">
-        {visible.length === 0 && <li className="py-8 text-center text-sm text-neutral-500">Nenhuma conta aqui neste mês.</li>}
-        {visible.map((b) => {
-          const st = billStatus(b);
-          const style = STATUS_STYLE[st];
-          const d = daysUntil(b.due);
-          const hint =
-            st === "atrasada" ? `${-d} dia(s) de atraso` : st === "vencendo" ? (d === 0 ? "vence hoje" : `vence em ${d} dia(s)`) : st === "paga" && b.paidAt && b.paidAt > b.due ? "paga com atraso" : "";
+/* ======================= previsão ======================= */
+function Previsao({ store }: { store: CofrinhoStore }) {
+  const { ledger, flows } = store;
+  const [n, setN] = useState<"3" | "6" | "12">("6");
+  const fc = useMemo(() => forecast(ledger, flows, Number(n)), [ledger, flows, n]);
+  const max = Math.max(1, ...fc.flatMap((m) => [m.compromissos, m.receitas]));
+  const peak = fc.reduce((a, m) => (m.compromissos > a.compromissos ? m : a), fc[0]);
+  const partial = fc.some((m) => m.semReceita);
+  return (
+    <section className={panel} aria-label="Previsão dos próximos meses">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className={h2}>Previsão dos próximos meses</h2>
+          <p className={sub}>Do saldo de hoje, somando receitas previstas e descontando compromissos</p>
+        </div>
+        <Chips
+          label="Meses da previsão"
+          value={n}
+          onChange={setN}
+          options={[
+            { value: "3", label: "3 meses" },
+            { value: "6", label: "6 meses" },
+            { value: "12", label: "12 meses" },
+          ]}
+        />
+      </div>
+      {partial && (
+        <p className="mt-3 flex items-start gap-2 rounded-xl border border-[#3d3a1c] bg-[#1c1a0d] p-3 text-xs text-[#ffd84d]">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+          Projeção parcial: há meses sem receitas previstas. Cadastre receitas recorrentes (ex.: salário) em Movimentações para uma previsão completa. Nada é inventado.
+        </p>
+      )}
+      <ul className="mt-3 max-h-[560px] space-y-2 overflow-y-auto">
+        {fc.map((m) => (
+          <li key={m.month} className={cn("rounded-xl border p-3", m === peak && m.compromissos > 0 ? "border-[#5a4a1c]" : "border-[#222]")}>
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+              <span className="font-bold capitalize">
+                {mesNome(m.month)}
+                {m === peak && m.compromissos > 0 && (
+                  <span className="ml-2 align-middle">
+                    <Badge tone="amarelo">mais compromissos</Badge>
+                  </span>
+                )}
+              </span>
+              <span className={cn("font-extrabold tabular-nums", m.saldo < 0 ? "text-[#ff6b5a]" : "text-[#6aa8ff]")} title="Saldo projetado no fim do mês">
+                {fmt(m.saldo)}
+              </span>
+            </div>
+            <div className="mt-2 space-y-1">
+              {(
+                [
+                  ["Receitas", m.receitas, C.verde],
+                  ["Comprometido", m.compromissos, C.amarelo],
+                ] as const
+              ).map(([l, v, c]) => (
+                <div key={l} className="flex items-center gap-2 text-[11px] text-[#8a8a85]">
+                  <span className="w-24 shrink-0">{l}</span>
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#1f1f1f]">
+                    <div className="h-full rounded-full" style={{ width: `${(v / max) * 100}%`, background: c }} />
+                  </div>
+                  <span className="w-24 shrink-0 text-right tabular-nums text-[#d6d6d1]">{fmt(v)}</span>
+                </div>
+              ))}
+            </div>
+            {m.compromissos > 0 && (
+              <p className="mt-1.5 text-[11px] text-[#8a8a85]">
+                {[m.contas && `contas ${fmt(m.contas)}`, m.dividas && `dívidas ${fmt(m.dividas)}`, m.cartoes && `faturas ${fmt(m.cartoes)}`, m.assinaturas && `assinaturas ${fmt(m.assinaturas)}`]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-[11px] text-[#5c5c58]">O saldo de cada mês é projetado: não é o saldo atual.</p>
+    </section>
+  );
+}
 
-          if (editing === b.id)
-            return (
-              <li key={b.id}>
-                <BillEditor
-                  draft={toDraft(b)}
-                  mirrored={Boolean(b.invoiceId)}
-                  debt={Boolean(b.debtId)}
-                  onCancel={() => setEditing(null)}
-                  onDelete={b.debtId ? undefined : () => {
-                    deleteBill(b);
-                    setEditing(null);
-                  }}
-                  onSave={(dr, value) => {
-                    saveBill({ ...b, name: dr.name, type: dr.type, due: dr.due, amount: value, paidAt: dr.paidAt || undefined });
-                    setEditing(null);
-                  }}
-                />
-              </li>
-            );
-
+/* ======================= calendário ======================= */
+const CAL_COLOR: Record<CalKind, string> = { pago: C.verde, recebido: C.verde, pendente: C.cinza, vencendo: C.amarelo, atrasado: C.vermelho, receita: C.azul };
+const CAL_LABEL: Record<CalKind, string> = { pago: "Pago", recebido: "Recebido", pendente: "Pendente", vencendo: "Vencendo", atrasado: "Atrasado", receita: "Receita prevista" };
+function Calendario({ store }: { store: CofrinhoStore }) {
+  const { month, ledger, setTab } = store;
+  const items = useMemo(() => calendarItems(ledger, month), [ledger, month]);
+  const [day, setDay] = useState<string | null>(null);
+  const first = new Date(`${month}-01T12:00:00`);
+  const lead = (first.getDay() + 6) % 7; // segunda primeiro
+  const days = Number(dayInMonth(month, 31).slice(8, 10));
+  const today = todayIso();
+  const cells: (string | null)[] = [...Array<null>(lead).fill(null), ...Array.from({ length: days }, (_, i) => dayInMonth(month, i + 1))];
+  const dayItems = day ? items.filter((i) => i.date === day) : [];
+  return (
+    <section className={panel} aria-label="Calendário financeiro">
+      <h2 className={cn(h2, "flex items-center gap-2")}>
+        <CalendarDays className="h-5 w-5 text-[#ff4d17]" /> Calendário de {monthName(month).toLowerCase()}
+      </h2>
+      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[#8a8a85]">
+        {(["pago", "pendente", "vencendo", "atrasado", "receita"] as CalKind[]).map((k) => (
+          <span key={k} className="flex items-center gap-1">
+            <span className="h-2 w-2 rounded-full" style={{ background: CAL_COLOR[k] }} />
+            {CAL_LABEL[k]}
+          </span>
+        ))}
+      </div>
+      <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[10px] font-bold uppercase tracking-[0.06em] text-[#5c5c58]">
+        {["seg", "ter", "qua", "qui", "sex", "sáb", "dom"].map((d) => (
+          <span key={d}>{d}</span>
+        ))}
+      </div>
+      <div className="mt-1 grid grid-cols-7 gap-1">
+        {cells.map((d, i) => {
+          if (!d) return <span key={`v${i}`} />;
+          const its = items.filter((x) => x.date === d);
+          const kinds = [...new Set(its.map((x) => x.kind))];
           return (
-            <li
-              key={b.id}
-              data-status={st}
+            <button
+              key={d}
+              type="button"
+              onClick={() => setDay(day === d ? null : d)}
+              aria-label={`Dia ${Number(d.slice(8))}: ${its.length} lançamento(s)`}
+              aria-pressed={day === d}
               className={cn(
-                "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-2xl bg-[#f6f6f3] p-3",
-                "lg:grid-cols-[minmax(0,2.2fr)_repeat(4,minmax(0,1fr))_152px]",
-                style.row
+                "flex min-h-[40px] flex-col items-center justify-start rounded-lg border p-1 text-xs transition-colors sm:aspect-square",
+                day === d ? "border-[#ffffff] bg-[#1f1f1f]" : "border-[#1f1f1f] hover:bg-[#181818]",
+                d === today && "ring-1 ring-[#ff4d17]"
               )}
             >
-              {/* conta / tipo */}
-              <div className="col-span-2 flex min-w-0 items-center gap-3 lg:col-span-1">
-                <BillIcon type={b.type} bank={bankOf(b)} />
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{b.name}</p>
-                  <p className="truncate text-xs text-neutral-500">
-                    {BILL_TYPES[b.type]}
-                    {b.invoiceId && " · espelhada da fatura"}
-                  </p>
-                </div>
-              </div>
+              <span className={cn("font-bold", its.length ? "text-[#f4f4f0]" : "text-[#5c5c58]")}>{Number(d.slice(8))}</span>
+              <span className="mt-auto flex flex-wrap justify-center gap-0.5">
+                {kinds.slice(0, 4).map((k) => (
+                  <span key={k} className="h-1.5 w-1.5 rounded-full" style={{ background: CAL_COLOR[k] }} />
+                ))}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      {day && (
+        <div className="mt-3 rounded-xl bg-[#0b0b0b] p-3">
+          <p className="text-sm font-bold">{shortDate(day)}</p>
+          {dayItems.length === 0 ? (
+            <p className="mt-1 text-xs text-[#8a8a85]">Nada neste dia.</p>
+          ) : (
+            <ul className="mt-2 space-y-1.5">
+              {dayItems.map((it, i) => (
+                <li key={i}>
+                  <button type="button" onClick={() => setTab(it.tab)} className="flex w-full flex-wrap items-center gap-x-2 text-left text-sm hover:underline">
+                    <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: CAL_COLOR[it.kind] }} />
+                    <span className="min-w-0 flex-1 break-words">{it.label}</span>
+                    <span className="text-xs text-[#8a8a85]">{CAL_LABEL[it.kind]}</span>
+                    <span className="tabular-nums">{fmt(it.amount)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
 
-              {/* valor (celular: canto direito) */}
-              <p className="text-right font-medium tabular-nums lg:hidden">{brl.format(b.amount)}</p>
-
-              <div className="col-span-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm lg:contents">
-                <p className="lg:block">
-                  <span className="text-xs text-neutral-500 lg:hidden">Venc. </span>
-                  <span className={cn(st === "atrasada" && "font-medium text-red-700", st === "vencendo" && "font-medium text-amber-800")}>{shortDate(b.due)}</span>
-                  {hint && <span className={cn("block text-[11px]", st === "atrasada" ? "text-red-700" : st === "vencendo" ? "text-amber-800" : "text-neutral-500")}>{hint}</span>}
-                </p>
-                <p className="hidden font-medium tabular-nums lg:block">{brl.format(b.amount)}</p>
-                <p>
-                  <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium", style.badge)}>{style.label}</span>
-                </p>
-                <p className="text-neutral-600">
-                  <span className="text-xs text-neutral-500 lg:hidden">Pago em </span>
-                  {b.paidAt ? shortDate(b.paidAt) : "—"}
-                </p>
-              </div>
-
-              {/* ações */}
-              <div className="col-span-3 flex justify-end gap-1.5 lg:col-span-1">
-                <button
-                  onClick={() => togglePaid(b)}
-                  className={cn(
-                    "flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm transition-colors",
-                    b.paidAt ? "bg-white text-neutral-600 hover:bg-neutral-200" : "bg-ink text-acid hover:bg-ink-700"
-                  )}
-                  aria-label={b.paidAt ? `Desfazer pagamento de ${b.name}` : `Marcar ${b.name} como paga`}
-                >
-                  {b.paidAt ? <Undo2 className="h-4 w-4" /> : <Check className="h-4 w-4" />}
-                  {b.paidAt ? "Desfazer" : "Pago"}
+/* ======================= alertas ======================= */
+function Alertas({ store }: { store: CofrinhoStore }) {
+  const { ledger, flows, readAlerts, setReadAlerts, config, setConfig, setTab } = store;
+  const all = useMemo(() => buildAlerts(ledger, flows), [ledger, flows]);
+  const [showRead, setShowRead] = useState(false);
+  const [cfg, setCfg] = useState(false);
+  const unread = all.filter((a) => !readAlerts.includes(a.id));
+  const list = showRead ? all : unread;
+  const lead = config.alertas;
+  const setLead = (k: keyof typeof lead, v: number) => setConfig({ ...config, alertas: { ...lead, [k]: Math.max(0, Math.min(60, v || 0)) } });
+  return (
+    <section className={panel} aria-label="Alertas">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h2 className={cn(h2, "flex items-center gap-2")}>
+            <Bell className="h-5 w-5 text-[#ffd84d]" /> Alertas
+            {unread.length > 0 && <Badge tone="vermelho">{unread.length}</Badge>}
+          </h2>
+          <p className={sub}>Vencimentos, atrasos, cobranças, metas e projeção</p>
+        </div>
+        <div className="flex gap-1.5">
+          {unread.length > 0 && <Btn onClick={() => setReadAlerts((l) => [...new Set([...l, ...unread.map((a) => a.id)])].slice(-400))}>Marcar todos como lidos</Btn>}
+          <IconBtn label="Configurar antecedência dos alertas" aria-expanded={cfg} onClick={() => setCfg((c) => !c)}>
+            <Settings2 />
+          </IconBtn>
+        </div>
+      </div>
+      {cfg && (
+        <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-[#0b0b0b] p-3 sm:grid-cols-5">
+          {(
+            [
+              ["contas", "Contas"],
+              ["faturas", "Faturas"],
+              ["assinaturas", "Assinaturas"],
+              ["dividas", "Parcelas"],
+              ["metas", "Metas"],
+            ] as const
+          ).map(([k, l]) => (
+            <label key={k}>
+              <span className={lbl}>{l} (dias)</span>
+              <input type="number" min={0} max={60} value={lead[k]} onChange={(e) => setLead(k, Number(e.target.value))} className={inp} />
+            </label>
+          ))}
+        </div>
+      )}
+      <ul className="mt-3 max-h-80 space-y-1.5 overflow-y-auto">
+        {list.length === 0 && <li className="py-3 text-sm text-[#8a8a85]">{all.length ? "Tudo lido por aqui." : "Nenhum alerta. Tudo em dia."}</li>}
+        {list.map((a) => {
+          const read = readAlerts.includes(a.id);
+          return (
+            <li key={a.id} className={cn("flex items-start gap-2 rounded-xl border p-2.5 text-sm", a.tone === "critico" ? "border-[#5a2a24] bg-[#1d0f0d]" : "border-[#3d3a1c] bg-[#17150b]", read && "opacity-50")}>
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" style={{ color: a.tone === "critico" ? C.vermelho : C.amarelo }} />
+              <button type="button" onClick={() => setTab(a.tab as CofrinhoTab)} className="min-w-0 flex-1 text-left hover:underline">
+                {a.text}
+              </button>
+              {!read && (
+                <button type="button" onClick={() => setReadAlerts((l) => [...l, a.id].slice(-400))} className="shrink-0 text-xs font-semibold text-[#8a8a85] hover:text-[#f4f4f0]">
+                  Lido
                 </button>
-                <button
-                  onClick={() => setEditing(b.id)}
-                  aria-label={`Editar ${b.name}`}
-                  className="grid h-9 w-9 place-items-center rounded-full bg-white text-ink transition-colors hover:bg-neutral-200"
-                >
-                  <Pencil className="h-4 w-4" />
-                </button>
-              </div>
+              )}
             </li>
           );
         })}
+      </ul>
+      {all.length > unread.length && (
+        <button type="button" onClick={() => setShowRead((s) => !s)} className="mt-2 text-xs font-semibold text-[#8a8a85] hover:text-[#f4f4f0]">
+          {showRead ? "Esconder lidos" : `Mostrar ${all.length - unread.length} lido(s)`}
+        </button>
+      )}
+    </section>
+  );
+}
+
+/* ======================= insights ======================= */
+function Insights({ store }: { store: CofrinhoStore }) {
+  const { ledger, flows, setTab } = store;
+  const list = useMemo(() => buildInsights(ledger, flows), [ledger, flows]);
+  const toneColor = { info: C.azul, bom: C.verde, atencao: C.amarelo, critico: C.vermelho };
+  return (
+    <section className={panel} aria-label="Inteligência financeira">
+      <h2 className={cn(h2, "flex items-center gap-2")}>
+        <Lightbulb className="h-5 w-5 text-[#6aa8ff]" /> Inteligência financeira
+      </h2>
+      <p className={sub}>Calculado a partir dos seus registros</p>
+      <ul className="mt-3 space-y-1.5">
+        {list.length === 0 && <li className="py-3 text-sm text-[#8a8a85]">Ainda não há dados suficientes para análises.</li>}
+        {list.map((i) => (
+          <li key={i.id}>
+            <button type="button" onClick={() => i.tab !== "painel" && setTab(i.tab)} className="flex w-full items-start gap-2 rounded-xl bg-[#1a1a1a] p-2.5 text-left text-sm hover:bg-[#202020]">
+              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: toneColor[i.tone] }} />
+              <span className="min-w-0 flex-1">{i.text}</span>
+              {i.tab !== "painel" && <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-[#5c5c58]" />}
+            </button>
+          </li>
+        ))}
       </ul>
     </section>
   );
 }
 
-function BillEditor({
-  draft,
-  isNew,
-  mirrored,
-  debt,
-  onSave,
-  onDelete,
-  onCancel,
-}: {
-  draft: BillDraft;
-  isNew?: boolean;
-  mirrored?: boolean;
-  debt?: boolean;
-  onSave: (d: BillDraft, value: number) => void;
-  onDelete?: () => void;
-  onCancel: () => void;
-}) {
-  const [d, setD] = useState(draft);
-  const [error, setError] = useState("");
-  const set = <K extends keyof BillDraft>(k: K, v: BillDraft[K]) => setD((x) => ({ ...x, [k]: v }));
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const value = parseBRL(d.amount);
-    if (!d.name.trim()) return setError("Informe o nome da conta.");
-    if (!d.due) return setError("Informe o vencimento.");
-    if (value === null) return setError("Informe um valor válido (ex.: 189,90).");
-    onSave({ ...d, name: d.name.trim() }, value);
-  };
-
+/* ======================= despesas por categoria ======================= */
+function Categorias({ store }: { store: CofrinhoStore }) {
+  const { flows, month } = store;
+  const cats = categoryTotals(flows, month);
+  const total = sum(cats, (c) => c.value);
+  if (!cats.length) return null;
   return (
-    <form onSubmit={submit} className="mt-3 rounded-2xl border-2 border-dashed border-neutral-300 bg-white p-4" aria-label={isNew ? "Nova conta" : "Editar conta"}>
-      <p className="mb-3 text-sm font-medium">
-        {isNew ? "Nova conta" : "Editar conta"}
-        {mirrored && <span className="ml-2 text-xs font-normal text-neutral-500">Conta da fatura: excluir aqui remove a fatura.</span>}
-        {debt && <span className="ml-2 text-xs font-normal text-neutral-500">Parcela de dívida: valor e vencimento se alteram na área Dívidas.</span>}
-      </p>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <label className="lg:col-span-1">
-          <span className={smallLabel}>Nome</span>
-          <input value={d.name} disabled={mirrored || debt} onChange={(e) => set("name", e.target.value)} placeholder="Ex.: Conta de luz" className={cn(field, "disabled:opacity-60")} />
-        </label>
-        <label>
-          <span className={smallLabel}>Tipo</span>
-          <select value={d.type} disabled={mirrored || debt} onChange={(e) => set("type", e.target.value as BillType)} className={cn(field, "disabled:opacity-60")}>
-            {Object.entries(BILL_TYPES).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span className={smallLabel}>Vencimento</span>
-          <input type="date" value={d.due} disabled={debt} onChange={(e) => set("due", e.target.value)} className={cn(field, "disabled:opacity-60")} />
-        </label>
-        <label>
-          <span className={smallLabel}>Valor</span>
-          <input value={d.amount} disabled={debt} onChange={(e) => set("amount", e.target.value)} placeholder="0,00" inputMode="decimal" className={cn(field, "disabled:opacity-60")} />
-        </label>
-        <label>
-          <span className={smallLabel}>Pago em</span>
-          <input type="date" value={d.paidAt} onChange={(e) => set("paidAt", e.target.value)} className={field} />
-        </label>
-      </div>
-      {isNew && (
-        <label className="mt-3 flex items-center gap-2 px-1 text-sm text-neutral-600">
-          <input type="checkbox" checked={d.repeat} onChange={(e) => set("repeat", e.target.checked)} className="h-4 w-4 accent-[#0d0d0d]" />
-          Conta fixa: repetir nos próximos 11 meses
-        </label>
-      )}
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-red-600">
-          {error}
-        </p>
-      )}
-      <div className="mt-4 flex flex-wrap justify-end gap-2">
-        {onDelete && (
-          <Button type="button" variant="outline" className="mr-auto h-9 border-red-200 px-4 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={onDelete}>
-            <Trash2 /> Excluir
-          </Button>
-        )}
-        <Button type="button" variant="ghost" className="h-9 px-4" onClick={onCancel}>
-          Cancelar
-        </Button>
-        <Button type="submit" variant="lime" className="h-9 px-5">
-          <Check /> Salvar
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-/* ======================= Dívidas (só controle: as parcelas vão para o Controle de pagamento) ======================= */
-type DebtDraft = { name: string; creditor: string; total: string; installments: string; dueDay: string; start: string; paid: number[] };
-
-/**
- * Caixinhas das parcelas: cada uma pode ser marcada como paga, em qualquer ordem
- * (dá para marcar parcelas do fim do contrato que foram adiantadas).
- */
-function ParcelGrid({ debt, paid, onToggle, onAll }: { debt: Pick<Debt, "installments" | "start" | "dueDay">; paid: Set<number>; onToggle: (k: number) => void; onAll?: (all: boolean) => void }) {
-  const n = debt.installments;
-  return (
-    <div>
-      <div className="mb-2 flex flex-wrap items-center gap-2 px-1 text-xs text-neutral-500">
-        <span>
-          <b className="text-ink">{paid.size}</b> de {n} pagas. Toque para marcar ou desmarcar.
-        </span>
-        {onAll && (
-          <span className="ml-auto flex gap-1">
-            <button type="button" onClick={() => onAll(true)} className="rounded-full bg-[#f2f2ee] px-3 py-1.5 text-neutral-700 hover:bg-ink hover:text-white">
-              Marcar todas
-            </button>
-            <button type="button" onClick={() => onAll(false)} className="rounded-full bg-[#f2f2ee] px-3 py-1.5 text-neutral-700 hover:bg-ink hover:text-white">
-              Desmarcar todas
-            </button>
-          </span>
-        )}
-      </div>
-      <div role="group" aria-label="Parcelas pagas" className="grid max-h-[264px] grid-cols-[repeat(auto-fill,minmax(68px,1fr))] gap-1.5 overflow-y-auto overscroll-contain p-0.5">
-        {Array.from({ length: n }, (_, i) => i + 1).map((k) => {
-          const on = paid.has(k);
-          const due = dayInMonth(addMonths(debt.start, k - 1), debt.dueDay);
-          return (
-            <label
-              key={k}
-              className={cn(
-                "flex cursor-pointer select-none flex-col items-center rounded-xl border px-1 py-1.5 text-center transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ink/40",
-                on ? "border-ink bg-ink text-acid" : "border-black/10 bg-white text-ink hover:border-ink/40"
-              )}
-            >
-              <input type="checkbox" className="sr-only" checked={on} onChange={() => onToggle(k)} aria-label={`Parcela ${k} de ${n}${on ? " paga" : ""}`} />
-              <span className="flex items-center gap-1 text-sm font-medium tabular-nums">
-                {on && <Check className="h-3.5 w-3.5" />}
-                {k}
+    <section className={panel} aria-label="Despesas por categoria">
+      <h2 className={h2}>Para onde foi o dinheiro em {monthName(month).toLowerCase()}</h2>
+      <p className={sub}>Despesas pagas, por categoria · {fmt(total)}</p>
+      <ul className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+        {cats.map((c) => (
+          <li key={c.category} className="rounded-xl bg-[#1a1a1a] p-3">
+            <div className="flex items-center justify-between gap-2 text-sm">
+              <span className="flex items-center gap-2 font-semibold">
+                <span className="h-2.5 w-2.5 rounded-sm" style={{ background: CAT_COLOR[c.category] ?? C.cinza }} />
+                {c.category}
               </span>
-              <span className={cn("text-[10px]", on ? "text-white/70" : "text-neutral-500")}>
-                {monthName(monthKey(due), "short").toLowerCase()}/{due.slice(2, 4)}
-              </span>
-            </label>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function Dividas({ store }: { store: CofrinhoStore }) {
-  const { debts, setDebts, month } = store;
-  const [editing, setEditing] = useState<number | "new" | null>(null);
-  const [showParcels, setShowParcels] = useState<number | null>(null);
-  /** marca/desmarca uma parcela direto no cartão (mesmo efeito de pagar no Controle de pagamento) */
-  const toggleParcel = (id: number, k: number) =>
-    setDebts((l) =>
-      l.map((d) => {
-        if (d.id !== id) return d;
-        const paid = { ...d.paid };
-        if (paid[k]) delete paid[k];
-        else paid[k] = todayIso();
-        return { ...d, paid };
-      })
-    );
-
-  const total = debts.reduce((a, d) => a + d.total, 0);
-  const paid = debts.reduce((a, d) => a + debtPaidAmount(d), 0);
-  const monthParcels = debts.flatMap(debtBills).filter((b) => monthKey(b.due) === month);
-
-  const save = (id: number | "new", dr: DebtDraft) => {
-    const t = parseBRL(dr.total);
-    const n = Math.max(1, Math.round(Number(dr.installments) || 1));
-    const day = Math.min(31, Math.max(1, Math.round(Number(dr.dueDay) || 10)));
-    if (!dr.name.trim() || t === null) return "Informe o nome e o valor total.";
-    if (!/^\d{4}-\d{2}$/.test(dr.start)) return "Informe o mês da 1ª parcela.";
-    const old = id === "new" ? undefined : debts.find((x) => x.id === id);
-    const base: Debt = { id: id === "new" ? Date.now() : id, name: dr.name.trim(), creditor: dr.creditor.trim(), total: t, installments: n, dueDay: day, start: dr.start, paid: {} };
-    /* parcelas pagas: as marcadas nas caixinhas (qualquer ordem); mantém a data das que já estavam pagas */
-    dr.paid.filter((k) => k >= 1 && k <= n).forEach((k) => (base.paid[k] = old?.paid[k] ?? debtDue(base, k)));
-    setDebts((l) => (id === "new" ? [...l, base] : l.map((x) => (x.id === id ? base : x))));
-    setEditing(null);
-    return null;
-  };
-
-  return (
-    <section className={whiteCard} aria-labelledby="dividas-titulo">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h2 id="dividas-titulo" className={tableTitle}>
-            Dívidas
-          </h2>
-          <p className={tableSub}>Só o controle. Cada parcela aparece no Controle de pagamento, mês a mês, como uma conta fixa.</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="rounded-full bg-[#f2f2ee] px-3 py-1">Total {brl.format(total)}</span>
-          <span className="rounded-full bg-acid px-3 py-1">Pago {brl.format(paid)}</span>
-          <span className="rounded-full bg-ink px-3 py-1 text-white" data-testid="dividas-falta">
-            Falta {brl.format(total - paid)}
-          </span>
-          <Button variant="lime" className="h-9 px-4" onClick={() => setEditing("new")}>
-            <Plus /> Nova dívida
-          </Button>
-        </div>
-      </div>
-
-      {monthParcels.length > 0 && (
-        <p className="mt-3 rounded-2xl bg-[#f6f6f3] px-4 py-2.5 text-sm text-neutral-600">
-          Em {monthName(month).toLowerCase()}: {monthParcels.length} parcela(s), {brl.format(monthParcels.reduce((a, b) => a + b.amount, 0))} —{" "}
-          {monthParcels.filter((b) => b.paidAt).length} paga(s).{" "}
-          <button onClick={() => document.getElementById("controle-titulo")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="text-ink underline underline-offset-2">
-            Pagar no Controle de pagamento
-          </button>
-        </p>
-      )}
-
-      {editing === "new" && <DebtEditor month={month} onCancel={() => setEditing(null)} onSave={(dr) => save("new", dr)} />}
-
-      <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {debts.length === 0 && editing !== "new" && <p className="py-6 text-sm text-neutral-500">Nenhuma dívida cadastrada. Que ótimo!</p>}
-        {debts.map((d) => {
-          if (editing === d.id)
-            return (
-              <div key={d.id} className="md:col-span-2 xl:col-span-3">
-                <DebtEditor
-                  debt={d}
-                  month={month}
-                  onCancel={() => setEditing(null)}
-                  onDelete={() => {
-                    setDebts((l) => l.filter((x) => x.id !== d.id));
-                    setEditing(null);
-                  }}
-                  onSave={(dr) => save(d.id, dr)}
-                />
-              </div>
-            );
-          const paidAmount = debtPaidAmount(d);
-          const left = Math.max(0, d.total - paidAmount);
-          const count = debtPaidCount(d);
-          const pct = Math.round((paidAmount / d.total) * 100);
-          const done = count >= d.installments;
-          const bills = debtBills(d);
-          const next = bills.find((b) => !b.paidAt);
-          const late = bills.filter((b) => !b.paidAt && billStatus(b) === "atrasada").length;
-          const end = bills[bills.length - 1]?.due;
-          return (
-            <article
-              key={d.id}
-              data-debt={d.name}
-              className={cn("flex flex-col rounded-[22px] p-4", showParcels === d.id && "md:col-span-2 xl:col-span-3", done ? "bg-acid" : late ? "bg-red-50 ring-1 ring-red-300" : "bg-[#f6f6f3]")}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{d.name}</p>
-                  <p className="truncate text-xs text-neutral-500">{d.creditor || "Credor não informado"}</p>
-                </div>
-                <button onClick={() => setEditing(d.id)} aria-label={`Editar ${d.name}`} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white hover:bg-neutral-200">
-                  <Pencil className="h-3.5 w-3.5" />
-                </button>
-              </div>
-              <p className="mt-3 text-xs text-neutral-500">Falta pagar</p>
-              <p className="text-3xl font-light tabular-nums">{brl.format(left)}</p>
-              <div className="mt-3 h-2 overflow-hidden rounded-full bg-black/10">
-                <div className="h-full rounded-full bg-ink" style={{ width: `${pct}%` }} />
-              </div>
-              <div className="mt-1.5 flex justify-between text-xs text-neutral-600">
-                <span>
-                  {count}/{d.installments} parcelas · {brl.format(debtParcel(d))}
-                </span>
-                <span>{pct}%</span>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
-                {done ? (
-                  <span className="rounded-full bg-ink px-2.5 py-0.5 font-medium text-acid">Quitada</span>
-                ) : (
-                  <>
-                    {late > 0 && <span className="rounded-full bg-red-600 px-2.5 py-0.5 font-medium text-white">{late} atrasada(s)</span>}
-                    {next && (
-                      <span className="rounded-full bg-white px-2.5 py-0.5 text-neutral-700">
-                        Próxima: {shortDate(next.due)}
-                      </span>
-                    )}
-                    {end && <span className="text-neutral-500">termina em {monthName(monthKey(end), "short").toLowerCase()}/{end.slice(2, 4)}</span>}
-                  </>
-                )}
-                <button
-                  onClick={() => setShowParcels((s) => (s === d.id ? null : d.id))}
-                  aria-expanded={showParcels === d.id}
-                  className="ml-auto rounded-full bg-ink px-3 py-1 font-medium text-white hover:bg-ink-700"
-                >
-                  {showParcels === d.id ? "Fechar parcelas" : "Parcelas"}
-                </button>
-              </div>
-              {showParcels === d.id && (
-                <div className="mt-3 rounded-2xl bg-white/70 p-3">
-                  <ParcelGrid debt={d} paid={new Set(Object.keys(d.paid).map(Number))} onToggle={(k) => toggleParcel(d.id, k)} />
-                </div>
-              )}
-            </article>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
-function DebtEditor({ debt, month, onSave, onDelete, onCancel }: { debt?: Debt; month: string; onSave: (d: DebtDraft) => string | null; onDelete?: () => void; onCancel: () => void }) {
-  const [d, setD] = useState<DebtDraft>({
-    name: debt?.name ?? "",
-    creditor: debt?.creditor ?? "",
-    total: debt ? money(debt.total) : "",
-    installments: String(debt?.installments ?? 12),
-    dueDay: String(debt?.dueDay ?? 10),
-    start: debt?.start ?? month,
-    paid: debt ? Object.keys(debt.paid).map(Number) : [],
-  });
-  const [error, setError] = useState("");
-  const set = (k: Exclude<keyof DebtDraft, "paid">, v: string) => setD((x) => ({ ...x, [k]: v }));
-  const inputs: [Exclude<keyof DebtDraft, "paid">, string, string][] = [
-    ["name", "Nome", "Ex.: Empréstimo"],
-    ["creditor", "Credor", "Banco ou loja"],
-    ["total", "Valor total", "0,00"],
-    ["installments", "Parcelas", "12"],
-    ["dueDay", "Dia do vencimento", "10"],
-  ];
-  const t = parseBRL(d.total);
-  const n = Math.min(600, Math.max(1, Math.round(Number(d.installments) || 1)));
-  const paidSet = new Set(d.paid.filter((k) => k <= n));
-  const startOk = /^\d{4}-\d{2}$/.test(d.start);
-  const day = Math.min(31, Math.max(1, Math.round(Number(d.dueDay) || 10)));
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        setError(onSave(d) ?? "");
-      }}
-      className="mt-4 rounded-2xl border-2 border-dashed border-neutral-300 bg-white p-4"
-      aria-label={debt ? "Editar dívida" : "Nova dívida"}
-    >
-      <p className="mb-3 text-sm font-medium">{debt ? "Editar dívida" : "Nova dívida"}</p>
-      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {inputs.map(([k, label, ph]) => (
-          <label key={k}>
-            <span className={smallLabel}>{label}</span>
-            <input value={d[k]} onChange={(e) => set(k, e.target.value)} placeholder={ph} className={field} inputMode={k === "name" || k === "creditor" ? undefined : "decimal"} />
-          </label>
-        ))}
-        <label>
-          <span className={smallLabel}>1ª parcela</span>
-          <input type="month" value={d.start} onChange={(e) => set("start", e.target.value)} className={field} aria-label="Mês da 1ª parcela" />
-        </label>
-      </div>
-      {t !== null && (
-        <p className="mt-3 px-1 text-sm text-neutral-600">
-          Vai gerar {n} parcela(s) de <b>{brl.format(t / n)}</b> no Controle de pagamento, todo dia {d.dueDay || "?"}.
-        </p>
-      )}
-      {startOk && (
-        <div className="mt-4 rounded-2xl bg-[#f6f6f3] p-3">
-          <p className="mb-2 px-1 text-sm font-medium">Quais parcelas já foram pagas?</p>
-          <ParcelGrid
-            debt={{ installments: n, start: d.start, dueDay: day }}
-            paid={paidSet}
-            onToggle={(k) => setD((x) => ({ ...x, paid: x.paid.includes(k) ? x.paid.filter((p) => p !== k) : [...x.paid, k] }))}
-            onAll={(all) => setD((x) => ({ ...x, paid: all ? Array.from({ length: n }, (_, i) => i + 1) : [] }))}
-          />
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-red-600">
-          {error}
-        </p>
-      )}
-      <div className="mt-4 flex flex-wrap justify-end gap-2">
-        {onDelete && (
-          <Button type="button" variant="outline" className="mr-auto h-9 border-red-200 px-4 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={onDelete}>
-            <Trash2 /> Excluir dívida e parcelas
-          </Button>
-        )}
-        <Button type="button" variant="ghost" className="h-9 px-4" onClick={onCancel}>
-          Cancelar
-        </Button>
-        <Button type="submit" variant="lime" className="h-9 px-5">
-          <Check /> Salvar
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-/* ======================= Metas (mantidas, versão compacta) ======================= */
-function Metas({ store }: { store: CofrinhoStore }) {
-  const { goals, setGoals, setDeposits } = store;
-  const [values, setValues] = useState<Record<number, string>>({});
-  const [name, setName] = useState("");
-  const [target, setTarget] = useState("");
-
-  const deposit = (id: number) => {
-    const v = parseBRL(values[id] ?? "");
-    if (v === null) return;
-    setGoals((l) => l.map((g) => (g.id === id ? { ...g, saved: g.saved + v } : g)));
-    setDeposits((l) => [...l, { id: Date.now(), goalId: id, amount: v, date: todayIso() }]);
-    setValues((x) => ({ ...x, [id]: "" }));
-  };
-
-  return (
-    <section className={whiteCard}>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className={tableTitle}>Metas do cofrinho</h2>
-          <p className={tableSub}>Depósitos saem do saldo atual</p>
-        </div>
-        <p className="text-sm text-neutral-500">Guardado: {brl.format(goals.reduce((a, g) => a + g.saved, 0))}</p>
-      </div>
-      <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {goals.map((g) => {
-          const pct = Math.min(100, Math.round((g.saved / g.target) * 100));
-          return (
-            <div key={g.id} className={cn("rounded-[22px] p-4", pct >= 100 ? "bg-acid" : "bg-[#f6f6f3]")}>
-              <div className="flex items-start justify-between gap-2">
-                <p className="font-medium">{g.name}</p>
-                <button onClick={() => setGoals((l) => l.filter((x) => x.id !== g.id))} aria-label={`Excluir meta ${g.name}`} className="text-neutral-400 hover:text-red-600">
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-              <p className="mt-1 text-sm text-neutral-600">
-                {brl.format(g.saved)} de {brl.format(g.target)}
-              </p>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-black/10">
-                <div className="h-full rounded-full bg-ink" style={{ width: `${pct}%` }} />
-              </div>
-              <div className="mt-3 flex gap-2">
-                <input
-                  value={values[g.id] ?? ""}
-                  onChange={(e) => setValues((x) => ({ ...x, [g.id]: e.target.value }))}
-                  placeholder="Valor"
-                  aria-label={`Valor para ${g.name}`}
-                  className={cn(field, "bg-white")}
-                />
-                <Button variant="dark" className="h-10 px-4" onClick={() => deposit(g.id)}>
-                  <PiggyBank /> Guardar
-                </Button>
-              </div>
+              <span className="tabular-nums">{fmt(c.value)}</span>
             </div>
-          );
-        })}
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            const t = parseBRL(target);
-            if (!name.trim() || t === null) return;
-            setGoals((l) => [...l, { id: Date.now(), name: name.trim(), target: t, saved: 0 }]);
-            setName("");
-            setTarget("");
-          }}
-          className="flex flex-col gap-2 rounded-[22px] border-2 border-dashed border-neutral-200 p-4"
-        >
-          <p className="text-sm font-medium">Nova meta</p>
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Curso de inglês" aria-label="Nome da meta" className={field} />
-          <input value={target} onChange={(e) => setTarget(e.target.value)} placeholder="Valor alvo" aria-label="Valor alvo" className={field} />
-          <Button type="submit" variant="lime" className="h-10">
-            <Plus /> Criar meta
-          </Button>
-        </form>
-      </div>
+            <div className="mt-2">
+              <Bar pct={(c.value / total) * 100} color={CAT_COLOR[c.category] ?? C.cinza} />
+            </div>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
-

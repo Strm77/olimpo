@@ -29,6 +29,18 @@ export interface Bill {
   invoiceId?: number; // conta espelhada de uma fatura de cartão
   debtId?: number; // parcela espelhada de uma dívida
   installment?: number; // nº da parcela (1..n)
+  /* ---- campos novos (todos opcionais: contas antigas continuam válidas) ---- */
+  method?: string; // forma de pagamento
+  notes?: string;
+  seriesId?: number; // ocorrência de uma conta recorrente/parcelada
+  subId?: number; // cobrança de uma assinatura no débito
+  occurrence?: number; // nº da ocorrência na série (1..n)
+  cardId?: number; // fatura de um cartão cadastrado
+  cardMonth?: string; // AAAA-MM da fatura do cartão
+  canceledAt?: string; // cancelada: sai dos totais, mas fica no histórico
+  history?: { at: string; what: string }[];
+  /** ocorrência ainda não gravada (vem da regra de recorrência) */
+  virtual?: boolean;
 }
 
 export interface Debt {
@@ -41,6 +53,22 @@ export interface Debt {
   start: string; // AAAA-MM da 1ª parcela
   /** parcelas pagas: nº da parcela → data do pagamento (AAAA-MM-DD) */
   paid: Record<number, string>;
+  /* ---- campos novos (opcionais) ---- */
+  original?: number; // valor original contratado (se diferente do total a pagar)
+  parcel?: number; // valor da parcela informado (senão: total ÷ parcelas)
+  rate?: number; // juros ao mês (%), só se informado
+  notes?: string;
+  prepayments?: Prepayment[];
+  history?: { at: string; what: string }[];
+}
+
+/** antecipação: parcelas quitadas de uma vez, pelo valor efetivamente pago */
+export interface Prepayment {
+  id: number;
+  date: string;
+  parcels: number[];
+  paid: number;
+  discount?: number;
 }
 
 export interface Income {
@@ -50,20 +78,97 @@ export interface Income {
   date: string;
   /** "shark": pagamento registrado no Shark (só se edita lá) */
   source?: "shark";
+  category?: string;
+  method?: string;
+  notes?: string;
+  seriesId?: number;
+  occurrence?: number;
 }
+
+/** despesa avulsa já paga (mercado, combustível…) — não passa pelo controle de contas */
+export interface Expense {
+  id: number;
+  description: string;
+  amount: number;
+  category: string;
+  date: string;
+  method?: string;
+  notes?: string;
+}
+
+/** regra de recorrência: gera as ocorrências sem gravar cópias (só a ocorrência paga/editada é gravada) */
+export type Freq = "semanal" | "mensal" | "anual";
+export interface Series {
+  id: number;
+  kind: "despesa" | "receita";
+  name: string;
+  type: BillType; // categoria da conta (despesa)
+  category?: string; // categoria da receita
+  amount: number;
+  start: string; // data da 1ª ocorrência
+  freq: Freq;
+  count: number | null; // null = sem fim
+  parcelada?: boolean; // nome ganha "(k/n)"
+  method?: string;
+  notes?: string;
+  endedAt?: string; // encerrada: não gera ocorrências depois desta data
+  createdAt: string;
+}
+
+/** cartão cadastrado (compras lançadas à mão; as faturas em PDF continuam como antes) */
+export interface Card {
+  id: number;
+  name: string;
+  bank: BankId;
+  last4?: string;
+  limit: number;
+  closeDay: number;
+  dueDay: number;
+}
+export interface Purchase {
+  id: number;
+  cardId: number;
+  date: string;
+  description: string;
+  amount: number; // valor total da compra
+  installments: number;
+  category: string;
+}
+export interface CardPayment {
+  id: number;
+  cardId: number;
+  month: string; // AAAA-MM do vencimento da fatura
+  date: string;
+  amount: number;
+}
+
+export interface CofrinhoConfig {
+  /** saldo de referência: valor nas contas numa data (o saldo atual parte dele) */
+  saldoRef?: { valor: number; data: string };
+  /** antecedência dos alertas, em dias */
+  alertas: { contas: number; faturas: number; assinaturas: number; dividas: number; metas: number };
+}
+export const DEFAULT_CONFIG: CofrinhoConfig = { alertas: { contas: 3, faturas: 5, assinaturas: 3, dividas: 3, metas: 30 } };
 
 export interface Goal {
   id: number;
   name: string;
   target: number;
   saved: number;
+  deadline?: string;
+  description?: string;
+  category?: string;
+  priority?: "alta" | "media" | "baixa";
+  createdAt?: string;
 }
 
+/** depósito (valor positivo) ou retirada (valor negativo) de uma meta */
 export interface Deposit {
   id: number;
   goalId: number;
   amount: number;
   date: string;
+  description?: string;
 }
 
 export interface InvoiceItem {
@@ -92,6 +197,12 @@ export interface Subscription {
   amount: number;
   cycle: "mensal" | "anual";
   card: string; // chave do cartão (banco:final) ou "debito"
+  /* ---- campos novos (opcionais) ---- */
+  status?: "ativa" | "pausada" | "cancelada";
+  statusAt?: string; // quando pausou/cancelou
+  chargeDay?: number; // dia da cobrança
+  start?: string; // 1ª cobrança (AAAA-MM-DD)
+  category?: string;
 }
 
 /* ======================= datas e dinheiro ======================= */
@@ -290,14 +401,15 @@ export const invoiceBill = (inv: Invoice): Bill => ({
 });
 
 /* ======================= dívidas → parcelas recorrentes ======================= */
-export const debtParcel = (d: Debt) => Math.round((d.total / d.installments) * 100) / 100;
+export const debtParcel = (d: Debt) => d.parcel ?? Math.round((d.total / d.installments) * 100) / 100;
 export const debtPaidCount = (d: Debt) => Object.keys(d.paid).length;
 export const debtPaidAmount = (d: Debt) => Math.min(d.total, debtPaidCount(d) * debtParcel(d));
 export const debtDue = (d: Debt, k: number) => dayInMonth(addMonths(d.start, k - 1), d.dueDay);
 
 /** cada parcela da dívida vira uma conta no Controle de pagamento */
-export const debtBills = (d: Debt): Bill[] =>
-  Array.from({ length: d.installments }, (_, i) => {
+export const debtBills = (d: Debt): Bill[] => {
+  const ant = antecipadas(d);
+  return Array.from({ length: d.installments }, (_, i) => {
     const k = i + 1;
     return {
       id: -(d.id * 1000 + k) - 1e12,
@@ -309,4 +421,7 @@ export const debtBills = (d: Debt): Bill[] =>
       debtId: d.id,
       installment: k,
     };
-  });
+  }).filter((b) => !ant.has(b.installment!));
+};
+/** parcelas quitadas por antecipação (não viram conta: o valor pago está na antecipação) */
+export const antecipadas = (d: Debt) => new Set((d.prepayments ?? []).flatMap((p) => p.parcels));

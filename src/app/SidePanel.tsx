@@ -8,7 +8,8 @@ import { ArrowUpRight, Check, ChevronDown, ChevronLeft, ChevronRight, Cpu, Lock,
 import { cn } from "@/lib/utils";
 import { TASK_GROUPS, type Task, type TaskGroup } from "@/features/tarefas/TaskBlocks";
 import type { CofrinhoStore } from "@/features/cofrinho/store";
-import { BANKS, SPEND_CATEGORIES, debtPaidAmount, addMonths, billStatus, brl, dayInMonth, monthKey, monthName, shortDate as cofShort } from "@/features/cofrinho/data";
+import { BANKS, SPEND_CATEGORIES, addMonths, billStatus, brl, monthKey, monthName, todayIso, shortDate as cofShort } from "@/features/cofrinho/data";
+import { balanceAt, debtInfo, subActive } from "@/features/cofrinho/engine";
 import { Donut } from "@/features/cofrinho/ui";
 import { artName, daysUntil, isDone, stageLabel, type SharkStore } from "@/features/shark/Shark";
 import { STAGES as OPP_STAGES, activityDays, activityOrder, brlShort, digits, fmtDate, isActivityLate, isOpen, stageOf, type StefaniniStore } from "@/features/stefanini/data";
@@ -78,18 +79,16 @@ function PanelLink({ children, onClick }: { children: ReactNode; onClick: () => 
 
 /* ======================= Cofrinho: mini dashboards ======================= */
 function CofrinhoPanel({ store }: { store: CofrinhoStore }) {
-  const { month, bills, incomes, deposits, invoices, debts, subscriptions, autoSubs, setTab, setMonth } = store;
-  const end = dayInMonth(month, 31);
+  const { month, bills: allBills, invoices, debts, subscriptions, autoSubs, setTab, setMonth, ledger, flows } = store;
+  const bills = allBills.filter((b) => !b.canceledAt);
   const monthBills = bills.filter((b) => monthKey(b.due) === month);
   const pending = monthBills.filter((b) => !b.paidAt);
   const toPay = pending.reduce((a, b) => a + b.amount, 0);
   const late = pending.filter((b) => billStatus(b) === "atrasada");
   const soon = pending.filter((b) => billStatus(b) === "vencendo");
   const paid = monthBills.filter((b) => b.paidAt);
-  const balance =
-    incomes.filter((i) => i.date <= end).reduce((a, i) => a + i.amount, 0) -
-    bills.filter((b) => b.paidAt && b.paidAt <= end).reduce((a, b) => a + b.amount, 0) -
-    deposits.filter((d) => d.date <= end).reduce((a, d) => a + d.amount, 0);
+  /* mesmo motor do Cofrinho: saldo de hoje, sem misturar com projeção */
+  const balance = balanceAt(ledger, flows, todayIso());
   const sum = (l: { amount: number }[]) => l.reduce((a, b) => a + b.amount, 0);
 
   /* gastos no cartão por categoria */
@@ -104,9 +103,9 @@ function CofrinhoPanel({ store }: { store: CofrinhoStore }) {
   const history = Array.from({ length: 6 }, (_, i) => addMonths(month, i - 5)).map((m) => ({ m, v: bills.filter((b) => monthKey(b.due) === m).reduce((a, b) => a + b.amount, 0) }));
   const maxH = Math.max(1, ...history.map((h) => h.v));
 
-  const debtLeft = debts.reduce((a, d) => a + Math.max(0, d.total - debtPaidAmount(d)), 0);
+  const debtLeft = debts.reduce((a, d) => a + debtInfo(d).balance, 0);
   const debtTotal = debts.reduce((a, d) => a + d.total, 0);
-  const subsMonth = [...autoSubs, ...subscriptions].reduce((a, s) => a + (s.cycle === "mensal" ? s.amount : s.amount / 12), 0);
+  const subsMonth = [...autoSubs, ...subscriptions].filter(subActive).reduce((a, s) => a + (s.cycle === "mensal" ? s.amount : s.amount / 12), 0);
 
   return (
     <>
