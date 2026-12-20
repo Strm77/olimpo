@@ -15,9 +15,9 @@ const buttonVariants = cva(
           "border border-primary/50 bg-primary/10 text-violet-100 shadow-sm hover:bg-primary/25 hover:border-primary",
         ghost: "hover:bg-secondary hover:text-secondary-foreground",
         link: "text-gold-300 underline-offset-4 hover:underline hover:text-gold-400",
-        lime: "rounded-full bg-acid font-medium text-ink hover:bg-acid-600 focus-visible:ring-ink/40",
-        dark: "rounded-full bg-ink font-medium text-white hover:bg-ink-700 focus-visible:ring-acid",
-        light: "rounded-full border border-black/5 bg-white font-medium text-ink hover:bg-neutral-100 focus-visible:ring-ink/30",
+        lime: "btn-lima rounded-full bg-acid font-medium text-ink hover:bg-acid-600 focus-visible:ring-ink/40",
+        dark: "btn-escuro rounded-full bg-ink font-medium text-white hover:bg-ink-700 focus-visible:ring-acid",
+        light: "btn-claro rounded-full border border-black/5 bg-white font-medium text-ink hover:bg-neutral-100 focus-visible:ring-ink/30",
       },
       size: {
         default: "h-10 px-4 py-2",

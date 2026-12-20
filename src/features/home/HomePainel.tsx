@@ -131,7 +131,7 @@ function Head({ title, sub, onClick }: { title: string; sub?: string; onClick?: 
   );
 }
 
-export function HomePainel({ cofrinho, shark, stefanini, tasks, go }: { cofrinho: CofrinhoStore; shark: SharkStore; stefanini: StefaniniStore; tasks: Task[]; go: (id: HomeGo) => void }) {
+export function HomePainel({ cofrinho, shark, stefanini, tasks, go, semKpis = false }: { cofrinho: CofrinhoStore; shark: SharkStore; stefanini: StefaniniStore; tasks: Task[]; go: (id: HomeGo) => void; semKpis?: boolean }) {
   const fin = cofrinhoMonth(cofrinho);
   const agenda = buildAgenda(cofrinho, shark, stefanini);
   const month = monthKey(todayIso());
@@ -161,7 +161,7 @@ export function HomePainel({ cofrinho, shark, stefanini, tasks, go }: { cofrinho
   return (
     <div className="space-y-5" data-testid="home-painel">
       {/* ---------- indicadores ---------- */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
+      <div className={cn("grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4", semKpis && "hidden")}>
         <Kpi
           label={`Saldo de ${monthName(fin.m).toLowerCase()}`}
           value={brl.format(fin.balance)}

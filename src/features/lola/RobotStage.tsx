@@ -27,7 +27,7 @@ const prefersReducedMotion = () => typeof window !== "undefined" && !!window.mat
 /** cor dos balões da Home */
 export const HOME_ORANGE = "#ff3d0a";
 
-export function RobotStage({ messages, christmas = false, variant = "classic" }: { messages: RobotMessage[]; christmas?: boolean; variant?: "classic" | "home" }) {
+export function RobotStage({ messages, christmas = false, variant = "classic", stageClassName, onMessage }: { messages: RobotMessage[]; christmas?: boolean; variant?: "classic" | "home"; stageClassName?: string; onMessage?: (text: string) => void }) {
   const [mode, setMode] = useState<RobotMode>("wave");
   const [msgIndex, setMsgIndex] = useState(0);
   const [headTop, setHeadTop] = useState(70);
@@ -79,6 +79,7 @@ export function RobotStage({ messages, christmas = false, variant = "classic" }:
   const current = messages.length ? messages[msgIndex % messages.length] : undefined;
   const message = current?.text ?? "";
   const tint: RobotTint = current?.theme ?? "default";
+  useEffect(() => onMessage?.(message), [message, onMessage]);
 
   /* falou do Shark: cambalhota (e fica roxa); da Stefanini: fica azul */
   const lastIdx = useRef(msgIndex);
@@ -93,7 +94,7 @@ export function RobotStage({ messages, christmas = false, variant = "classic" }:
 
   if (variant === "home") {
     return (
-      <div ref={stageRef} className="relative aspect-[1/0.85] w-full md:aspect-auto md:h-[clamp(380px,calc(100svh-19rem),540px)]">
+      <div ref={stageRef} className={stageClassName ?? "relative aspect-[1/0.85] w-full md:aspect-auto md:h-[clamp(380px,calc(100svh-19rem),540px)]"}>
         <div className="absolute bottom-0 left-1/2 -translate-x-1/2" style={{ width: size.w, height: size.h }}>
           <button
             type="button"
