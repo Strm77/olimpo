@@ -12,8 +12,6 @@ import { cn } from "@/lib/utils";
 import { SidePanel } from "@/app/SidePanel";
 import type { UserAccount } from "@/features/auth/AuthCard";
 import { Cofrinho, useCofrinhoStore } from "@/features/cofrinho/Cofrinho";
-import { brl } from "@/features/cofrinho/data";
-import { cofrinhoMonth } from "@/features/home/HomePainel";
 import { GlassLock, GlassScreen, ModeToggle } from "@/features/lock/LockMode";
 import { LeitorEdital } from "@/features/leitor/LeitorEdital";
 import { Avatar, Perfil } from "@/features/perfil/Perfil";
@@ -148,19 +146,18 @@ export function Dashboard({
   const pending = tasks.filter((t) => !t.done).length;
   const done = tasks.length - pending;
   const artsOpen = shark.arts.filter((a) => a.status !== "entregue").length;
-  const fin = cofrinhoMonth(cofrinho);
 
   const tiles = [
     { label: "Pendentes", value: pending, accent: true },
     { label: "Concluídas", value: done },
     { label: "Artes", value: artsOpen },
-    { label: "Contas", value: fin.late.length + fin.soon.length },
+    { label: "Atrasadas", value: unified.tasks.filter((t) => !t.done && !!t.due && t.due < new Date().toLocaleDateString("sv-SE")).length },
   ];
 
   // informação de cada menu nos cartões da lateral
   const meta: Record<MenuId, { text: string; chip: string }> = {
     home: { text: "Lola está online", chip: "Ativo" },
-    cofrinho: { text: fin.late.length ? `${fin.late.length} conta(s) atrasada(s)` : `Saldo ${brl.format(fin.balance)}`, chip: "R$" },
+    cofrinho: { text: "Controle financeiro", chip: "Abrir" },
     shark: { text: `${artsOpen} arte(s) em andamento`, chip: "Design" },
     stefanini: { text: `${stefanini.clients.length} clientes · meta ${stefanini.plan.goal ? Math.round((stefanini.sold / stefanini.plan.goal) * 100) : 0}%`, chip: "CRM" },
     stefanini2: { text: `${stefanini2.clients.length} clientes · ${stefanini2.deals.filter((d) => isProject(d) && d.status !== "nogo").length} projetos · ${stefanini2.deals.filter(isOpenOpp).length} oportunidades`, chip: "CRM" },
