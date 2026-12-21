@@ -20,7 +20,8 @@ import {
   type CalKind,
 } from "./engine";
 import type { CofrinhoStore, CofrinhoTab } from "./store";
-import { Badge, Bar, Btn, C, Chips, Empty, IconBtn, inp, Kpi, lbl, moneyStr, panel, parseMoney, h2, sub } from "./kit";
+import { Badge, Bar, Btn, C, Chips, Empty, IconBtn, InfoTip, inp, lbl, moneyStr, panel, parseMoney, h2, sub } from "./kit";
+import { BN, GRADIENTE, Stat } from "@/components/bento";
 
 export function Painel({ store }: { store: CofrinhoStore }) {
   const { month, ledger, flows, setTab } = store;
@@ -38,65 +39,92 @@ export function Painel({ store }: { store: CofrinhoStore }) {
 
   return (
     <div className="space-y-4">
-      <SaldoRef store={store} saldo={saldo} />
-      <Conferencia store={store} />
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
-        <Kpi
+      {/* blocos principais, no padrão da aba Tarefas */}
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4 md:gap-3.5">
+        <Stat
           label="Saldo atual"
           value={fmt(saldo)}
+          money
           testid="saldo-atual"
-          tone={saldo < 0 ? "vermelho" : "cinza"}
+          color={saldo < 0 ? BN.rosa : BN.amarelo}
+          fill
+          minH={300}
+          className="md:col-span-2 xl:row-span-2 [&_.bn-big]:!text-[clamp(40px,12cqi,96px)]"
           hint={ledger.config.saldoRef ? `a partir do saldo informado em ${shortDate(ledger.config.saldoRef.data)}` : "receitas − saídas registradas até hoje"}
-          info={
-            <>
-              Dinheiro disponível <b>hoje</b>. {ledger.config.saldoRef ? "Parte do saldo que você informou e soma" : "Soma"} as receitas e desconta contas pagas, despesas, antecipações, pagamentos de fatura e o que foi guardado em
-              metas (retiradas voltam). Não inclui nada futuro.
-            </>
+          extra={
+            <InfoTip
+              label="Saldo atual"
+              text={
+                <>
+                  Dinheiro disponível <b>hoje</b>. {ledger.config.saldoRef ? "Parte do saldo que você informou e soma" : "Soma"} as receitas e desconta contas pagas, despesas, antecipações, pagamentos de fatura e o que foi guardado em
+                  metas (retiradas voltam). Não inclui nada futuro.
+                </>
+              }
+            />
           }
         />
-        <Kpi
+        <Stat
           label={`Receitas ${isCur ? "do mês" : mesCurto(month)}`}
           value={fmt(s.receitas)}
-          tone="verde"
+          money
+          color={BN.verde}
+          fill
           hint={s.previstas > 0 ? `+ ${fmt(s.previstas)} previstas` : "entradas registradas"}
-          info="Entradas efetivamente registradas no mês (inclui pagamentos do Shark). Receitas previstas de recorrências aparecem à parte até você confirmar."
           onClick={() => setTab("movimentacoes")}
         />
-        <Kpi
+        <Stat
           label={`Despesas pagas ${isCur ? "no mês" : mesCurto(month)}`}
           value={fmt(s.despesas)}
-          tone="vermelho"
-          hint={s.guardado ? `${fmt(s.guardado)} foram para metas (à parte)` : "só o que já foi pago"}
-          info="Saídas efetivas do mês: contas pagas, despesas avulsas, antecipações de dívida e pagamentos de fatura. Contas em aberto NÃO entram aqui. Compras no cartão só contam quando a fatura é paga."
+          money
+          color={BN.rosa}
+          hint={s.guardado ? `${fmt(s.guardado)} foram para metas` : "só o que já foi pago"}
           onClick={() => setTab("movimentacoes")}
         />
-        <Kpi
+        <Stat
           label="Contas pendentes"
           value={fmt(s.pendentes)}
-          tone={s.pendentes > 0 ? "amarelo" : "cinza"}
-          hint={`${s.pendCount} conta(s) a pagar em ${mesCurto(month)}`}
+          money
           testid="falta-pagar"
-          info="Contas com vencimento neste mês ainda não pagas: contas, ocorrências de recorrência, parcelas de dívidas, faturas e assinaturas no débito."
+          color={BN.amarelo}
+          hint={`${s.pendCount} conta(s) em ${mesCurto(month)}`}
           onClick={() => setTab("contas")}
         />
-        <Kpi
+        <Stat
           label="Valores vencidos"
           value={fmt(s.vencidas)}
-          tone={s.vencidas > 0 ? "vermelho" : "cinza"}
+          money
+          color={BN.rosa}
+          fill={s.vencidas > 0}
           hint={s.vencCount ? `${s.vencCount} conta(s) atrasada(s)` : "nada atrasado"}
-          info="Tudo que já passou do vencimento e não foi pago, de qualquer mês."
           onClick={() => setTab("contas")}
         />
-        <Kpi
-          label="Disponível após compromissos"
-          value={fmt(disponivel)}
-          tone={disponivel < 0 ? "vermelho" : "azul"}
-          hint={disponivel < 0 ? "o saldo não cobre o que vence até o fim do mês" : `saldo − ${fmt(comprometido)} a pagar até ${shortDate(dayInMonth(cur, 31))}`}
-          testid="disponivel"
-          info="Saldo atual menos as contas em aberto até o fim do mês atual (incluindo as atrasadas). É uma estimativa: não soma receitas futuras."
-        />
+        <div className="bn-card flex flex-col gap-3 p-4 sm:p-5 md:col-span-2 xl:col-span-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 text-[13px] font-bold text-[#c9c9c4]">
+                <i className="h-2 w-2 rounded-full" style={{ background: BN.lilas }} /> Disponível após compromissos
+                <InfoTip label="Disponível após compromissos" text="Saldo atual menos as contas em aberto até o fim do mês atual (incluindo as atrasadas). É uma estimativa: não soma receitas futuras." />
+              </p>
+              <p data-testid="disponivel" className="bn-big bn-money mt-2" style={{ fontSize: "clamp(36px,5vw,64px)", color: disponivel < 0 ? BN.rosa : BN.texto }}>
+                {fmt(disponivel)}
+              </p>
+            </div>
+            <p className="text-right text-[13px] font-semibold text-[#8a8a85]">
+              {disponivel < 0 ? "o saldo não cobre o que vence até o fim do mês" : `${fmt(comprometido)} a pagar até ${shortDate(dayInMonth(cur, 31))}`}
+            </p>
+          </div>
+          <div className="relative h-11 rounded-full bg-[#1e1e1e]" role="img" aria-label="Quanto do saldo já está comprometido">
+            <i
+              className="absolute inset-y-0 left-0 rounded-full"
+              style={{ width: `${saldo > 0 ? Math.max(8, Math.min(100, (Math.max(0, disponivel) / saldo) * 100)) : 0}%`, background: GRADIENTE, boxShadow: `0 0 28px ${BN.lilas}66` }}
+            />
+            {saldo > 0 && <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[13px] font-extrabold text-[#000000]">{Math.round((Math.max(0, disponivel) / saldo) * 100)}% livre</span>}
+          </div>
+        </div>
       </div>
+
+      <SaldoRef store={store} saldo={saldo} />
+      <Conferencia store={store} />
 
       <div className="grid gap-4 xl:grid-cols-[1.6fr_1fr]">
         <Evolucao store={store} />

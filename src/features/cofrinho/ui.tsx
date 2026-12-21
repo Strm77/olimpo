@@ -122,15 +122,15 @@ export function MonthRoller({ value, onChange, info }: { value: string; onChange
               onClick={() => onChange(m)}
               className={cn(
                 "relative min-w-0 rounded-[20px] px-2 py-2.5 text-center transition-all sm:px-4 sm:py-3",
-                isCurrent ? "bg-acid text-ink" : "bg-white text-ink hover:bg-[#ecece7]",
+                isCurrent ? "!bg-[#ffd84d] !text-[#000000]" : "bg-white text-ink hover:bg-[#ecece7]",
                 selected ? "ring-2 ring-ink ring-offset-2 ring-offset-[#f6f6f3]" : "opacity-80 hover:opacity-100"
               )}
             >
-              <span className="block truncate text-base font-medium sm:text-lg">
+              <span className="bn-title block truncate text-base sm:text-[22px]">
                 <span className="sm:hidden">{monthName(m, "short")}</span>
                 <span className="hidden sm:inline">{monthName(m)}</span>
               </span>
-              <span className={cn("block text-[11px]", isCurrent ? "text-ink/65" : "text-neutral-500")}>
+              <span className={cn("block text-[11px] font-bold", isCurrent ? "!text-[#000000]/70" : "text-neutral-500")}>
                 {y}
                 {isCurrent && " · atual"}
               </span>

@@ -34,6 +34,9 @@ import { Diario } from "@/features/diario/Diario";
 import { load, save, usePersisted, STORAGE_PROBLEM } from "@/lib/storage";
 
 /* ======================= Estrutura (painel preto + conteúdo claro) ======================= */
+/** cor do quadradinho do título, a mesma das áreas da aba Tarefas */
+const PAGE_DOT: Partial<Record<string, string>> = { home: "#ff4fa3", cofrinho: "#ffd84d", shark: "#4be38d", stefanini3: "#9b8cff", stefanini: "#9b8cff", stefanini2: "#9b8cff", bordo: "#ff4fa3", orbital: "#9b8cff" };
+
 export function Dashboard({
   user: account,
   onLogout,
@@ -417,15 +420,15 @@ export function Dashboard({
                 </button>
               )}
               <div className="min-w-0 md:flex-1">
-                <p className="truncate text-xs text-white/55 md:text-sm md:font-semibold md:text-[#8a8a85]">
+                <p className={cn("truncate text-xs text-white/55 md:text-sm md:font-semibold md:text-[#8a8a85]", !isHome && "md:hidden")}>
                   {greeting}, {user.name}
                   {isHome && <span className="max-sm:hidden"> · {dateLabel}</span>}
                 </p>
-                <h1 className="truncate text-[26px] font-light leading-tight tracking-tight md:py-1 md:text-[clamp(48px,5.2vw,76px)] md:font-black md:leading-[0.85] md:tracking-[-0.065em]">
+                <h1 className="truncate text-[26px] font-light leading-tight tracking-tight md:py-1 md:font-['Archivo',_'Outfit',_sans-serif] md:text-[clamp(56px,7vw,112px)] md:font-black md:leading-[0.85] md:tracking-[-0.065em]">
                   {current.label}
-                  <span aria-hidden className="ml-[0.04em] hidden h-[0.2em] w-[0.2em] bg-[#ff6a2b] md:inline-block" />
+                  <span aria-hidden className="ml-[0.04em] hidden h-[0.22em] w-[0.22em] md:inline-block" style={{ background: PAGE_DOT[active] ?? "#9b8cff" }} />
                 </h1>
-                <p className="hidden truncate text-[15px] font-semibold text-[#8a8a85] md:mt-1 md:block">{current.description}</p>
+                <p className="sr-only">{current.description}</p>
               </div>
               {isHome && (
                 <button

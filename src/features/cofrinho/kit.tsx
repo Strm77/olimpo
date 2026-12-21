@@ -6,9 +6,9 @@ import { cn } from "@/lib/utils";
 /* cores com significado fixo */
 export const C = {
   verde: "#4be38d",
-  vermelho: "#ff6b5a",
+  vermelho: "#ff4fa3",
   amarelo: "#ffd84d",
-  azul: "#6aa8ff",
+  azul: "#9b8cff",
   cinza: "#8a8a85",
   laranja: "#ff4d17",
   texto: "#f4f4f0",
@@ -16,8 +16,8 @@ export const C = {
 } as const;
 export type Tone = "verde" | "vermelho" | "amarelo" | "azul" | "cinza";
 
-export const panel = "rounded-[22px] border border-[#262626] bg-[#121212] p-4 sm:p-5";
-export const h2 = "text-lg font-extrabold tracking-[-0.02em] text-[#f4f4f0] sm:text-xl";
+export const panel = "rounded-[24px] border border-[#262626] bg-[#121212] p-4 sm:p-5";
+export const h2 = "bn-title text-[22px] text-[#f4f4f0] sm:text-[26px]";
 export const sub = "mt-0.5 text-sm text-[#8a8a85]";
 export const inp =
   "h-10 w-full min-w-0 rounded-xl border border-[#2c2c2c] bg-[#0b0b0b] px-3 text-sm text-[#f4f4f0] placeholder:text-[#5c5c58] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4d17] [color-scheme:dark]";
@@ -36,7 +36,7 @@ export function Btn({
       {...p}
       className={cn(
         "inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 [&_svg]:h-4 [&_svg]:w-4",
-        kind === "primary" && "bg-[#ff4d17] text-[#000000] hover:bg-[#ff6a3d]",
+        kind === "primary" && "bg-[linear-gradient(90deg,#c6bdff,#9b8cff_55%,#ff4fa3)] font-extrabold text-[#000000] hover:brightness-110",
         kind === "solid" && "bg-[#ffffff] text-[#000000] hover:bg-[#e8e8e4]",
         kind === "ok" && "bg-[#4be38d] text-[#000000] hover:bg-[#6cf0a5]",
         kind === "ghost" && "border border-[#2c2c2c] bg-transparent text-[#f4f4f0] hover:bg-[#1c1c1c]",
@@ -98,20 +98,25 @@ export function InfoTip({ text, label }: { text: ReactNode; label: string }) {
 }
 
 export function Kpi({ label, value, tone = "cinza", hint, info, testid, onClick }: { label: string; value: string; tone?: Tone; hint?: ReactNode; info: ReactNode; testid?: string; onClick?: () => void }) {
+  const cor = tone === "cinza" ? "#6d6d68" : C[tone];
+  const money = /R\$/.test(value);
   return (
-    <div className={cn(panel, "relative min-w-0 overflow-visible !p-4")}>
-      <div className="flex items-center justify-between gap-2">
-        <p className="flex min-w-0 items-start gap-2 text-[11px] font-bold uppercase leading-tight tracking-[0.06em] text-[#8a8a85] sm:text-xs sm:tracking-[0.08em]">
-          <span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ background: C[tone] }} />
+    <div className="bn-card flex min-h-[150px] min-w-0 flex-col !overflow-visible p-4 sm:p-5">
+      <span aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden rounded-[24px]">
+        <span className="bn-glow" style={{ background: cor }} />
+      </span>
+      <div className="relative flex items-start justify-between gap-2">
+        <p className="flex min-w-0 items-start gap-2 text-[13px] font-bold leading-tight text-[#c9c9c4]">
+          <span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ background: cor }} />
           <span className="min-w-0 break-words">{label}</span>
         </p>
         <InfoTip text={info} label={label} />
       </div>
-      <button type="button" disabled={!onClick} onClick={onClick} className="mt-2 block w-full text-left disabled:cursor-default">
-        <span data-testid={testid} className={cn("block whitespace-nowrap text-[clamp(1.15rem,4.6vw,1.9rem)] sm:text-[clamp(1.35rem,2.2vw,1.9rem)] font-extrabold leading-none tracking-[-0.03em]", num)} style={{ color: tone === "cinza" ? C.texto : C[tone] }}>
+      <button type="button" disabled={!onClick} onClick={onClick} className="relative mt-auto block w-full pt-4 text-left disabled:cursor-default">
+        <span data-testid={testid} className={cn("bn-big block", money && "bn-money")} style={{ color: tone === "cinza" ? C.texto : C[tone] }}>
           {value}
         </span>
-        {hint && <span className="mt-2 block text-xs text-[#8a8a85]">{hint}</span>}
+        {hint && <span className="mt-2 block text-xs font-semibold text-[#8a8a85]">{hint}</span>}
       </button>
     </div>
   );
@@ -120,7 +125,7 @@ export function Kpi({ label, value, tone = "cinza", hint, info, testid, onClick 
 /** chips de filtro rápido */
 export function Chips<T extends string>({ value, options, onChange, label }: { value: T; options: { value: T; label: string; count?: number }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <div role="group" aria-label={label} className="flex max-w-full gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
+    <div role="group" aria-label={label} className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-[#262626] bg-[#121212] p-1 [scrollbar-width:none]">
       {options.map((o) => (
         <button
           key={o.value}
@@ -128,8 +133,8 @@ export function Chips<T extends string>({ value, options, onChange, label }: { v
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-bold uppercase tracking-[0.06em] transition-colors",
-            value === o.value ? "bg-[#ffffff] text-[#000000]" : "border border-[#2c2c2c] text-[#bdbdb8] hover:bg-[#1c1c1c]"
+            "flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[11px] font-extrabold uppercase tracking-[0.1em] transition-colors",
+            value === o.value ? "bg-[#f4f4f0] text-[#000000]" : "text-[#8a8a85] hover:text-[#f4f4f0]"
           )}
         >
           {o.label}
@@ -211,7 +216,7 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export function Bar({ pct, color = C.verde }: { pct: number; color?: string }) {
   return (
-    <div className="h-2 overflow-hidden rounded-full bg-[#262626]" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+    <div className="h-2.5 overflow-hidden rounded-full bg-[#262626]" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
       <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${Math.max(0, Math.min(100, pct))}%`, background: color }} />
     </div>
   );

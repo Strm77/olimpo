@@ -169,9 +169,9 @@ html[data-keyboard] .mobile-tabbar { transform: translateY(calc(100% + 40px)); p
   --acid-soft: 238 248 200;
 }
 .accent-stefanini {
-  --acid: 107 147 255;
-  --acid-600: 84 126 245;
-  --acid-soft: 223 231 255;
+  --acid: 155 140 255;
+  --acid-600: 132 115 245;
+  --acid-soft: 230 226 255;
 }
 .accent-orbital {
   --acid: 129 140 248;
@@ -194,16 +194,16 @@ html[data-keyboard] .mobile-tabbar { transform: translateY(calc(100% + 40px)); p
 .orbital-md th, .orbital-md td { border: 1px solid #e2e1db; padding: 6px 8px; text-align: left; vertical-align: top; }
 .orbital-md th { background: #efeee8; font-weight: 500; }
 .orbital-md hr { border: 0; border-top: 1px solid #e2e1db; }
-/* Diário: dourado do logo da tela de login */
+/* Diário: rosa (o mesmo rosa da aba Tarefas) */
 .accent-bordo {
-  --acid: 233 196 90;
-  --acid-600: 212 167 58;
-  --acid-soft: 250 238 200;
+  --acid: 255 79 163;
+  --acid-600: 236 56 143;
+  --acid-soft: 255 214 234;
 }
 .accent-shark {
-  --acid: 169 139 245;
-  --acid-600: 150 116 237;
-  --acid-soft: 236 228 255;
+  --acid: 75 227 141;
+  --acid-600: 52 205 118;
+  --acid-soft: 214 249 229;
 }
 
 /* ================= Tema claro do painel (preto, verde-limão e branco) ================= */
@@ -311,7 +311,21 @@ html[data-keyboard] .mobile-tabbar { transform: translateY(calc(100% + 40px)); p
 .conteudo-escuro :is(.btn-escuro, .btn-lima, .btn-claro) { font-weight: 800; }
 .conteudo-escuro .btn-escuro { background-color: #f4f4f0; color: #000 !important; }
 .conteudo-escuro .btn-escuro:hover { background-color: #fff; }
-.conteudo-escuro .btn-lima { background-color: #ff6a2b; color: #000 !important; }
+.conteudo-escuro .btn-lima { background: linear-gradient(90deg, #c6bdff, #9b8cff 55%, #ff4fa3); color: #000 !important; font-weight: 800; }
 .conteudo-escuro .btn-lima:hover { background-color: #ff7f47; }
 .conteudo-escuro .btn-claro { background-color: #1b1b1b; border-color: #262626; color: #f4f4f0; }
 .conteudo-escuro .btn-claro:hover { background-color: #242424; }
+
+/* ---------- Bento (linguagem da aba Tarefas) ---------- */
+.bn-card { container-type: inline-size; position: relative; overflow: hidden; border-radius: 24px; border: 1px solid #262626; background: #121212; color: #f4f4f0; }
+.bn-card.bn-fill { border-color: transparent; color: #000; }
+.bn-big { font-family: "Archivo", "Outfit", system-ui, sans-serif; font-weight: 900; letter-spacing: -0.05em; line-height: 0.85; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: clamp(44px, 30cqi, 92px); }
+.bn-big.bn-money { font-size: clamp(24px, 11.5cqi, 60px); letter-spacing: -0.045em; }
+.bn-glow { position: absolute; inset: auto -20% -62% -20%; height: 85%; pointer-events: none; filter: blur(34px); opacity: 0.4; border-radius: 50%; }
+.bn-title { font-family: "Archivo", "Outfit", system-ui, sans-serif; font-weight: 900; letter-spacing: -0.045em; line-height: 0.95; }
+.bn-label { font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+@media (prefers-reduced-motion: reduce) { .bn-card * { transition: none !important; } }
+.bn-prio-wrap { container-type: inline-size; }
+.bn-prio { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@container (min-width: 560px) { .bn-prio { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bn-prio > .bn-first { grid-column: span 2; } }
+@container (min-width: 900px) { .bn-prio { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

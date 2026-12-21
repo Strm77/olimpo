@@ -10,7 +10,6 @@ import {
   ArrowUp,
   ArrowUpRight,
   Bell,
-  CalendarClock,
   Check,
   ChevronDown,
   Eye,
@@ -53,6 +52,7 @@ import {
   type GoTarget,
 } from "./homeData";
 import { QUICK_ACTIONS, type QuickId } from "./nav";
+import { BN, BentoTitle, GRADIENTE, PillTabs, ProgressCard, Stat } from "@/components/bento";
 
 /* ---------------- identidade (mesma da tela de Tarefas) ---------------- */
 const AREA: Record<TaskGroup, { label: string; main: string; light: string }> = {
@@ -60,10 +60,8 @@ const AREA: Record<TaskGroup, { label: string; main: string; light: string }> = 
   shark: { label: "Shark", main: "#4be38d", light: "#a6f4c6" },
   pessoal: { label: "Pessoal", main: "#ffd84d", light: "#ffe99a" },
 };
-const ORANGE = "#ff4d17";
-const LATE = "#ff6b5a";
+
 const card = "rounded-[24px] border border-[#262626] bg-[#121212] text-[#f4f4f0]";
-const eyebrow = "text-[11px] font-bold uppercase tracking-[0.14em] text-[#8a8a85]";
 const PRIO_LABEL = { alta: "Alta", media: "Média", baixa: "Baixa" } as const;
 
 /* ---------------- seções e personalização ---------------- */
@@ -114,6 +112,7 @@ export function Home({
     order: [...(prefsRaw?.order ?? []).filter((id) => SECTIONS.some((s) => s.id === id)), ...DEFAULT_PREFS.order.filter((id) => !(prefsRaw?.order ?? []).includes(id))],
   };
   const [custom, setCustom] = useState(false);
+  const [filter, setFilter] = usePersisted<DayFilter>("home:filtro", "todas");
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(null);
 
   const agenda = useMemo(() => buildAgenda(tasks, crm, shark, 14), [tasks, crm, shark]);
@@ -133,8 +132,8 @@ export function Home({
 
   const visible = prefs.order.filter((id) => !prefs.hidden.includes(id));
   const sectionNode: Record<SectionId, ReactNode> = {
-    lola: <LolaSection key="lola" lola={lola} messages={messages} compact={prefs.compact} user={user} go={go} tasks={tasks} complete={complete} />,
-    dia: <MeuDia key="dia" tasks={tasks} crm={crm} patch={patch} complete={complete} go={go} compact={prefs.compact} quick={quick} />,
+    lola: <LolaSection key="lola" lola={lola} messages={messages} compact={prefs.compact} user={user} go={go} tasks={tasks} complete={complete} filter={filter} setFilter={setFilter} />,
+    dia: <MeuDia key="dia" tasks={tasks} crm={crm} patch={patch} complete={complete} go={go} compact={prefs.compact} quick={quick} filter={filter} setFilter={setFilter} />,
     agenda: <Agenda key="agenda" items={agenda} go={go} compact={prefs.compact} />,
     stefanini: <Stefanini key="stefanini" crm={crm} go={go} compact={prefs.compact} />,
     shark: <Shark key="shark" shark={shark} go={go} compact={prefs.compact} />,
@@ -156,7 +155,7 @@ export function Home({
         <QuickMenu quick={quick} />
         <button onClick={onNotifs} aria-label={`Notificações${unread ? ` (${unread} não lidas)` : ""}`} className="relative grid h-11 w-11 place-items-center rounded-full border border-[#262626] bg-[#121212] text-[#c9c9c4] md:hidden">
           <Bell className="h-4 w-4" />
-          {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#ff4d17] px-1 text-[10px] font-black text-black">{unread > 9 ? "9+" : unread}</span>}
+          {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#ff4fa3] px-1 text-[10px] font-black text-black">{unread > 9 ? "9+" : unread}</span>}
         </button>
         <button
           onClick={() => setCustom((c) => !c)}
@@ -169,14 +168,14 @@ export function Home({
 
       {custom && <Personalize prefs={prefs} setPrefs={setPrefs} onClose={() => setCustom(false)} />}
 
-      <div className="grid gap-4 lg:grid-cols-2 md:gap-5">
+      <div className="grid gap-3 md:gap-3.5 lg:grid-cols-2 2xl:grid-cols-4">
         {visible.map((id) => (
-          <div key={id} className={cn("min-w-0", SECTIONS.find((s) => s.id === id)!.wide && "lg:col-span-2")}>
+          <div key={id} className={cn("min-w-0", SECTIONS.find((s) => s.id === id)!.wide && "col-span-full")}>
             {sectionNode[id]}
           </div>
         ))}
         {visible.length === 0 && (
-          <div className={cn(card, "p-8 text-center text-sm text-[#8a8a85] lg:col-span-2")}>
+          <div className={cn(card, "col-span-full p-8 text-center text-sm text-[#8a8a85]")}>
             Todas as seções estão ocultas.{" "}
             <button className="font-bold text-[#f4f4f0] underline" onClick={() => setPrefs(DEFAULT_PREFS)}>
               Mostrar tudo
@@ -207,31 +206,6 @@ export function Home({
 }
 
 /* =============================== peças comuns =============================== */
-function SectionHead({ title, sub, action, dot = ORANGE }: { title: string; sub?: string; action?: ReactNode; dot?: string }) {
-  return (
-    <div className="mb-4 flex items-start gap-3">
-      <div className="min-w-0 flex-1">
-        <h2 className="flex items-center gap-2 text-lg font-black tracking-[-0.03em] md:text-xl">
-          <span aria-hidden className="h-2.5 w-2.5 shrink-0" style={{ background: dot }} />
-          {title}
-        </h2>
-        {sub && <p className="mt-0.5 text-xs text-[#8a8a85] md:text-sm">{sub}</p>}
-      </div>
-      {action}
-    </div>
-  );
-}
-function LinkBtn({ children, onClick }: { children: ReactNode; onClick: () => void }) {
-  return (
-    <button onClick={onClick} className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#262626] px-3 py-1.5 text-xs font-bold text-[#c9c9c4] transition-colors hover:border-[#3a3a3a] hover:text-white">
-      {children} <ArrowUpRight className="h-3.5 w-3.5" />
-    </button>
-  );
-}
-function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-2xl border border-dashed border-[#2a2a2a] px-4 py-6 text-center text-sm text-[#8a8a85]">{children}</p>;
-}
-
 function QuickMenu({ quick }: { quick: (id: QuickId) => void }) {
   const [open, setOpen] = useState(false);
   return (
@@ -332,6 +306,8 @@ function LolaSection({
   go,
   tasks,
   complete,
+  filter,
+  setFilter,
 }: {
   lola: ReturnType<typeof lolaBriefing>;
   messages: RobotMessage[];
@@ -340,58 +316,61 @@ function LolaSection({
   go: (g: GoTarget) => void;
   tasks: Task[];
   complete: (t: Task) => void;
+  filter: DayFilter;
+  setFilter: (f: DayFilter) => void;
 }) {
   const [plan, setPlan] = useState(false);
-  const toneCls = { alert: "text-[#ff8a7a]", info: "text-[#f4f4f0]", ok: "text-[#a6f4c6]" };
   const open = tasks.filter((t) => !t.done);
+  const st = dayStats(tasks);
+  const doDia = st.concluidasHoje + st.hoje + st.atrasadas;
+  const pct = doDia ? (st.concluidasHoje / doDia) * 100 : 0;
+  const pick = (f: DayFilter) => {
+    setFilter(f);
+    document.getElementById("meu-dia")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
   return (
-    <section id="lola" aria-label="Lola, assistente" className={cn(card, "relative overflow-hidden")}>
-      <div className={cn("grid gap-0", !compact && "xl:grid-cols-[minmax(220px,300px)_1fr]")}>
+    <section id="lola" aria-label="Lola, assistente" className="grid gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-3.5">
+      {/* a Lola em destaque, com uma frase só */}
+      <div className="bn-card flex min-h-[340px] flex-col bg-[radial-gradient(circle_at_50%_62%,rgba(155,140,255,0.28),transparent_62%)]">
         {!compact && (
-          <div className="relative min-h-[210px] border-b border-[#262626] bg-[radial-gradient(circle_at_50%_70%,rgba(255,77,23,0.16),transparent_65%)] xl:border-b-0 xl:border-r">
-            <RobotStage variant="home" messages={messages} christmas={isChristmasSeason(new Date())} stageClassName="relative h-full min-h-[210px] w-full" />
+          <div className="relative min-h-[230px] flex-1">
+            <RobotStage variant="home" messages={messages} christmas={isChristmasSeason(new Date())} stageClassName="absolute inset-0 h-full w-full" />
           </div>
         )}
-        <div className="min-w-0 p-5 md:p-6">
-          <p className={eyebrow}>
-            <Sparkles className="mr-1 inline h-3.5 w-3.5 text-[#ff6a2b]" /> Lola · leitura do seu dia
+        <div className="relative p-4 pt-0 sm:p-5 sm:pt-0">
+          <p className="bn-label flex items-center gap-1.5 text-[#c6bdff]">
+            <Sparkles className="h-3.5 w-3.5" /> Lola
           </p>
-          <p className="mt-2 text-[clamp(22px,2.6vw,32px)] font-black leading-[1.05] tracking-[-0.04em]">{lola.headline}</p>
-          <ul className="mt-3 space-y-1.5">
+          <p className="bn-title mt-1.5 text-[clamp(24px,2.6vw,34px)]">{lola.headline}</p>
+          <ul className="sr-only">
             {lola.lines.map((l, i) => (
-              <li key={i} className={cn("flex gap-2 text-sm leading-snug", toneCls[l.tone])}>
-                <span aria-hidden className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-70" />
-                {l.text}
-              </li>
+              <li key={i}>{l.text}</li>
             ))}
           </ul>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button onClick={() => setPlan((p) => !p)} aria-expanded={plan} className="inline-flex items-center gap-1.5 rounded-full bg-[#ff4d17] px-4 py-2 text-sm font-extrabold text-black">
-              <ListChecks className="h-4 w-4" /> {plan ? "Fechar plano" : "Organizar meu dia"}
-            </button>
-            <button onClick={() => document.getElementById("meu-dia")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="rounded-full border border-[#262626] px-4 py-2 text-sm font-bold text-[#c9c9c4] hover:text-white">
-              Ver prioridades
-            </button>
-          </div>
+          <button
+            onClick={() => setPlan((p) => !p)}
+            aria-expanded={plan}
+            className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-full px-5 text-sm font-extrabold text-[#000000]"
+            style={{ background: GRADIENTE }}
+          >
+            <ListChecks className="h-4 w-4" /> {plan ? "Fechar plano" : "Organizar meu dia"}
+          </button>
           {plan && (
-            <div className="mt-4 rounded-2xl bg-[#1a1a1a] p-4">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#8a8a85]">Sugestão de ordem para hoje</p>
+            <div className="mt-3 rounded-[20px] bg-[#0d0d0d] p-3">
               {lola.focus.length === 0 ? (
-                <p className="mt-2 text-sm text-[#8a8a85]">Nenhuma tarefa pendente para organizar.</p>
+                <p className="text-sm text-[#8a8a85]">Nada pendente para organizar.</p>
               ) : (
-                <ol className="mt-2 space-y-2">
+                <ol className="space-y-2">
                   {lola.focus.map((t, i) => (
                     <li key={`${t.crmId ?? t.id}`} className="flex items-center gap-3">
-                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-black text-black" style={{ background: AREA[t.group].main }}>
+                      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-black text-black" style={{ background: AREA[t.group].main }}>
                         {i + 1}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold">{t.text}</span>
-                        <span className="block text-xs text-[#8a8a85]">
-                          {AREA[t.group].label} · {t.due ? relDue(t.due) : "sem prazo"} · prioridade {PRIO_LABEL[t.prio ?? "media"].toLowerCase()}
-                        </span>
+                        <span className="block truncate text-sm font-bold">{t.text}</span>
+                        <span className="block text-xs text-[#8a8a85]">{t.due ? relDue(t.due) : "sem prazo"}</span>
                       </span>
-                      <button onClick={() => complete(t)} aria-label={`Concluir ${t.text}`} className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[#333] text-[#c9c9c4] hover:bg-[#ffffff] hover:text-black">
+                      <button onClick={() => complete(t)} aria-label={`Concluir ${t.text}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#f4f4f0] text-black">
                         <Check className="h-4 w-4" />
                       </button>
                     </li>
@@ -399,19 +378,35 @@ function LolaSection({
                 </ol>
               )}
               {open.length > lola.focus.length && (
-                <button onClick={() => go({ t: "tarefas" })} className="mt-3 text-xs font-semibold text-[#8a8a85] underline hover:text-white">
-                  Ver as outras {open.length - lola.focus.length} no menu Tarefas
+                <button onClick={() => go({ t: "tarefas" })} className="mt-2 text-xs font-bold text-[#8a8a85] underline hover:text-white">
+                  Mais {open.length - lola.focus.length} no menu Tarefas
                 </button>
               )}
             </div>
           )}
         </div>
       </div>
+
+      {/* o dia em números grandes */}
+      <div className="grid grid-cols-2 gap-3 md:gap-3.5">
+        <Stat label="Pendentes" value={st.pendentes} color={BN.lilas} onClick={() => pick("todas")} className={cn(filter === "todas" && "ring-2 ring-[#f4f4f0]")} />
+        <Stat label="Vencem hoje" value={st.hoje} color={BN.amarelo} fill={st.hoje > 0} onClick={() => pick("hoje")} className={cn(filter === "hoje" && "ring-2 ring-[#f4f4f0]")} />
+        <Stat label="Atrasadas" value={st.atrasadas} color={BN.rosa} fill={st.atrasadas > 0} onClick={() => pick("atrasadas")} className={cn(filter === "atrasadas" && "ring-2 ring-[#f4f4f0]")} />
+        <ProgressCard label="Hoje" pct={pct} caption={`${st.concluidasHoje} feita${st.concluidasHoje === 1 ? "" : "s"}`} inside={st.concluidasHoje ? `${st.concluidasHoje}/${doDia}` : undefined} />
+      </div>
     </section>
   );
 }
 
-/* =============================== Meu Dia =============================== */
+/** "SÁB · DEZ", como nos blocos da aba Tarefas */
+const weekMonth = (ymd: string) => {
+  const d = new Date(`${ymd}T12:00:00`);
+  const w = d.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "").slice(0, 3);
+  const m = d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "").slice(0, 3);
+  return `${w} · ${m}`;
+};
+
+/* =============================== Meu Dia: prioridades em blocos =============================== */
 function MeuDia({
   tasks,
   crm,
@@ -420,6 +415,8 @@ function MeuDia({
   go,
   compact,
   quick,
+  filter,
+  setFilter,
 }: {
   tasks: Task[];
   crm: CrmStore;
@@ -428,110 +425,91 @@ function MeuDia({
   go: (g: GoTarget) => void;
   compact: boolean;
   quick: (id: QuickId) => void;
+  filter: DayFilter;
+  setFilter: (f: DayFilter) => void;
 }) {
-  const [filter, setFilter] = usePersisted<DayFilter>("home:filtro", "todas");
   const [openId, setOpenId] = useState<string | null>(null);
-  const stats = dayStats(tasks);
   const keyOf = (t: Task) => (t.crmId ? `c${t.crmId}` : `t${t.id}`);
   const open = tasks.filter((t) => !t.done);
   const counts = Object.fromEntries(DAY_FILTERS.map((f) => [f.id, open.filter((t) => matchesDay(t, f.id)).length])) as Record<DayFilter, number>;
   const list = open.filter((t) => matchesDay(t, filter)).sort((a, b) => byPriority(a, b));
-  const max = compact ? 5 : 8;
+  const max = compact ? 4 : 6;
   const [all, setAll] = useState(false);
   const shown = all ? list : list.slice(0, max);
-
-  const kpis = [
-    { label: "Pendentes", value: stats.pendentes, f: "todas" as DayFilter, color: "#f4f4f0" },
-    { label: "Vencem hoje", value: stats.hoje, f: "hoje" as DayFilter, color: "#ffd84d" },
-    { label: "Atrasadas", value: stats.atrasadas, f: "atrasadas" as DayFilter, color: LATE },
-    { label: "Concluídas hoje", value: stats.concluidasHoje, f: null, color: "#4be38d" },
-  ];
+  const opened = shown.find((t) => keyOf(t) === openId);
 
   return (
-    <section id="meu-dia" aria-label="Meu Dia" className={cn(card, "scroll-mt-24 p-4 md:p-6")}>
-      <SectionHead
-        title="Meu Dia"
-        sub="Tarefas pessoais, do Shark e atividades do CRM do Stefanini, por ordem de execução."
-        action={<LinkBtn onClick={() => go({ t: "tarefas" })}>Tarefas</LinkBtn>}
-      />
-      <div className="grid grid-cols-2 gap-2 xl:grid-cols-4 md:gap-3">
-        {kpis.map((k) => (
-          <button
-            key={k.label}
-            disabled={!k.f}
-            onClick={() => k.f && setFilter(k.f)}
-            className={cn("rounded-2xl border border-[#262626] bg-[#0d0d0d] px-4 text-left transition-colors enabled:hover:border-[#3a3a3a]", compact ? "py-2.5" : "py-3.5", k.f && filter === k.f && "border-[#f4f4f0]")}
-          >
-            <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-[#8a8a85]">{k.label}</span>
-            <span className={cn("block font-black leading-none tracking-[-0.05em]", compact ? "mt-1 text-2xl" : "mt-2 text-[34px]")} style={{ color: k.value ? k.color : "#5a5a56" }}>
-              {k.value}
-            </span>
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        <p className="mr-1 text-sm font-extrabold">Prioridades</p>
-        <div role="tablist" aria-label="Filtro de tarefas" className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-[#262626] p-1 [scrollbar-width:none]">
-          {DAY_FILTERS.map((f) => (
-            <button key={f.id} role="tab" aria-selected={filter === f.id} onClick={() => setFilter(f.id)} className={cn("shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em]", filter === f.id ? "bg-[#ffffff] text-[#000000]" : "text-[#8a8a85] hover:text-white")}>
-              {f.label} <span className={cn("ml-0.5", filter === f.id ? "text-[#555]" : "text-[#5a5a56]")}>{counts[f.id]}</span>
+    <section id="meu-dia" aria-label="Meu Dia" className="scroll-mt-24 space-y-3">
+      <BentoTitle color={BN.rosa} action={<PillTabs label="Filtro de tarefas" value={filter} onChange={setFilter} options={DAY_FILTERS.map((f) => ({ value: f.id, label: f.label, count: counts[f.id] }))} />}>
+        Prioridades
+      </BentoTitle>
+      {shown.length === 0 ? (
+        <div className="grid min-h-[140px] place-items-center rounded-[28px] border-2 border-dashed border-[#262626] p-5 text-center">
+          {open.length === 0 ? (
+            <button className="bn-title text-[clamp(22px,3vw,32px)] text-[#8a8a85] hover:text-[#f4f4f0]" onClick={() => quick("tarefa")}>
+              Tudo feito. + Nova tarefa
             </button>
-          ))}
+          ) : (
+            <p className="bn-title text-[clamp(22px,3vw,32px)] text-[#8a8a85]">Nada neste filtro.</p>
+          )}
         </div>
-      </div>
-
-      <ul className="mt-3 divide-y divide-[#1f1f1f]">
-        {shown.length === 0 && (
-          <li className="py-2">
-            <Empty>
-              {open.length === 0 ? (
-                <>
-                  Nenhuma tarefa pendente.{" "}
-                  <button className="font-bold text-[#f4f4f0] underline" onClick={() => quick("tarefa")}>
-                    Criar tarefa
-                  </button>
-                </>
-              ) : (
-                "Nada neste filtro."
-              )}
-            </Empty>
-          </li>
-        )}
-        {shown.map((t) => {
-          const k = keyOf(t);
-          const d = daysUntil(t.due);
-          const isOpen = openId === k;
-          const area = AREA[t.group];
-          return (
-            <li key={k} className="py-1.5">
-              <div className={cn("flex items-center gap-3 rounded-2xl px-2 py-2", isOpen && "bg-[#1a1a1a]")}>
-                <button onClick={() => complete(t)} aria-label={`Concluir ${t.text}`} title="Concluir" className="grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 text-transparent transition-colors hover:text-black" style={{ borderColor: area.main }} onMouseEnter={(e) => (e.currentTarget.style.background = area.main)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
-                  <Check className="h-3.5 w-3.5" />
-                </button>
-                <button onClick={() => setOpenId(isOpen ? null : k)} aria-expanded={isOpen} className="min-w-0 flex-1 text-left">
-                  <span className="block truncate text-sm font-semibold">{t.text}</span>
-                  <span className="flex flex-wrap items-center gap-x-2 text-xs text-[#8a8a85]">
-                    <span style={{ color: area.light }}>{t.fonte ?? area.label}</span>
-                    {t.prio === "alta" && <span className="font-bold text-[#ff8a7a]">Alta</span>}
+      ) : (
+        <div className="bn-prio-wrap"><ul className="bn-prio">
+          {shown.map((t, i) => {
+            const k = keyOf(t);
+            const d = daysUntil(t.due);
+            const late = d !== null && d < 0;
+            const area = AREA[t.group];
+            const bg = late ? BN.rosa : area.main;
+            return (
+              <li key={k} className={cn("flex min-h-[200px] flex-col rounded-[28px] p-4 text-[#000000] sm:p-5", i === 0 && !compact && "bn-first")} style={{ background: bg }}>
+                <div className="flex items-start justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#000000] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#ffffff]">
+                    {late ? (
+                      <>
+                        <AlertTriangle className="h-3 w-3" /> Atrasada
+                      </>
+                    ) : (
+                      t.fonte ?? area.label
+                    )}
                   </span>
-                </button>
-                <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold", d === null ? "text-[#6f6f6a]" : d < 0 ? "bg-[#ff6b5a] text-black" : d === 0 ? "bg-[#ffd84d] text-black" : "text-[#c9c9c4]")}>{t.due ? relDue(t.due) : "Sem prazo"}</span>
-                <ChevronDown className={cn("h-4 w-4 shrink-0 text-[#6f6f6a] transition-transform max-sm:hidden", isOpen && "rotate-180")} />
-              </div>
-              {isOpen && <TaskDetail t={t} crm={crm} patch={patch} complete={complete} go={go} />}
-            </li>
-          );
-        })}
-      </ul>
+                  {t.due && (
+                    <span className="text-right">
+                      <span className="bn-title block text-[30px] leading-[0.85]">{Number(t.due.slice(8, 10))}</span>
+                      <span className="block whitespace-nowrap text-[10px] font-extrabold uppercase tracking-[0.14em] opacity-70">{weekMonth(t.due)}</span>
+                    </span>
+                  )}
+                </div>
+                <p className={cn("bn-title mt-3 line-clamp-3 break-words", i === 0 && !compact ? "text-[clamp(28px,3.2vw,44px)]" : "text-[clamp(22px,2vw,28px)]")}>{t.text}</p>
+                <p className="mt-auto pt-3 text-[13px] font-bold opacity-75">{t.due ? relDue(t.due) : "Sem prazo"}{t.prio === "alta" ? " · Alta" : ""}</p>
+                <div className="mt-2 flex gap-1.5">
+                  <button onClick={() => complete(t)} aria-label={`Concluir ${t.text}`} className="inline-flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#000000] px-4 text-sm font-extrabold text-[#ffffff] sm:flex-none">
+                    <Check className="h-4 w-4" /> Concluir
+                  </button>
+                  <button onClick={() => setOpenId(openId === k ? null : k)} aria-expanded={openId === k} aria-label={`Detalhes de ${t.text}`} className="inline-flex min-h-[40px] items-center gap-1 rounded-full bg-[#000000]/[0.12] px-4 text-sm font-bold">
+                    <span className="max-sm:hidden">Detalhes</span> <ChevronDown className={cn("h-4 w-4 transition-transform", openId === k && "rotate-180")} />
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul></div>
+      )}
+      {opened && (
+        <div className="rounded-[24px] border border-[#262626] bg-[#121212] p-1">
+          <p className="bn-title px-4 pt-3 text-xl">{opened.text}</p>
+          <TaskDetail t={opened} crm={crm} patch={patch} complete={complete} go={go} />
+        </div>
+      )}
       {list.length > max && (
-        <button onClick={() => setAll((a) => !a)} className="mt-2 w-full rounded-full border border-[#262626] py-2 text-xs font-bold text-[#c9c9c4] hover:text-white">
+        <button onClick={() => setAll((a) => !a)} className="w-full rounded-full border border-[#262626] bg-[#121212] py-3 text-xs font-extrabold uppercase tracking-[0.1em] text-[#c9c9c4] hover:text-white">
           {all ? "Mostrar menos" : `Mostrar mais ${list.length - max}`}
         </button>
       )}
     </section>
   );
 }
+
 
 function TaskDetail({ t, crm, patch, complete, go }: { t: Task; crm: CrmStore; patch: (t: Task, p: Partial<Task>, msg?: string) => void; complete: (t: Task) => void; go: (g: GoTarget) => void }) {
   const target = taskTarget(t, crm);
@@ -603,83 +581,45 @@ function Agenda({ items, go, compact }: { items: ReturnType<typeof buildAgenda>;
   const [range, setRange] = usePersisted<0 | 7 | 14>("home:agenda", 7);
   const late = items.filter((i) => i.late);
   const upcoming = items.filter((i) => !i.late && (daysUntil(i.date) ?? 99) <= range);
-  const groups = new Map<string, typeof items>();
-  for (const i of upcoming) groups.set(i.date, [...(groups.get(i.date) ?? []), i]);
-  const limit = compact ? 6 : 12;
-  let n = 0;
+  const limit = compact ? 4 : 6;
+  const shown = [...late.slice(0, 2), ...upcoming].slice(0, limit);
   return (
-    <section aria-label="Agenda" className={cn(card, "h-full p-4 md:p-6")}>
-      <SectionHead
-        title="Agenda"
-        sub="Tarefas com prazo, compromissos, entregas e prazos de projetos."
-        dot="#f4f4f0"
-        action={
-          <div role="tablist" aria-label="Período da agenda" className="flex shrink-0 gap-0.5 rounded-full border border-[#262626] p-0.5">
-            {([0, 7, 14] as const).map((r) => (
-              <button key={r} role="tab" aria-selected={range === r} onClick={() => setRange(r)} className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold", range === r ? "bg-[#ffffff] text-[#000000]" : "text-[#8a8a85]")}>
-                {r === 0 ? "Hoje" : `${r} dias`}
-              </button>
-            ))}
-          </div>
-        }
-      />
-      {late.length > 0 && (
-        <div className="mb-3 rounded-2xl border border-[#ff6b5a]/40 bg-[#ff6b5a]/10 p-3">
-          <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[#ff8a7a]">
-            <AlertTriangle className="h-3.5 w-3.5" /> {late.length} atrasado{late.length > 1 ? "s" : ""}
-          </p>
-          <ul className="space-y-1">
-            {late.slice(0, compact ? 3 : 5).map((i) => (
-              <AgendaRow key={i.id} i={i} go={go} />
-            ))}
-          </ul>
-          {late.length > (compact ? 3 : 5) && <p className="mt-1 text-[11px] text-[#ff8a7a]">+ {late.length - (compact ? 3 : 5)} atrasados</p>}
-        </div>
-      )}
-      {upcoming.length === 0 ? (
-        <Empty>{range === 0 ? "Nada marcado para hoje." : `Nada marcado nos próximos ${range} dias.`}</Empty>
+    <section aria-label="Agenda" className="bn-card flex h-full flex-col p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="bn-title text-[26px]">
+          Agenda<span aria-hidden className="ml-[0.06em] inline-block h-[0.22em] w-[0.22em] bg-[#f4f4f0]" />
+        </h2>
+        <PillTabs label="Período da agenda" value={String(range) as "0" | "7" | "14"} onChange={(v) => setRange(Number(v) as 0 | 7 | 14)} options={[{ value: "0", label: "Hoje" }, { value: "7", label: "7d" }, { value: "14", label: "14d" }]} />
+      </div>
+      {late.length > 0 && <p className="mt-3 text-[13px] font-extrabold text-[#ff4fa3]">{late.length} atrasado{late.length > 1 ? "s" : ""}</p>}
+      {shown.length === 0 ? (
+        <p className="bn-title mt-auto pt-6 text-[22px] text-[#5a5a56]">{range === 0 ? "Nada hoje." : `Livre nos próximos ${range} dias.`}</p>
       ) : (
-        <div className="space-y-3">
-          {[...groups.entries()].map(([date, list]) => {
-            if (n >= limit) return null;
-            const slice = list.slice(0, limit - n);
-            n += slice.length;
-            const d = daysUntil(date) ?? 0;
-            return (
-              <div key={date}>
-                <p className={cn("mb-1 text-[11px] font-bold uppercase tracking-[0.12em]", d === 0 ? "text-[#ffd84d]" : d === 1 ? "text-[#f4f4f0]" : "text-[#6f6f6a]")}>
-                  {relDay(date)}
-                  {d > 1 ? "" : ` · ${fmtShort(date)}`}
-                </p>
-                <ul className="space-y-1">
-                  {slice.map((i) => (
-                    <AgendaRow key={i.id} i={i} go={go} />
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-          {upcoming.length > limit && <p className="text-xs text-[#6f6f6a]">+ {upcoming.length - limit} itens no período</p>}
-        </div>
+        <ul className="mt-3 space-y-1.5">
+          {shown.map((i) => (
+            <AgendaRow key={i.id} i={i} go={go} />
+          ))}
+        </ul>
       )}
+      {late.length + upcoming.length > shown.length && <p className="mt-2 text-xs font-semibold text-[#6f6f6a]">+ {late.length + upcoming.length - shown.length}</p>}
     </section>
   );
 }
 function AgendaRow({ i, go }: { i: ReturnType<typeof buildAgenda>[number]; go: (g: GoTarget) => void }) {
+  const d = Number(i.date.slice(8, 10));
   return (
     <li>
-      <button onClick={() => go(i.go)} className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-[#1a1a1a]">
-        <span aria-hidden className="h-8 w-1 shrink-0 rounded-full" style={{ background: AREA[i.area].main }} />
+      <button onClick={() => go(i.go)} className="flex w-full items-center gap-3 rounded-[18px] bg-[#1b1b1b] px-3 py-2 text-left hover:bg-[#222]">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] text-[18px] font-black text-[#000000]" style={{ background: i.late ? BN.rosa : AREA[i.area].main }}>
+          {d}
+        </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold">{i.title}</span>
+          <span className="block truncate text-sm font-bold">{i.title}</span>
           <span className="block truncate text-xs text-[#8a8a85]">
-            {AGENDA_KIND[i.kind]}
-            {i.sub && i.sub !== "Tarefa" ? ` · ${i.sub}` : ""}
-            {i.late ? ` · ${fmtShort(i.date)}` : ""}
+            {relDay(i.date)}
+            {i.hora ? ` · ${i.hora}` : ""} · {AGENDA_KIND[i.kind]}
           </span>
         </span>
-        {i.hora && <span className="shrink-0 text-xs font-bold text-[#c9c9c4]">{i.hora}</span>}
-        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#5a5a56]" />
       </button>
     </li>
   );
@@ -688,99 +628,40 @@ function AgendaRow({ i, go }: { i: ReturnType<typeof buildAgenda>[number]; go: (
 /* =============================== Stefanini =============================== */
 function Stefanini({ crm, go, compact }: { crm: CrmStore; go: (g: GoTarget) => void; compact: boolean }) {
   const s = stefaniniSummary(crm);
-  const maxStage = Math.max(1, ...s.stages.map((x) => x.count));
   const pct = s.goal ? Math.min(100, Math.round((s.sold / s.goal) * 100)) : null;
   const pend = s.lateActs.length + s.prazos.length;
   return (
-    <section aria-label="Gestão comercial Stefanini" className={cn(card, "h-full p-4 md:p-6")}>
-      <SectionHead title="Comercial Stefanini" sub="Clientes, oportunidades, pipeline e próximas ações do CRM." dot={AREA.stefanini.main} action={<LinkBtn onClick={() => go({ t: "crm" })}>Abrir CRM</LinkBtn>} />
-      <div className="grid grid-cols-3 gap-2">
-        {[
-          { label: "Clientes", value: s.clients },
-          { label: "Oportunidades", value: s.openOpps },
-          { label: "Em análise", value: s.emAnalise },
-        ].map((k) => (
-          <div key={k.label} className="rounded-2xl bg-[#0d0d0d] px-3 py-2.5">
-            <p className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-[#8a8a85]">{k.label}</p>
-            <p className="mt-1 text-2xl font-black tracking-[-0.05em]">{k.value}</p>
-          </div>
-        ))}
+    <section aria-label="Gestão comercial Stefanini" className="flex h-full min-h-[300px] flex-col rounded-[28px] p-4 text-[#000000] sm:p-5" style={{ background: BN.lilas }}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <span className="inline-flex items-center rounded-full bg-[#000000] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#ffffff]">Stefanini</span>
+        <button onClick={() => go({ t: "crm" })} className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-[#000000]/[0.12] px-3 text-xs font-extrabold">
+          Abrir CRM <ArrowUpRight className="h-3.5 w-3.5" />
+        </button>
       </div>
-
-      <div className="mt-4">
-        <div className="mb-2 flex items-baseline justify-between gap-2">
-          <p className="text-xs font-bold text-[#c9c9c4]">Pipeline</p>
-          <p className="text-xs text-[#8a8a85]">{s.propostas} em proposta/negociação{s.pipeline ? ` · ${money(s.pipeline)}` : ""}</p>
-        </div>
-        {s.openOpps === 0 ? (
-          <Empty>Nenhuma oportunidade aberta.</Empty>
-        ) : (
-          <ul className="space-y-1.5">
-            {s.stages.map((st) => (
-              <li key={st.id} className="flex items-center gap-2 text-xs">
-                <span className="w-24 shrink-0 truncate text-[#8a8a85]">{st.label}</span>
-                <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-[#1f1f1f]">
-                  <span className="block h-full rounded-full" style={{ width: `${(st.count / maxStage) * 100}%`, background: AREA.stefanini.main }} />
-                </span>
-                <span className="w-6 shrink-0 text-right font-bold">{st.count}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+      <p className="bn-big mt-4" style={{ fontSize: "clamp(64px,7vw,104px)" }}>
+        {s.openOpps}
+      </p>
+      <p className="bn-title mt-1 text-[22px]">oportunidade{s.openOpps === 1 ? "" : "s"} abertas</p>
+      <div className="mt-3 flex flex-wrap gap-1.5 text-[12px] font-extrabold">
+        <span className="rounded-full bg-[#000000]/[0.12] px-3 py-1.5">{s.clients} clientes</span>
+        <span className="rounded-full bg-[#000000]/[0.12] px-3 py-1.5">{s.emAnalise} em análise</span>
+        {s.propostas > 0 && <span className="rounded-full bg-[#000000]/[0.12] px-3 py-1.5">{s.propostas} em proposta</span>}
+        {pend > 0 && <span className="rounded-full bg-[#000000] px-3 py-1.5 text-[#ffffff]">{pend} pendência{pend > 1 ? "s" : ""}</span>}
       </div>
-
-      <div className="mt-4 rounded-2xl bg-[#0d0d0d] p-3">
-        <div className="flex items-baseline justify-between gap-2">
-          <p className="text-xs font-bold text-[#c9c9c4]">Meta comercial {s.year}</p>
-          <p className="text-xs text-[#8a8a85]">{s.goal ? `${money(s.sold)} de ${money(s.goal)}` : "sem meta definida"}</p>
-        </div>
-        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#1f1f1f]">
-          <div className="h-full rounded-full" style={{ width: `${pct ?? 0}%`, background: `linear-gradient(90deg, ${AREA.stefanini.main}, ${ORANGE})` }} />
-        </div>
-        {pct !== null ? (
-          <p className="mt-1 text-right text-xs font-bold">{pct}%</p>
-        ) : (
-          <button onClick={() => go({ t: "crm" })} className="mt-1 text-xs font-semibold text-[#8a8a85] underline">
-            Definir no Planejamento
-          </button>
-        )}
-      </div>
-
-      {pend > 0 && (
-        <p className="mt-3 flex items-center gap-1.5 text-xs font-bold text-[#ff8a7a]">
-          <AlertTriangle className="h-3.5 w-3.5" />
-          {[s.lateActs.length && `${s.lateActs.length} atividade${s.lateActs.length > 1 ? "s" : ""} atrasada${s.lateActs.length > 1 ? "s" : ""}`, s.prazos.length && `${s.prazos.length} projeto${s.prazos.length > 1 ? "s" : ""} com prazo em 7 dias`].filter(Boolean).join(" · ")}
-        </p>
+      {!compact && s.nextActs[0] && (
+        <button onClick={() => go(actTarget(s.nextActs[0]))} className="mt-3 truncate rounded-[16px] bg-[#000000]/[0.1] px-3 py-2 text-left text-[13px] font-bold">
+          Próxima: {s.nextActs[0].titulo}
+        </button>
       )}
-
-      {!compact && (
-        <div className="mt-4">
-          <p className="mb-1.5 text-xs font-bold text-[#c9c9c4]">Próximas ações</p>
-          {s.nextActs.length === 0 ? (
-            <Empty>Nenhuma atividade aberta no CRM.</Empty>
-          ) : (
-            <ul className="space-y-1">
-              {s.nextActs.map((a) => {
-                const d = a.vencimento ? daysUntil(a.vencimento) : null;
-                return (
-                  <li key={a.id}>
-                    <button onClick={() => go(actTarget(a))} className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-[#1a1a1a]">
-                      <CalendarClock className="h-4 w-4 shrink-0 text-[#8a8a85]" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold">{a.titulo}</span>
-                        <span className="block truncate text-xs text-[#8a8a85]">
-                          {a.tipo} · {crm.clients.find((c) => c.id === a.clientId)?.fantasia || crm.clients.find((c) => c.id === a.clientId)?.nome || "—"}
-                        </span>
-                      </span>
-                      <span className={cn("shrink-0 text-xs font-bold", d !== null && d < 0 ? "text-[#ff8a7a]" : "text-[#c9c9c4]")}>{a.vencimento ? relDay(a.vencimento) : "sem data"}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+      <div className="mt-auto pt-4">
+        <div className="mb-1.5 flex items-baseline justify-between text-[12px] font-extrabold">
+          <span>Meta {s.year}</span>
+          {pct !== null ? <span>{pct}%</span> : <button onClick={() => go({ t: "crm" })} className="underline">Definir meta</button>}
         </div>
-      )}
+        <div className="h-4 overflow-hidden rounded-full bg-[#000000]/[0.15]" role="progressbar" aria-valuenow={pct ?? 0} aria-valuemin={0} aria-valuemax={100} aria-label={s.goal ? `${money(s.sold)} de ${money(s.goal)}` : "Sem meta"}>
+          <div className="h-full rounded-full bg-[#000000]" style={{ width: `${pct ?? 0}%` }} />
+        </div>
+      </div>
     </section>
   );
 }
@@ -788,41 +669,35 @@ function Stefanini({ crm, go, compact }: { crm: CrmStore; go: (g: GoTarget) => v
 /* =============================== Shark =============================== */
 function Shark({ shark, go, compact }: { shark: SharkStore; go: (g: GoTarget) => void; compact: boolean }) {
   const cards = sharkCards(shark);
-  const shown = compact ? cards.slice(0, 3) : cards;
+  const shown = cards.slice(0, compact ? 2 : 3);
+  const open = cards.reduce((n, c) => n + c.open, 0);
   return (
-    <section aria-label="Projetos Shark" className={cn(card, "h-full p-4 md:p-6")}>
-      <SectionHead title="Projetos Shark" sub="Etapa, artes, progresso e próxima entrega de cada projeto." dot={AREA.shark.main} action={<LinkBtn onClick={() => go({ t: "shark" })}>Abrir Shark</LinkBtn>} />
+    <section aria-label="Projetos Shark" className="flex h-full min-h-[300px] flex-col rounded-[28px] p-4 text-[#000000] sm:p-5" style={{ background: BN.verde }}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <span className="inline-flex items-center rounded-full bg-[#000000] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#ffffff]">Shark</span>
+        <button onClick={() => go({ t: "shark" })} className="inline-flex min-h-[36px] items-center gap-1 rounded-full bg-[#000000]/[0.12] px-3 text-xs font-extrabold">
+          Abrir Shark <ArrowUpRight className="h-3.5 w-3.5" />
+        </button>
+      </div>
+      <p className="bn-big mt-4" style={{ fontSize: "clamp(64px,7vw,104px)" }}>
+        {open}
+      </p>
+      <p className="bn-title mt-1 text-[22px]">arte{open === 1 ? "" : "s"} em andamento</p>
       {cards.length === 0 ? (
-        <Empty>Nenhum projeto cadastrado no Shark.</Empty>
+        <p className="mt-auto pt-4 text-[13px] font-bold opacity-70">Nenhum projeto cadastrado.</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="mt-auto space-y-1.5 pt-4">
           {shown.map((c) => (
             <li key={c.id}>
-              <button onClick={() => go({ t: "shark", id: c.id })} className="w-full rounded-2xl border border-[#262626] bg-[#0d0d0d] p-3 text-left transition-colors hover:border-[#3a3a3a]">
-                <div className="flex items-center gap-2.5">
-                  <span aria-hidden className="h-3 w-3 shrink-0 rounded-full ring-2 ring-[#262626]" style={{ background: c.color }} />
-                  <span className="min-w-0 flex-1 truncate text-sm font-extrabold">{c.name}</span>
-                  <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em]", c.status.tone === "late" ? "bg-[#ff6b5a] text-black" : c.status.tone === "ok" ? "bg-[#4be38d] text-black" : "bg-[#1f1f1f] text-[#8a8a85]")}>{c.status.label}</span>
-                </div>
-                <p className="mt-1.5 truncate text-xs text-[#8a8a85]">
-                  {c.stage} · {c.arts} arte{c.arts === 1 ? "" : "s"} · {c.open} pendente{c.open === 1 ? "" : "s"}
-                  {c.review ? ` (${c.review} em revisão)` : ""}
-                </p>
-                {c.pct !== null && (
-                  <div className="mt-2 flex items-center gap-2">
-                    <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#1f1f1f]">
-                      <span className="block h-full rounded-full" style={{ width: `${Math.round(c.pct * 100)}%`, background: AREA.shark.main }} />
-                    </span>
-                    <span className="text-[11px] font-bold">{Math.round(c.pct * 100)}%</span>
-                  </div>
-                )}
-                <p className="mt-1.5 text-[11px] text-[#c9c9c4]">{c.next ? `Próxima entrega: ${c.next.label} · ${relDay(c.next.date)}` : "Sem entrega com prazo"}</p>
+              <button onClick={() => go({ t: "shark", id: c.id })} className="flex w-full items-center gap-2.5 rounded-[16px] bg-[#000000]/[0.1] px-3 py-2 text-left hover:bg-[#000000]/[0.16]">
+                <span className="min-w-0 flex-1 truncate text-[14px] font-extrabold">{c.name}</span>
+                {c.status.tone === "late" && <span className="rounded-full bg-[#000000] px-2 py-0.5 text-[10px] font-extrabold uppercase text-[#ff4fa3]">{c.status.label}</span>}
+                <span className="shrink-0 text-[13px] font-black">{c.pct !== null ? `${Math.round(c.pct * 100)}%` : `${c.open}`}</span>
               </button>
             </li>
           ))}
         </ul>
       )}
-      {compact && cards.length > shown.length && <p className="mt-2 text-xs text-[#6f6f6a]">+ {cards.length - shown.length} projetos</p>}
     </section>
   );
 }
@@ -831,52 +706,45 @@ function Shark({ shark, go, compact }: { shark: SharkStore; go: (g: GoTarget) =>
 function Indicadores({ tasks, compact }: { tasks: Task[]; compact: boolean }) {
   const p = productivity(tasks);
   const maxW = Math.max(1, ...p.weeks.map((w) => w.n));
-  const maxA = Math.max(1, ...p.byArea.map((a) => a.n));
   return (
-    <section aria-label="Indicadores de produtividade" className={cn(card, "h-full p-4 md:p-6")}>
-      <SectionHead title="Produtividade" sub="Calculado a partir das tarefas e atividades concluídas." dot="#ffd84d" />
-      <div className="grid grid-cols-3 gap-2">
-        {[
-          { label: "Feitas no mês", value: String(p.doneMonth) },
-          { label: "Taxa de conclusão", value: p.rate === null ? "—" : `${p.rate}%` },
-          { label: "Atrasadas", value: String(p.late), late: p.late > 0 },
-        ].map((k) => (
-          <div key={k.label} className="rounded-2xl bg-[#0d0d0d] px-3 py-2.5">
-            <p className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-[#8a8a85]">{k.label}</p>
-            <p className="mt-1 text-2xl font-black tracking-[-0.05em]" style={{ color: k.late ? LATE : undefined }}>
-              {k.value}
-            </p>
+    <section aria-label="Indicadores de produtividade" className="bn-card flex h-full min-h-[300px] flex-col p-4 sm:p-5">
+      <span aria-hidden className="bn-glow" style={{ background: BN.amarelo, opacity: 0.25 }} />
+      <h2 className="bn-title relative text-[26px]">
+        Ritmo<span aria-hidden className="ml-[0.06em] inline-block h-[0.22em] w-[0.22em]" style={{ background: BN.amarelo }} />
+      </h2>
+      <div className="relative mt-4 flex flex-wrap items-end gap-x-6 gap-y-3">
+        <div>
+          <p className="bn-big" style={{ fontSize: "clamp(56px,6vw,88px)" }}>{p.doneMonth}</p>
+          <p className="mt-1 text-[13px] font-bold text-[#c9c9c4]">feitas no mês</p>
+        </div>
+        <div>
+          <p className="bn-big text-[#ffd84d]" style={{ fontSize: "clamp(36px,3.6vw,52px)" }}>{p.rate === null ? "—" : `${p.rate}%`}</p>
+          <p className="mt-1 text-[13px] font-bold text-[#c9c9c4]">conclusão</p>
+        </div>
+        {p.late > 0 && (
+          <div>
+            <p className="bn-big text-[#ff4fa3]" style={{ fontSize: "clamp(36px,3.6vw,52px)" }}>{p.late}</p>
+            <p className="mt-1 text-[13px] font-bold text-[#c9c9c4]">atrasadas</p>
           </div>
-        ))}
+        )}
       </div>
       {!compact && (
-        <div className="mt-4">
-          <p className="mb-2 text-xs font-bold text-[#c9c9c4]">Concluídas por semana</p>
-          <div className="flex h-28 items-end gap-2" role="img" aria-label={`Concluídas nas últimas 6 semanas: ${p.weeks.map((w) => `${w.label} ${w.n}`).join(", ")}`}>
-            {p.weeks.map((w, i) => (
-              <div key={w.label} className="flex flex-1 flex-col items-center gap-1">
-                <span className="text-[11px] font-bold text-[#c9c9c4]">{w.n || ""}</span>
-                <span className="w-full rounded-t-lg" style={{ height: `${Math.max(4, (w.n / maxW) * 72)}px`, background: i === p.weeks.length - 1 ? ORANGE : "#2a2a2a" }} />
-                <span className="text-[10px] text-[#6f6f6a]">{w.label}</span>
-              </div>
-            ))}
-          </div>
+        <div className="relative mt-auto flex h-24 items-end gap-2 pt-4" role="img" aria-label={`Concluídas nas últimas 6 semanas: ${p.weeks.map((w) => `${w.label} ${w.n}`).join(", ")}`}>
+          {p.weeks.map((w, i) => (
+            <div key={w.label} className="flex flex-1 flex-col items-center gap-1">
+              <span className="w-full rounded-[10px]" style={{ height: `${Math.max(6, (w.n / maxW) * 64)}px`, background: i === p.weeks.length - 1 ? GRADIENTE : "#262626" }} />
+              <span className="text-[10px] font-bold text-[#6f6f6a]">{w.label}</span>
+            </div>
+          ))}
         </div>
       )}
-      <div className="mt-4">
-        <p className="mb-2 text-xs font-bold text-[#c9c9c4]">Pendentes por área</p>
-        <ul className="space-y-1.5">
-          {p.byArea.map((a) => (
-            <li key={a.g} className="flex items-center gap-2 text-xs">
-              <span className="w-20 shrink-0 text-[#8a8a85]">{AREA[a.g].label}</span>
-              <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-[#1f1f1f]">
-                <span className="block h-full rounded-full" style={{ width: `${(a.n / maxA) * 100}%`, background: AREA[a.g].main }} />
-              </span>
-              <span className="w-6 shrink-0 text-right font-bold">{a.n}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <ul className="relative mt-3 flex flex-wrap gap-1.5">
+        {p.byArea.map((a) => (
+          <li key={a.g} className="rounded-full px-3 py-1 text-[12px] font-extrabold text-[#000000]" style={{ background: AREA[a.g].main }}>
+            {AREA[a.g].label} {a.n}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

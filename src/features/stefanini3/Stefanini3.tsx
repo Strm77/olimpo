@@ -105,13 +105,13 @@ export function Stefanini3({ store, tasks, setTasks }: { store: CrmStore; tasks:
                   aria-selected={on}
                   onClick={() => ctx.setTab(t.id)}
                   className={cn(
-                    "flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm transition-colors [&_svg]:h-4 [&_svg]:w-4",
-                    on ? (t.danger ? "bg-rose-600 text-white" : "bg-ink text-white") : t.danger ? "text-rose-600 hover:text-rose-700" : "text-neutral-600 hover:text-ink"
+                    "flex min-h-[40px] shrink-0 items-center gap-2 rounded-full px-4 text-[12px] font-extrabold uppercase tracking-[0.08em] transition-colors [&_svg]:h-4 [&_svg]:w-4",
+                    on ? (t.danger ? "bg-rose-600 text-white" : "!bg-[#f4f4f0] !text-[#000000]") : t.danger ? "text-rose-600 hover:text-rose-700" : "text-neutral-600 hover:text-ink"
                   )}
                 >
-                  <span className={on && !t.danger ? "text-acid" : ""}>{t.icon}</span>
+                  <span>{t.icon}</span>
                   {t.label}
-                  {t.n !== undefined && <span className={cn("text-xs", on ? (t.danger ? "text-white/80" : "text-acid") : t.danger ? "text-rose-400" : "text-neutral-400")}>{t.n}</span>}
+                  {t.n !== undefined && <span className={cn("rounded-full px-2 text-[10px]", on ? (t.danger ? "text-white/80" : "!bg-[#000000] !text-[#ffffff]") : t.danger ? "text-rose-400" : "text-neutral-400")}>{t.n}</span>}
                 </button>
               );
             })}

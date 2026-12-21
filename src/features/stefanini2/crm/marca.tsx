@@ -91,14 +91,14 @@ export function BrandClientCard({ c, onOpen }: { c: Client; onOpen: () => void }
   const p = st.primary;
   const phone = (p?.telefone ?? "").replace(/\D/g, "");
   return (
-    <article data-client={clientName(c)} className="grain flex flex-col overflow-hidden rounded-[30px] p-5 shadow-[0_10px_30px_-12px_rgba(0,0,0,.35)]" style={brandBackground(src)}>
+    <article data-client={clientName(c)} className="grain flex min-h-[300px] flex-col overflow-hidden rounded-[28px] p-5 shadow-[0_10px_30px_-12px_rgba(0,0,0,.35)]" style={brandBackground(src)}>
       <div className="flex items-start justify-between gap-3">
         <BrandSeal client={src} size={64} />
-        <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-semibold", CLIENT_STATUS[c.status].cls)}>{CLIENT_STATUS[c.status].label}</span>
+        <span className="rounded-full bg-[#000000] px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#ffffff]">{CLIENT_STATUS[c.status].label}</span>
       </div>
       <button onClick={onOpen} className="mt-4 text-left" aria-label={`Abrir cliente ${clientName(c)}`}>
-        <h3 className="text-2xl font-semibold leading-tight tracking-tight">{clientName(c)}</h3>
-        <p className="truncate text-sm" style={{ color: muted }}>
+        <h3 className="bn-title line-clamp-2 break-words text-[clamp(30px,3vw,44px)]">{clientName(c)}</h3>
+        <p className="mt-1 truncate text-[13px] font-semibold" style={{ color: muted }}>
           {[c.sector === "publico" ? "Público" : "Privado", c.segmento || c.tipoInstituicao, c.cidade].filter(Boolean).join(" · ")}
         </p>
       </button>
@@ -114,7 +114,7 @@ export function BrandClientCard({ c, onOpen }: { c: Client; onOpen: () => void }
           [st.last ? fmtDay(st.last).slice(0, 6) : "—", "última conversa"],
         ].map(([v, k], i) => (
           <div key={k} className={cn("min-w-0 px-1", i > 0 && "border-l")} style={{ borderColor: `${b.ink}22` }}>
-            <p className="text-lg font-semibold tabular-nums leading-tight">{v}</p>
+            <p className="bn-title text-[26px] tabular-nums">{v}</p>
             <p className="truncate text-[11px]" style={{ color: muted }}>
               {k}
             </p>

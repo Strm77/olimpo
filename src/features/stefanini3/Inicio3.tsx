@@ -13,10 +13,10 @@ import { BrandClientMini, clientStatsOf } from "@/features/stefanini2/crm/marca"
 import { openOpps, probOf, soldIn, wonIn } from "./vendas";
 
 const COLS = [
-  { id: "atrasadas", label: "Atrasadas", icon: <AlertTriangle />, tone: "text-red-600", bg: "bg-red-50" },
-  { id: "hoje", label: "Hoje", icon: <Clock />, tone: "text-ink", bg: "bg-acid-soft" },
-  { id: "semana", label: "Próximos 7 dias", icon: <CalendarRange />, tone: "text-[#2147c9]", bg: "bg-[#eef2ff]" },
-  { id: "depois", label: "Mais para frente", icon: <Inbox />, tone: "text-neutral-600", bg: "bg-[#f6f6f3]" },
+  { id: "atrasadas", label: "Atrasadas", icon: <AlertTriangle />, color: "#ff4fa3" },
+  { id: "hoje", label: "Hoje", icon: <Clock />, color: "#ffd84d" },
+  { id: "semana", label: "Próximos 7 dias", icon: <CalendarRange />, color: "#9b8cff" },
+  { id: "depois", label: "Mais para frente", icon: <Inbox />, color: "" },
 ] as const;
 type Col = (typeof COLS)[number]["id"];
 const groupOf = (a: Activity): Col => {
@@ -255,27 +255,27 @@ function Atividades() {
         {COLS.map((col) => {
           const items = groups[col.id];
           return (
-            <div key={col.id} className={cn("flex min-w-0 flex-col rounded-[22px] p-3", col.bg)}>
-              <p className={cn("flex items-center gap-1.5 px-1 text-sm font-medium [&_svg]:h-4 [&_svg]:w-4", col.tone)}>
+            <div key={col.id} className={cn("flex min-h-[168px] min-w-0 flex-col rounded-[24px] p-4", col.color ? "!text-[#000000]" : "border border-[#262626] bg-[#121212] text-[#f4f4f0]")} style={col.color ? { background: col.color } : undefined}>
+              <p className="flex items-center gap-1.5 px-1 text-[13px] font-bold [&_svg]:h-4 [&_svg]:w-4">
                 {col.icon} {col.label}
-                <span className="ml-auto rounded-full bg-white px-2 text-xs text-neutral-600">{items.length}</span>
               </p>
+              <p className="bn-big px-1 pt-2" style={{ fontSize: "clamp(44px,5vw,72px)" }}>{items.length}</p>
               <ul className="mt-2 space-y-1.5">
-                {!items.length && <li className="px-1 py-2 text-xs text-neutral-500">Nada aqui.</li>}
+                {!items.length && <li className="px-1 text-xs font-semibold opacity-60">Nada aqui.</li>}
                 {items.slice(0, 5).map((a) => {
                   const c = store.clients.find((x) => x.id === a.clientId);
                   return (
-                    <li key={a.id} className="flex items-start gap-2 rounded-2xl bg-white px-2.5 py-2">
+                    <li key={a.id} className={cn("flex items-start gap-2 rounded-2xl px-2.5 py-2", col.color ? "bg-[#000000]/10" : "bg-[#1b1b1b]")}>
                       <button
                         role="checkbox"
                         aria-checked={false}
                         aria-label={`Concluir ${a.titulo}`}
                         onClick={() => store.setActStatus(a.id, "concluida")}
-                        className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-[1.5px] border-ink hover:bg-acid"
+                        className={cn("mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-[1.5px]", col.color ? "border-[#000000] hover:bg-[#000000]" : "border-[#f4f4f0] hover:bg-[#f4f4f0]")}
                       />
                       <button onClick={() => openAct(a)} className="min-w-0 flex-1 text-left">
                         <span className="block text-sm leading-snug">{a.titulo}</span>
-                        <span className="block truncate text-[11px] text-neutral-500">
+                        <span className={cn("block truncate text-[11px]", col.color ? "!text-[#000000]/65" : "text-[#8a8a85]")}>
                           {c ? clientName(c) : "Geral"}
                           {a.vencimento && ` · ${fmtDay(a.vencimento).slice(0, 6)}`}
                           {a.prioridade === "alta" && " · alta"}
@@ -286,7 +286,7 @@ function Atividades() {
                 })}
                 {items.length > 5 && (
                   <li>
-                    <button onClick={() => setTab("atividades")} className="px-1 text-xs text-neutral-500 hover:text-ink">
+                    <button onClick={() => setTab("atividades")} className="px-1 text-xs font-bold underline">
                       + {items.length - 5} na central
                     </button>
                   </li>

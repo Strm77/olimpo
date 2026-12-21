@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Bell, Check, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge, Bar, Btn, C, Chips, DueTag, Kpi, PrioTag, Sheet, StageTag, Thumb, h2, inp, panel, sub } from "./ui";
+import { BN, ProgressCard, Stat } from "@/components/bento";
 import { PRIOS, prioInfo, shortDate, toIso, todayIso, type Art, type Prio, type SharkStore } from "./data";
 import { alerts, artLabel, attentionList, isDelivered, isLate, monthRange, periodNumbers, plusDays, projectStats, series, stageCounts, type Range } from "./logic";
 
@@ -135,17 +136,31 @@ export function Painel({ store }: { store: SharkStore }) {
   return (
     <div className="space-y-5">
       {/* situação agora */}
-      <section aria-label="Situação da produção">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Kpi label="Total de artes" value={String(arts.length)} hint={`${open.length} em andamento`} info="Todas as artes cadastradas no Shark, de todas as etapas." onClick={() => setList({ title: "Todas as artes", arts })} />
-          <Kpi label="Em briefing" value={String(counts.briefing + counts.aguardando)} hint={`${counts.aguardando} aguardando início`} info="Briefing recebido + aguardando início: ainda não começaram a ser criadas." onClick={() => setList({ title: "Em briefing", arts: by(["briefing", "aguardando"]) })} />
-          <Kpi label="Em criação" value={String(counts.criacao)} tone="azul" hint={counts.ajustes ? `+ ${counts.ajustes} em ajustes` : "mão na massa"} info="Artes sendo produzidas agora. Artes em ajustes aparecem à parte." onClick={() => setList({ title: "Em criação e ajustes", arts: by(["criacao", "ajustes"]) })} />
-          <Kpi label="Revisão interna" value={String(counts.revisao_interna)} info="Conferência antes de enviar ao cliente." onClick={() => setList({ title: "Revisão interna", arts: by(["revisao_interna"]) })} />
-          <Kpi label="Com o cliente" value={String(counts.cliente)} tone="amarelo" hint="aguardando aprovação" info="Enviadas ao cliente e aguardando aprovação." onClick={() => setList({ title: "Aguardando aprovação do cliente", arts: by(["cliente"]) })} />
-          <Kpi label="Aprovadas" value={String(counts.aprovado)} tone="verde" hint="prontas para entregar" info="Aprovadas e ainda sem registro de entrega. Aprovar não conta como entregue." onClick={() => setList({ title: "Aprovadas sem entrega", arts: by(["aprovado"]) })} />
-          <Kpi label="Entregues" value={String(counts.entregue)} hint="com registro de entrega" info="Artes com entrega registrada (as antigas já vinham entregues)." onClick={() => setList({ title: "Entregues", arts: by(["entregue"]) })} />
-          <Kpi label="Atrasadas" value={String(late.length)} tone={late.length ? "vermelho" : "cinza"} info="Artes cujo prazo da etapa atual já venceu." onClick={() => setList({ title: "Atrasadas", arts: late })} />
-        </div>
+      <section aria-label="Situação da produção" className="grid gap-3 md:grid-cols-2 xl:grid-cols-4 md:gap-3.5">
+        <Stat
+          label="Em andamento"
+          value={open.length}
+          color={BN.verde}
+          fill
+          minH={300}
+          className="md:col-span-2 xl:row-span-2 [&_.bn-big]:!text-[clamp(72px,30cqi,160px)]"
+          hint={`${arts.length} arte(s) no total`}
+          onClick={() => setList({ title: "Todas as artes", arts })}
+        />
+        <Stat label="Em criação" value={counts.criacao} color={BN.lilas} fill={counts.criacao > 0} hint={counts.ajustes ? `+ ${counts.ajustes} em ajustes` : "mão na massa"} onClick={() => setList({ title: "Em criação e ajustes", arts: by(["criacao", "ajustes"]) })} />
+        <Stat label="Com o cliente" value={counts.cliente} color={BN.amarelo} fill={counts.cliente > 0} hint="aguardando aprovação" onClick={() => setList({ title: "Aguardando aprovação do cliente", arts: by(["cliente"]) })} />
+        <Stat label="Em briefing" value={counts.briefing + counts.aguardando} color={BN.lilas} hint={`${counts.aguardando} aguardando início`} onClick={() => setList({ title: "Em briefing", arts: by(["briefing", "aguardando"]) })} />
+        <Stat label="Atrasadas" value={late.length} color={BN.rosa} fill={late.length > 0} hint={late.length ? "prazo da etapa vencido" : "nada atrasado"} onClick={() => setList({ title: "Atrasadas", arts: late })} />
+        <Stat label="Revisão interna" value={counts.revisao_interna} color={BN.amarelo} onClick={() => setList({ title: "Revisão interna", arts: by(["revisao_interna"]) })} />
+        <Stat label="Aprovadas" value={counts.aprovado} color={BN.verde} hint="prontas para entregar" onClick={() => setList({ title: "Aprovadas sem entrega", arts: by(["aprovado"]) })} />
+        <ProgressCard
+          className="md:col-span-2"
+          label="Entregues"
+          pct={arts.length ? (counts.entregue / arts.length) * 100 : 0}
+          caption={`${counts.entregue} de ${arts.length}`}
+          inside={counts.entregue ? `${counts.entregue} entregues` : undefined}
+          footer={<button type="button" className="underline hover:text-white" onClick={() => setList({ title: "Entregues", arts: by(["entregue"]) })}>Ver entregues</button>}
+        />
       </section>
 
       {/* período */}
@@ -167,7 +182,7 @@ export function Painel({ store }: { store: SharkStore }) {
         </div>
       </section>
 
-      <div className="grid gap-5 xl:grid-cols-[1.25fr_1fr]">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         {/* atenção */}
         <section className={panel} aria-label="Produção que precisa de atenção">
           <div className="flex flex-wrap items-center justify-between gap-2">
