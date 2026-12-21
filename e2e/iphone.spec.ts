@@ -113,8 +113,8 @@ test("modo paisagem: lateral respeita a Dynamic Island e nada passa da largura",
   await login(page);
   const aside = (await page.locator("aside").boundingBox())!;
   expect(aside.x).toBeGreaterThanOrEqual(62);
-  // pouca altura: o painel detalhado começa fechado para sobrar espaço ao conteúdo
-  await expect(page.getByTestId("painel-detalhado")).toHaveAttribute("aria-hidden", "true");
+  // a lateral é só o trilho de ícones
+  await expect(page.getByTestId("painel-detalhado")).toHaveCount(0);
   for (const menu of MENUS) {
     await openMenu(page, menu);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), menu).toBeLessThanOrEqual(1);

@@ -4,7 +4,7 @@
  * Os estados dos menus ficam aqui para não se perderem ao trocar de menu.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowUpRight, Bell, ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen, Search, WifiOff, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Bell, ChevronDown, LogOut, PanelLeftOpen, Search, WifiOff, X } from "lucide-react";
 import logoCoelho from "@/assets/logo-coelho.png";
 import { BgSwitch, type Fundo } from "@/components/BgSwitch";
 import { Button } from "@/components/ui/button";
@@ -71,7 +71,6 @@ export function Dashboard({
   const openSearch = useCallback(() => setSearchOpen(true), []);
   useCtrlK(openSearch);
   /* painel detalhado da lateral: começa aberto (no celular deitado, onde falta altura, começa fechado) */
-  const [panelOpen, setPanelOpen] = useState(() => !window.matchMedia?.("(max-height: 560px)").matches);
   const [drawer, setDrawer] = useState(false);
   const swipe = useRef<number | null>(null);
   useEffect(() => setDrawer(false), [active]); // trocou de menu pela gaveta: fecha
@@ -335,17 +334,8 @@ export function Dashboard({
         {/* ---------- painel lateral preto ---------- */}
         <aside className="sticky top-[max(1rem,var(--safe-top))] hidden h-[calc(100dvh-max(1rem,var(--safe-top))-max(1rem,var(--safe-bottom)))] shrink-0 overflow-hidden rounded-[30px] bg-[#070707] text-white md:flex">
           {/* trilho de ícones (rola quando falta altura, como no celular deitado) */}
-          <div className="flex w-[76px] flex-col items-center gap-3 overflow-y-auto border-r [&>*]:shrink-0 border-white/10 py-5 [scrollbar-width:none]">
+          <div className="flex w-[76px] flex-col items-center gap-3 overflow-y-auto [&>*]:shrink-0 py-5 [scrollbar-width:none]">
             <img src={logoCoelho} alt="Olimpo" className="mb-1 h-11 w-11 shrink-0 object-contain" draggable={false} />
-            <button
-              onClick={() => setPanelOpen((o) => !o)}
-              aria-label={panelOpen ? "Esconder painel" : "Mostrar painel"}
-              title={panelOpen ? "Esconder painel" : "Mostrar painel"}
-              aria-expanded={panelOpen}
-              className="mb-2 grid h-9 w-9 place-items-center rounded-full border border-white/15 text-white/70 transition-colors hover:border-acid hover:text-acid"
-            >
-              {panelOpen ? <PanelLeftClose className="h-4 w-4" /> : <PanelLeftOpen className="h-4 w-4" />}
-            </button>
             {VISIBLE_MENUS.map((m) => (
               <button
                 key={m.id}
@@ -384,17 +374,6 @@ export function Dashboard({
             </div>
           </div>
 
-          {/* painel detalhado: sempre ativo, pode ser escondido pelo botão do trilho */}
-          <div
-            data-testid="painel-detalhado"
-            className={cn("shrink-0 overflow-hidden transition-[width] duration-300 ease-out", panelOpen ? "w-[264px]" : "w-0")}
-            aria-hidden={!panelOpen || undefined}
-            {...(!panelOpen ? { inert: "" } : {})}
-          >
-            <div className="flex h-full w-[264px] flex-col gap-4 overflow-y-auto p-3 [scrollbar-width:none]">
-              {sidePanel}
-            </div>
-          </div>
         </aside>
 
         {/* ---------- área principal clara ---------- */}
