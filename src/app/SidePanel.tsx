@@ -385,13 +385,13 @@ function MiniTasks({ group, tasks, setTasks }: { group: TaskGroup; tasks: Task[]
   const g = TASK_GROUPS[group];
   return (
     <div className={cn("rounded-[20px] p-3.5", g.block)}>
-      <p className="text-sm font-medium">Tarefas {g.label}</p>
+      <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] opacity-75">Tarefas {g.label}</p>
       <ul className="mt-2 space-y-1">
         {list.map((t) => (
           <li key={t.id}>
             <button
               onClick={() => setTasks((all) => all.map((x) => (x.id === t.id ? { ...x, done: !x.done } : x)))}
-              className="flex w-full items-start gap-2 rounded-lg px-1 py-1 text-left text-xs hover:bg-white/10"
+              className="flex w-full items-start gap-2 rounded-lg px-1 py-1 text-left text-xs hover:bg-black/10"
               role="checkbox"
               aria-checked={t.done}
             >

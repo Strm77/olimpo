@@ -26,7 +26,7 @@ export function Produtividade({ store }: { store: SharkStore }) {
     { k: "created", label: "Criadas", color: C.azul },
     { k: "approved", label: "Aprovadas", color: C.verde },
     { k: "delivered", label: "Entregues", color: C.texto },
-    { k: "adjustments", label: "Ajustes", color: "#ff9f43" },
+    { k: "adjustments", label: "Ajustes", color: "#ffd84d" },
   ];
 
   return (

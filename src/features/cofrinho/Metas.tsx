@@ -152,7 +152,7 @@ function GoalCard({ store, goal: g, onEdit, onDelete, toast }: { store: Cofrinho
         {info.mensal !== null && (
           <>
             <dt className="text-[#8a8a85]">Guardar por mês</dt>
-            <dd className="text-right font-bold tabular-nums text-[#6aa8ff]">
+            <dd className="text-right font-bold tabular-nums text-[#9b8cff]">
               {fmt(info.mensal)} <span className="font-normal text-[#8a8a85]">({info.mesesPrazo} mês/meses)</span>
             </dd>
           </>
@@ -200,7 +200,7 @@ function GoalCard({ store, goal: g, onEdit, onDelete, toast }: { store: Cofrinho
             <li key={d.id} className="flex items-center gap-2 rounded-lg bg-[#0b0b0b] px-3 py-1.5 text-xs">
               <span className="w-16 shrink-0 text-[#8a8a85]">{shortDate(d.date)}</span>
               <span className="min-w-0 flex-1 break-words">{d.description ?? (d.amount >= 0 ? "Depósito" : "Retirada")}</span>
-              <span className={cn("tabular-nums", d.amount < 0 ? "text-[#ff6b5a]" : "text-[#4be38d]")}>
+              <span className={cn("tabular-nums", d.amount < 0 ? "text-[#ff4fa3]" : "text-[#4be38d]")}>
                 {d.amount < 0 ? "−" : "+"} {fmt(Math.abs(d.amount))}
               </span>
             </li>
@@ -272,7 +272,7 @@ function GoalForm({ goal, onSave, onCancel }: { goal?: Goal; onSave: (g: Goal) =
       </label>
       {goal && <p className="text-xs text-[#8a8a85] sm:col-span-2 lg:col-span-5">O valor guardado ({fmt(goal.saved)}) muda só por depósitos e retiradas, para manter o histórico certo.</p>}
       {err && (
-        <p role="alert" className="text-sm text-[#ff8b7d] sm:col-span-2 lg:col-span-5">
+        <p role="alert" className="text-sm text-[#ff4fa3] sm:col-span-2 lg:col-span-5">
           {err}
         </p>
       )}

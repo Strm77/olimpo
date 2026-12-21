@@ -12,7 +12,7 @@ export * from "@/features/cofrinho/kit";
 export function StageTag({ stage, className }: { stage: Stage; className?: string }) {
   const s = stageInfo(stage);
   return (
-    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#2c2c2c] bg-[#0b0b0b] px-2 py-0.5 text-[11px] font-semibold text-[#d6d6d0]", className)}>
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#222] bg-[#0b0b0b] px-2 py-0.5 text-[11px] font-semibold text-[#d6d6d0]", className)}>
       <i className="h-2 w-2 shrink-0 rounded-full" style={{ background: s.color }} aria-hidden />
       {s.short}
     </span>
@@ -33,7 +33,7 @@ export function DueTag({ art }: { art: Art }) {
   if (!due) return art.doneAt ? <span className="text-[11px] text-[#8a8a85]">Entregue {shortDate(art.doneAt)}</span> : null;
   const d = daysUntil(due.date);
   const text = d < 0 ? `Atrasada ${-d}d` : d === 0 ? "Hoje" : d === 1 ? "Amanhã" : shortDate(due.date);
-  const tone = d < 0 ? { bg: "#ff6b5a", fg: "#000000" } : d <= 2 ? { bg: "#ffd84d", fg: "#000000" } : { bg: "#1c1c1c", fg: "#d6d6d0" };
+  const tone = d < 0 ? { bg: "#ff4fa3", fg: "#000000" } : d <= 2 ? { bg: "#ffd84d", fg: "#000000" } : { bg: "#1c1c1c", fg: "#d6d6d0" };
   return (
     <span title={due.label} className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: tone.bg, color: tone.fg }}>
       <CalendarDays className="h-3 w-3" /> {text}
@@ -45,9 +45,9 @@ export function DueTag({ art }: { art: Art }) {
 export function Thumb({ art, color, className }: { art: Art; color?: string; className?: string }) {
   const t = artThumb(art);
   return t ? (
-    <img src={t} alt={`Prévia da Arte ${art.no}`} className={cn("rounded-xl border border-[#262626] bg-[#0b0b0b] object-cover", className)} />
+    <img src={t} alt={`Prévia da Arte ${art.no}`} className={cn("rounded-xl border border-[#222] bg-[#0b0b0b] object-cover", className)} />
   ) : (
-    <div className={cn("grid place-items-center rounded-xl border border-dashed border-[#2c2c2c] text-[10px] font-bold uppercase tracking-[0.1em] text-[#5c5c58]", className)} style={{ background: `linear-gradient(135deg, ${color ?? "#1c1c1c"}33, #0b0b0b)` }} aria-hidden>
+    <div className={cn("grid place-items-center rounded-xl border border-dashed border-[#222] text-[10px] font-bold uppercase tracking-[0.1em] text-[#5c5c58]", className)} style={{ background: `linear-gradient(135deg, ${color ?? "#1c1c1c"}33, #0b0b0b)` }} aria-hidden>
       sem prévia
     </div>
   );
@@ -145,13 +145,13 @@ export function FileBox({ files, onChange, scope, kind, label = "Arquivos", acce
           </Btn>
         </div>
       )}
-      {err && <p className="mt-2 text-xs text-[#ff6b5a]">{err}</p>}
+      {err && <p className="mt-2 text-xs text-[#ff4fa3]">{err}</p>}
       {files.length === 0 ? (
         <p className="mt-2 text-sm text-[#5c5c58]">Nenhum arquivo.</p>
       ) : (
         <ul className="mt-2 grid gap-2 sm:grid-cols-2">
           {files.map((f) => (
-            <li key={f.id} className="flex min-w-0 items-center gap-2 rounded-xl border border-[#262626] bg-[#0b0b0b] p-2">
+            <li key={f.id} className="flex min-w-0 items-center gap-2 rounded-xl border border-[#222] bg-[#0b0b0b] p-2">
               {f.thumb ? <img src={f.thumb} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" /> : <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#1c1c1c]">{f.url ? <Link2 className="h-4 w-4 text-[#8a8a85]" /> : <FileText className="h-4 w-4 text-[#8a8a85]" />}</span>}
               <button onClick={() => open(f)} className="min-w-0 flex-1 text-left">
                 <span className="block truncate text-sm font-semibold text-[#f4f4f0] hover:underline">{f.name}</span>
@@ -185,10 +185,10 @@ export function InnerTabs<T extends string>({ tabs, value, onChange, label }: { 
           role="tab"
           aria-selected={value === t.id}
           onClick={() => onChange(t.id)}
-          className={cn("shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.06em] transition-colors", value === t.id ? "bg-[#ffffff] text-[#000000]" : "bg-[#151515] text-[#8a8a85] hover:text-[#f4f4f0]")}
+          className={cn("shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.06em] transition-colors", value === t.id ? "bg-[#f4f4f0] text-[#000000]" : "bg-[#121212] text-[#8a8a85] hover:text-[#f4f4f0]")}
         >
           {t.label}
-          {t.count != null && t.count > 0 && <span className={cn("ml-1.5 tabular-nums", value === t.id ? "text-[#ff4d17]" : "text-[#5c5c58]")}>{t.count}</span>}
+          {t.count != null && t.count > 0 && <span className={cn("ml-1.5 rounded-full px-1.5 tabular-nums", value === t.id ? "bg-[#000] text-[#fff]" : "text-[#5c5c58]")}>{t.count}</span>}
         </button>
       ))}
     </div>

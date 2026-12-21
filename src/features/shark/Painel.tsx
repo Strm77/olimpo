@@ -18,7 +18,7 @@ export function ArtListSheet({ store, title, arts, onClose, note }: { store: Sha
             const c = store.clients.find((x) => x.id === a.clientId);
             return (
               <li key={a.id}>
-                <button onClick={() => store.setOpenArt(a.id)} className="flex w-full items-center gap-3 rounded-2xl border border-[#262626] bg-[#0f0f0f] p-2.5 text-left hover:bg-[#151515]">
+                <button onClick={() => store.setOpenArt(a.id)} className="flex w-full items-center gap-3 rounded-2xl border border-[#222] bg-[#0f0f0f] p-2.5 text-left hover:bg-[#151515]">
                   <Thumb art={a} color={c?.color} className="h-11 w-11 shrink-0" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold">{artLabel(a)}</span>
@@ -56,7 +56,7 @@ export function GroupBars({ data, keys }: { data: { label: string; [k: string]: 
         {data.map((d, i) => (
           <div key={i} className="relative flex min-w-[34px] flex-1 flex-col items-center gap-1" onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onClick={() => setHover(hover === i ? null : i)}>
             {hover === i && (
-              <div className="absolute bottom-full z-10 mb-1 whitespace-nowrap rounded-lg border border-[#2c2c2c] bg-[#000000] px-2 py-1 text-[11px]">
+              <div className="absolute bottom-full z-10 mb-1 whitespace-nowrap rounded-lg border border-[#222] bg-[#000000] px-2 py-1 text-[11px]">
                 <p className="font-bold">{d.label}</p>
                 {keys.map((k) => (
                   <p key={k.k} style={{ color: k.color }}>
@@ -136,15 +136,15 @@ export function Painel({ store }: { store: SharkStore }) {
     <div className="space-y-5">
       {/* situação agora */}
       <section aria-label="Situação da produção">
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Kpi label="Total de artes" value={String(arts.length)} hint={`${open.length} em andamento`} info="Todas as artes cadastradas no Shark, de todas as etapas." onClick={() => setList({ title: "Todas as artes", arts })} />
-          <Kpi label="Em briefing" value={String(counts.briefing + counts.aguardando)} hint={`${counts.aguardando} aguardando início`} info="Briefing recebido + aguardando início: ainda não começaram a ser criadas." onClick={() => setList({ title: "Em briefing", arts: by(["briefing", "aguardando"]) })} />
+        <div className="grid grid-cols-2 gap-3 [grid-auto-flow:row_dense] md:grid-cols-4 xl:grid-cols-6">
+          <Kpi solid tone="verde" className="col-span-2 row-span-2 min-h-[200px] md:min-h-[276px]" label="Total de artes" value={String(arts.length)} hint={`${open.length} em andamento`} info="Todas as artes cadastradas no Shark, de todas as etapas." onClick={() => setList({ title: "Todas as artes", arts })} />
+          <Kpi tone="azul" label="Em briefing" value={String(counts.briefing + counts.aguardando)} hint={`${counts.aguardando} aguardando início`} info="Briefing recebido + aguardando início: ainda não começaram a ser criadas." onClick={() => setList({ title: "Em briefing", arts: by(["briefing", "aguardando"]) })} />
           <Kpi label="Em criação" value={String(counts.criacao)} tone="azul" hint={counts.ajustes ? `+ ${counts.ajustes} em ajustes` : "mão na massa"} info="Artes sendo produzidas agora. Artes em ajustes aparecem à parte." onClick={() => setList({ title: "Em criação e ajustes", arts: by(["criacao", "ajustes"]) })} />
-          <Kpi label="Revisão interna" value={String(counts.revisao_interna)} info="Conferência antes de enviar ao cliente." onClick={() => setList({ title: "Revisão interna", arts: by(["revisao_interna"]) })} />
+          <Kpi tone="azul" label="Revisão interna" value={String(counts.revisao_interna)} info="Conferência antes de enviar ao cliente." onClick={() => setList({ title: "Revisão interna", arts: by(["revisao_interna"]) })} />
           <Kpi label="Com o cliente" value={String(counts.cliente)} tone="amarelo" hint="aguardando aprovação" info="Enviadas ao cliente e aguardando aprovação." onClick={() => setList({ title: "Aguardando aprovação do cliente", arts: by(["cliente"]) })} />
           <Kpi label="Aprovadas" value={String(counts.aprovado)} tone="verde" hint="prontas para entregar" info="Aprovadas e ainda sem registro de entrega. Aprovar não conta como entregue." onClick={() => setList({ title: "Aprovadas sem entrega", arts: by(["aprovado"]) })} />
-          <Kpi label="Entregues" value={String(counts.entregue)} hint="com registro de entrega" info="Artes com entrega registrada (as antigas já vinham entregues)." onClick={() => setList({ title: "Entregues", arts: by(["entregue"]) })} />
-          <Kpi label="Atrasadas" value={String(late.length)} tone={late.length ? "vermelho" : "cinza"} info="Artes cujo prazo da etapa atual já venceu." onClick={() => setList({ title: "Atrasadas", arts: late })} />
+          <Kpi className="col-span-2 md:col-span-1 xl:col-span-2" label="Entregues" value={String(counts.entregue)} hint="com registro de entrega" info="Artes com entrega registrada (as antigas já vinham entregues)." onClick={() => setList({ title: "Entregues", arts: by(["entregue"]) })} />
+          <Kpi solid={late.length > 0} label="Atrasadas" value={String(late.length)} tone={late.length ? "vermelho" : "cinza"} info="Artes cujo prazo da etapa atual já venceu." onClick={() => setList({ title: "Atrasadas", arts: late })} />
         </div>
       </section>
 
@@ -187,7 +187,7 @@ export function Painel({ store }: { store: SharkStore }) {
               const c = store.clients.find((x) => x.id === a.clientId);
               return (
                 <li key={a.id}>
-                  <button onClick={() => store.setOpenArt(a.id)} className="flex w-full items-start gap-3 rounded-2xl border border-[#262626] bg-[#0b0b0b] p-2.5 text-left hover:bg-[#151515]" style={{ borderLeft: `3px solid ${prioInfo(prio).color}` }}>
+                  <button onClick={() => store.setOpenArt(a.id)} className="flex w-full items-start gap-3 rounded-2xl border border-[#222] bg-[#0b0b0b] p-2.5 text-left hover:bg-[#151515]" style={{ borderLeft: `3px solid ${prioInfo(prio).color}` }}>
                     <Thumb art={a} color={c?.color} className="h-11 w-11 shrink-0" />
                     <span className="min-w-0 flex-1">
                       <span className="flex flex-wrap items-center gap-1.5">
@@ -225,7 +225,7 @@ export function Painel({ store }: { store: SharkStore }) {
           </div>
           <ul className="mt-3 space-y-2">
             {(showSeen ? allAlerts : newAlerts).map((al) => (
-              <li key={al.id} className={cn("flex items-start gap-2 rounded-2xl border border-[#262626] p-2.5 text-sm", seenAlerts.includes(al.id) && "opacity-50")}>
+              <li key={al.id} className={cn("flex items-start gap-2 rounded-2xl border border-[#222] p-2.5 text-sm", seenAlerts.includes(al.id) && "opacity-50")}>
                 <i className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: prioInfo(al.prio).color }} />
                 <button className="min-w-0 flex-1 text-left hover:underline" onClick={() => (al.artId ? store.setOpenArt(al.artId) : al.projectId && (store.setTab("projetos"), store.setOpenProject(al.projectId)))}>
                   {al.text}
@@ -264,7 +264,7 @@ export function Painel({ store }: { store: SharkStore }) {
               const st = projectStats(p, arts);
               const c = store.clients.find((x) => x.id === p.clientId);
               return (
-                <button key={p.id} onClick={() => (store.setTab("projetos"), store.setOpenProject(p.id))} className="rounded-2xl border border-[#262626] bg-[#0b0b0b] p-3 text-left hover:bg-[#151515]">
+                <button key={p.id} onClick={() => (store.setTab("projetos"), store.setOpenProject(p.id))} className="rounded-2xl border border-[#222] bg-[#0b0b0b] p-3 text-left hover:bg-[#151515]">
                   <p className="truncate font-extrabold">{p.name}</p>
                   <p className="truncate text-xs text-[#8a8a85]">{c?.name}</p>
                   <div className="mt-2">
@@ -300,7 +300,7 @@ export function Painel({ store }: { store: SharkStore }) {
               { k: "created", label: "Criadas", color: C.azul },
               { k: "approved", label: "Aprovadas", color: C.verde },
               { k: "delivered", label: "Entregues", color: C.texto },
-              { k: "adjustments", label: "Ajustes", color: "#ff9f43" },
+              { k: "adjustments", label: "Ajustes", color: "#ffd84d" },
             ]}
           />
         </div>

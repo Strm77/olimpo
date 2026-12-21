@@ -95,7 +95,7 @@ export function brandOf(client: BrandSource): Brand {
     const b = hit[1];
     return { ...b, ink: b.ink ?? readableOn(b.primary), logo: client.logo };
   }
-  const primary = /^#[0-9a-f]{6}$/i.test(client.color) ? client.color : "#3b6cf6";
+  const primary = /^#[0-9a-f]{6}$/i.test(client.color) ? client.color : "#9B8CFF";
   return { primary, accent: mix(primary, "#ffffff", 0.55), ink: readableOn(primary), mark: shortMark(client.name) || "?", logo: client.logo };
 }
 

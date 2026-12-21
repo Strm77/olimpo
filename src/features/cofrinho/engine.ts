@@ -59,7 +59,7 @@ export const CAT_COLOR: Record<string, string> = {
   Educação: "#9b8cff",
   Lazer: "#ff8ad8",
   Compras: "#ff9a52",
-  Dívidas: "#ff6b5a",
+  Dívidas: "#ff4fa3",
   Cartão: "#c7c7c2",
   Assinaturas: "#b18cff",
   Impostos: "#e6b35a",

@@ -272,12 +272,12 @@ export interface CalItem {
   status?: Stage;
 }
 export const CAL_KIND: Record<CalKind, { label: string; color: string }> = {
-  criacao: { label: "Prazo de criação", color: "#6aa8ff" },
+  criacao: { label: "Prazo de criação", color: "#9b8cff" },
   aprovacao: { label: "Prazo de aprovação", color: "#ffd84d" },
-  entrega: { label: "Entrega combinada", color: "#ff9f43" },
+  entrega: { label: "Entrega combinada", color: "#ffd84d" },
   entregue: { label: "Entrega realizada", color: "#4be38d" },
-  ajuste: { label: "Prazo de ajuste", color: "#ff6b5a" },
-  projeto: { label: "Data do projeto", color: "#b39ddb" },
+  ajuste: { label: "Prazo de ajuste", color: "#ff4fa3" },
+  projeto: { label: "Data do projeto", color: "#887be1" },
   tarefa: { label: "Tarefa / reunião", color: "#f4f4f0" },
 };
 export function calendarItems(

@@ -67,7 +67,7 @@ export function ArtSheet({ store, id, tasks, setTasks, onClose }: { store: Shark
 
 function Milestone({ label, date, note }: { label: string; date?: string; note?: string }) {
   return (
-    <div className={cn("rounded-2xl border p-3", date ? "border-[#1f4a33] bg-[#0d1f15]" : "border-[#262626] bg-[#0b0b0b]")}>
+    <div className={cn("rounded-2xl border p-3", date ? "border-[#1f4a33] bg-[#0d1f15]" : "border-[#222] bg-[#0b0b0b]")}>
       <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#8a8a85]">
         {date ? <CheckCircle2 className="h-3.5 w-3.5 text-[#4be38d]" /> : <Circle className="h-3.5 w-3.5" />} {label}
       </p>
@@ -119,7 +119,7 @@ function Geral({ store, art, onEdit, onMove, onDelete }: { store: SharkStore; ar
               key={s.id}
               disabled={s.id === art.status}
               onClick={() => onMove(s.id)}
-              className={cn("flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold", s.id === art.status ? "border-[#ffffff] bg-[#ffffff] text-[#000000]" : "border-[#2c2c2c] text-[#d6d6d0] hover:bg-[#1c1c1c]")}
+              className={cn("flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold", s.id === art.status ? "border-[#ffffff] bg-[#ffffff] text-[#000000]" : "border-[#222] text-[#d6d6d0] hover:bg-[#1c1c1c]")}
             >
               <i className="h-2 w-2 rounded-full" style={{ background: s.color }} />
               {s.label}
@@ -255,12 +255,12 @@ function Arquivos({ store, art, toast }: { store: SharkStore; art: Art; toast: (
               )}
             </Field>
             <Field label="Responsável">{(id) => <input id={id} value={v.by} onChange={(e) => setV({ ...v, by: e.target.value })} className={inp} />}</Field>
-            <Field label="Arquivo">{(id) => <input id={id} type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className={cn(inp, "py-1.5 file:mr-3 file:rounded-full file:border-0 file:bg-[#262626] file:px-3 file:text-[#f4f4f0]")} />}</Field>
+            <Field label="Arquivo">{(id) => <input id={id} type="file" onChange={(e) => setFile(e.target.files?.[0] ?? null)} className={cn(inp, "py-1.5 file:mr-3 file:rounded-full file:border-0 file:bg-[#222] file:px-3 file:text-[#f4f4f0]")} />}</Field>
             <Field label="ou link externo">{(id) => <input id={id} value={v.url} onChange={(e) => setV({ ...v, url: e.target.value })} placeholder="https://…" className={inp} />}</Field>
             <Field label="O que mudou" className="sm:col-span-2">{(id) => <input id={id} value={v.changes} onChange={(e) => setV({ ...v, changes: e.target.value })} className={inp} />}</Field>
             <Field label="Observações" className="sm:col-span-2">{(id) => <textarea id={id} value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} className={area} />}</Field>
           </div>
-          {err && <p className="text-sm text-[#ff6b5a]">{err}</p>}
+          {err && <p className="text-sm text-[#ff4fa3]">{err}</p>}
           <div className="flex justify-end gap-2">
             <Btn onClick={() => setAdding(false)}>Cancelar</Btn>
             <Btn kind="primary" type="submit" disabled={busy}>
@@ -274,7 +274,7 @@ function Arquivos({ store, art, toast }: { store: SharkStore; art: Art; toast: (
       ) : (
         <ul className="space-y-2">
           {versions.map((x) => (
-            <li key={x.id} className="flex gap-3 rounded-2xl border border-[#262626] bg-[#0b0b0b] p-3">
+            <li key={x.id} className="flex gap-3 rounded-2xl border border-[#222] bg-[#0b0b0b] p-3">
               {x.thumb ? <img src={x.thumb} alt={`Prévia ${vLabel(x.n)}`} className="h-16 w-16 shrink-0 rounded-xl object-cover" /> : <span className="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-[#1c1c1c] text-sm font-extrabold">{vLabel(x.n)}</span>}
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-semibold">
@@ -325,7 +325,7 @@ function Revisoes({ store, art, onMove, toast }: { store: SharkStore; art: Art; 
         ) : (
           <ul className="mt-3 space-y-2">
             {adj.map((x) => (
-              <li key={x.id} className={cn("flex items-start gap-3 rounded-2xl border p-3", x.done ? "border-[#262626] opacity-60" : "border-[#3a2a14] bg-[#160f06]")}>
+              <li key={x.id} className={cn("flex items-start gap-3 rounded-2xl border p-3", x.done ? "border-[#222] opacity-60" : "border-[#3a2a14] bg-[#160f06]")}>
                 <button onClick={() => store.toggleAdjustment(art.id, x.id)} aria-label={x.done ? `Reabrir ajuste ${x.text}` : `Concluir ajuste ${x.text}`} className={cn("mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border", x.done ? "border-[#4be38d] bg-[#4be38d] text-[#000000]" : "border-[#5c5c58]")}>
                   {x.done && <Check className="h-3.5 w-3.5" />}
                 </button>
@@ -388,7 +388,7 @@ function Revisoes({ store, art, onMove, toast }: { store: SharkStore; art: Art; 
         {approvals.length > 0 && (
           <ul className="mt-3 space-y-2">
             {approvals.map((x) => (
-              <li key={x.id} className="flex items-center gap-2 rounded-2xl border border-[#262626] p-3 text-sm">
+              <li key={x.id} className="flex items-center gap-2 rounded-2xl border border-[#222] p-3 text-sm">
                 <Badge tone={x.result === "aprovado" ? "verde" : x.result === "reprovado" ? "vermelho" : x.result === "ajustes" ? "amarelo" : "cinza"}>{x.result}</Badge>
                 <span className="min-w-0 flex-1">
                   {fullDate(x.at)}
@@ -424,7 +424,7 @@ function Historico({ art }: { art: Art }) {
             {art.delivery.formats ? ` · ${art.delivery.formats}` : ""}
           </p>
           {art.delivery.link && (
-            <a href={art.delivery.link} target="_blank" rel="noopener noreferrer" className="block truncate text-sm text-[#6aa8ff] hover:underline">
+            <a href={art.delivery.link} target="_blank" rel="noopener noreferrer" className="block truncate text-sm text-[#9b8cff] hover:underline">
               {art.delivery.link}
             </a>
           )}
@@ -436,7 +436,7 @@ function Historico({ art }: { art: Art }) {
           Registro antigo: foi criado antes do histórico existir. {art.doneAt ? `Consta como entregue em ${fullDate(art.doneAt)}.` : `Entrada em ${fullDate(art.createdAt)}.`}
         </p>
       ) : (
-        <ol className="relative space-y-3 border-l border-[#262626] pl-4">
+        <ol className="relative space-y-3 border-l border-[#222] pl-4">
           {h.map((x, i) => (
             <li key={i} className="relative">
               <i className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full" style={{ background: x.to ? STAGES.find((s) => s.id === x.to)?.color : C.cinza }} />
@@ -483,7 +483,7 @@ function Atividades({ store, art, tasks, setTasks }: { store: SharkStore; art: A
         </form>
         <ul className="mt-3 space-y-2">
           {[...(art.comments ?? [])].reverse().map((c) => (
-            <li key={c.id} className="rounded-2xl border border-[#262626] p-3">
+            <li key={c.id} className="rounded-2xl border border-[#222] p-3">
               <p className="whitespace-pre-line text-sm">{c.text}</p>
               <p className="text-[11px] text-[#8a8a85]">
                 {c.by} · {new Date(c.at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
@@ -504,7 +504,7 @@ function Atividades({ store, art, tasks, setTasks }: { store: SharkStore; art: A
         <ul className="mt-3 space-y-2">
           {tasks.length === 0 && <li className="text-sm text-[#5c5c58]">Nenhuma tarefa vinculada a esta arte.</li>}
           {tasks.map((t) => (
-            <li key={t.id} className="flex items-center gap-3 rounded-2xl border border-[#262626] p-3">
+            <li key={t.id} className="flex items-center gap-3 rounded-2xl border border-[#222] p-3">
               <button
                 onClick={() => setTasks((all) => all.map((x) => (x.id === t.id ? { ...x, done: !x.done, doneAt: x.done ? undefined : new Date().toISOString() } : x)))}
                 aria-label={t.done ? `Reabrir ${t.text}` : `Concluir ${t.text}`}

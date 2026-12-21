@@ -48,9 +48,9 @@ export function Calendario({ store, tasks }: { store: SharkStore; tasks: Task[] 
         open(i);
       }}
       title={`${CAL_KIND[i.kind].label}: ${i.title}`}
-      className={cn("flex w-full min-w-0 items-center gap-1.5 rounded-lg text-left", compact ? "px-1 py-0.5 text-[10px]" : "border border-[#262626] bg-[#0f0f0f] p-2 text-sm hover:bg-[#151515]", i.late && "bg-[#2a1411] text-[#ff8b7d]", i.done && "opacity-50")}
+      className={cn("flex w-full min-w-0 items-center gap-1.5 rounded-lg text-left", compact ? "px-1 py-0.5 text-[10px]" : "border border-[#222] bg-[#0f0f0f] p-2 text-sm hover:bg-[#151515]", i.late && "bg-[#2a1411] text-[#ff8b7d]", i.done && "opacity-50")}
     >
-      <i className="h-2 w-2 shrink-0 rounded-full" style={{ background: i.late ? "#ff6b5a" : CAL_KIND[i.kind].color }} />
+      <i className="h-2 w-2 shrink-0 rounded-full" style={{ background: i.late ? "#ff4fa3" : CAL_KIND[i.kind].color }} />
       <span className="min-w-0 flex-1 truncate">
         {compact ? i.title : (
           <>
@@ -102,7 +102,7 @@ export function Calendario({ store, tasks }: { store: SharkStore; tasks: Task[] 
         </div>
         <h2 className={cn(h2, "capitalize")}>{title}</h2>
         <span className="ml-auto text-xs text-[#8a8a85]">
-          {late > 0 && <b className="text-[#ff6b5a]">{late} atrasado(s)</b>}
+          {late > 0 && <b className="text-[#ff4fa3]">{late} atrasado(s)</b>}
           {late > 0 && soon > 0 && " · "}
           {soon > 0 && <b className="text-[#ffd84d]">{soon} nos próximos 3 dias</b>}
         </span>
@@ -148,7 +148,7 @@ export function Calendario({ store, tasks }: { store: SharkStore; tasks: Task[] 
           </span>
         ))}
         <span className="inline-flex items-center gap-1">
-          <i className="h-2 w-2 rounded-full bg-[#ff6b5a]" /> Atrasado
+          <i className="h-2 w-2 rounded-full bg-[#ff4fa3]" /> Atrasado
         </span>
       </div>
 
@@ -176,9 +176,9 @@ export function Calendario({ store, tasks }: { store: SharkStore; tasks: Task[] 
                   onClick={() => setDay(d)}
                   onKeyDown={(e) => e.key === "Enter" && setDay(d)}
                   aria-label={`${new Date(d + "T12:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}: ${list.length} item(ns)`}
-                  className={cn("min-w-0 cursor-pointer rounded-xl border p-1 text-left", view === "semana" ? "min-h-[160px]" : "min-h-[64px] sm:min-h-[92px]", d === today ? "border-[#ff4d17]" : "border-[#1f1f1f]", out && "opacity-40", hasLate && "bg-[#1a0d0b]", day === d && "ring-1 ring-[#ffffff]")}
+                  className={cn("min-w-0 cursor-pointer rounded-xl border p-1 text-left", view === "semana" ? "min-h-[160px]" : "min-h-[64px] sm:min-h-[92px]", d === today ? "border-[#4be38d]" : "border-[#1f1f1f]", out && "opacity-40", hasLate && "bg-[#1a0d0b]", day === d && "ring-1 ring-[#ffffff]")}
                 >
-                  <span className={cn("block text-[11px] font-bold tabular-nums", d === today ? "text-[#ff4d17]" : "text-[#8a8a85]")}>{Number(d.slice(8))}</span>
+                  <span className={cn("block text-[11px] font-bold tabular-nums", d === today ? "text-[#4be38d]" : "text-[#8a8a85]")}>{Number(d.slice(8))}</span>
                   <div className="mt-0.5 space-y-0.5">
                     <div className="hidden space-y-0.5 sm:block">
                       {list.slice(0, view === "semana" ? 6 : 3).map((i) => (
@@ -188,7 +188,7 @@ export function Calendario({ store, tasks }: { store: SharkStore; tasks: Task[] 
                     {list.length > 0 && (
                       <span className={cn("flex flex-wrap gap-0.5 sm:hidden")}>
                         {list.slice(0, 4).map((i) => (
-                          <i key={i.id} className="h-1.5 w-1.5 rounded-full" style={{ background: i.late ? "#ff6b5a" : CAL_KIND[i.kind].color }} />
+                          <i key={i.id} className="h-1.5 w-1.5 rounded-full" style={{ background: i.late ? "#ff4fa3" : CAL_KIND[i.kind].color }} />
                         ))}
                       </span>
                     )}

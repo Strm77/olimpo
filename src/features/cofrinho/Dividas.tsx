@@ -90,7 +90,7 @@ export function Dividas({ store }: { store: CofrinhoStore }) {
                     {i.settledN}/{d.installments} · faltam {i.remainingN}
                   </dd>
                   <dt className="text-[#8a8a85]">Próxima</dt>
-                  <dd className={cn("text-right tabular-nums", i.next?.late && "text-[#ff6b5a]")}>{i.next ? `${i.next.k}ª · ${shortDate(i.next.due)} · ${fmt(i.parcel)}` : "—"}</dd>
+                  <dd className={cn("text-right tabular-nums", i.next?.late && "text-[#ff4fa3]")}>{i.next ? `${i.next.k}ª · ${shortDate(i.next.due)} · ${fmt(i.parcel)}` : "—"}</dd>
                   <dt className="text-[#8a8a85]">Quitação</dt>
                   <dd className="text-right tabular-nums">{i.payoff ? shortDate(i.payoff) : "quitada"}</dd>
                 </dl>
@@ -258,7 +258,7 @@ function DebtSheet({ store, debt, onClose, onEdit, toast }: { store: CofrinhoSto
                   <span>
                     {k}ª parcela · {shortDate(debtDue(debt, k))}
                   </span>
-                  <span className={cn("tabular-nums", debtDue(debt, k) < today && "text-[#ff6b5a]")}>{fmt(i.parcel)}</span>
+                  <span className={cn("tabular-nums", debtDue(debt, k) < today && "text-[#ff4fa3]")}>{fmt(i.parcel)}</span>
                 </li>
               ))}
             </ul>
@@ -282,7 +282,7 @@ function DebtSheet({ store, debt, onClose, onEdit, toast }: { store: CofrinhoSto
                   aria-label={`Parcela ${k}, ${paid ? "paga" : isAnt ? "antecipada" : late ? "atrasada" : "em aberto"}`}
                   className={cn(
                     "rounded-lg border p-2 text-left text-[11px] transition-colors disabled:cursor-default",
-                    paid ? "border-[#1f4a2f] bg-[#0f2418]" : isAnt ? "border-[#2c2c4a] bg-[#14142a]" : late ? "border-[#5a2a24] bg-[#1d0f0d]" : "border-[#262626] hover:bg-[#1a1a1a]"
+                    paid ? "border-[#1f4a2f] bg-[#0f2418]" : isAnt ? "border-[#2c2c4a] bg-[#14142a]" : late ? "border-[#5a2a24] bg-[#1d0f0d]" : "border-[#222] hover:bg-[#1a1a1a]"
                   )}
                 >
                   <span className="block font-bold">{k}ª</span>
@@ -395,7 +395,7 @@ function Antecipar({ debt, open, parcel, onSave, onCancel }: { debt: Debt; open:
         {k >= 1 && k <= open.length ? `Parcelas ${parcels.join(", ")} de ${debt.name} · valor nominal ${fmt(nominal)}.` : ""} O saldo devedor cai pelo valor nominal das parcelas; do seu saldo sai só o valor pago. Desconto só é registrado se você informar.
       </p>
       {err && (
-        <p role="alert" className="mt-2 text-sm text-[#ff8b7d]">
+        <p role="alert" className="mt-2 text-sm text-[#ff4fa3]">
           {err}
         </p>
       )}
@@ -499,7 +499,7 @@ function DebtForm({ debt, onSave, onCancel }: { debt?: Debt; onSave: (d: Debt, m
         </label>
       </div>
       {err && (
-        <p role="alert" className="mt-2 text-sm text-[#ff8b7d]">
+        <p role="alert" className="mt-2 text-sm text-[#ff4fa3]">
           {err}
         </p>
       )}

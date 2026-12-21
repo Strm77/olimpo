@@ -148,10 +148,10 @@ export function Dashboard({
   const artsOpen = shark.arts.filter((a) => a.status !== "entregue").length;
 
   const tiles = [
-    { label: "Pendentes", value: pending, accent: true },
-    { label: "Concluídas", value: done },
-    { label: "Artes", value: artsOpen },
-    { label: "Atrasadas", value: unified.tasks.filter((t) => !t.done && !!t.due && t.due < new Date().toLocaleDateString("sv-SE")).length },
+    { label: "Pendentes", value: pending, accent: true, alert: false },
+    { label: "Concluídas", value: done, accent: false, alert: false },
+    { label: "Artes", value: artsOpen, accent: false, alert: false },
+    { label: "Atrasadas", accent: false, alert: true, value: unified.tasks.filter((t) => !t.done && !!t.due && t.due < new Date().toLocaleDateString("sv-SE")).length },
   ];
 
   // informação de cada menu nos cartões da lateral
@@ -234,12 +234,12 @@ export function Dashboard({
           fallback={<>
         <div className="grid grid-cols-2 gap-2">
           {tiles.map((t) => (
-            <div key={t.label} className="flex h-[96px] flex-col justify-between rounded-[20px] bg-gradient-to-br from-[#262626] to-[#151515] p-3">
-              <div className="flex items-center gap-2 text-xs text-white/70">
-                <span className={cn("h-3.5 w-3.5 rounded-[4px] border-[1.5px]", t.accent ? "border-acid" : "border-white/40")} />
-                {t.label}
-              </div>
-              <p className="text-right text-3xl font-light">{t.value}</p>
+            <div
+              key={t.label}
+              className={cn("flex h-[96px] flex-col justify-between rounded-[20px] p-3", t.accent ? "bg-acid text-black" : t.alert && t.value ? "bg-[#FF4FA3] text-black" : "border border-[#222] bg-[#121212] text-white")}
+            >
+              <span className={cn("text-[10px] font-extrabold uppercase tracking-[0.16em]", t.accent || (t.alert && t.value) ? "text-black/70" : "text-white/55")}>{t.label}</span>
+              <p className="font-[Archivo,Outfit,sans-serif] text-[40px] font-black leading-[0.85] tracking-[-0.05em]">{t.value}</p>
             </div>
           ))}
         </div>
@@ -264,7 +264,7 @@ export function Dashboard({
                     ? cn("text-white ring-1 ring-indigo-400/30 bg-[radial-gradient(120%_140%_at_0%_0%,#4338ca_0%,#1e1b4b_60%,#0b0a1f_100%)]", on && "ring-2 ring-indigo-300")
                     : on
                       ? "bg-acid text-ink"
-                      : "bg-ink-800 text-white hover:bg-ink-700"
+                      : "border border-[#222] bg-[#121212] text-white hover:bg-[#181818]"
                 )}
               >
                 <div className="flex items-start gap-3">
@@ -316,11 +316,12 @@ export function Dashboard({
   return (
     <div
       className={cn(
-        "theme-lime min-h-full font-outfit transition-colors duration-500", claro ? "fundo-claro bg-[#e6e6e2]" : "bg-[#0a0a0a]",
+        "theme-lime min-h-full font-outfit transition-colors duration-500", claro ? "fundo-claro bg-[#e6e6e2]" : "bg-[#080808]",
         /* margens: no celular o cabeçalho cuida do topo e a barra de abas do rodapé; no modo paisagem respeita a Dynamic Island nas laterais */
         "pb-[calc(var(--tabbar-h)+var(--safe-bottom)+1.25rem)] pl-[max(0.75rem,var(--safe-left))] pr-[max(0.75rem,var(--safe-right))]",
         "md:pb-[max(1rem,var(--safe-bottom))] md:pl-[max(1rem,var(--safe-left))] md:pr-[max(1rem,var(--safe-right))] md:pt-[max(1rem,var(--safe-top))]",
         (active === "stefanini" || active === "stefanini2" || active === "stefanini3") && "accent-stefanini",
+        active === "cofrinho" && "accent-cofrinho",
         active === "shark" && "accent-shark",
         active === "orbital" && "accent-orbital",
         active === "bordo" && "accent-bordo"
@@ -330,7 +331,7 @@ export function Dashboard({
       <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 z-[60] h-[var(--safe-top)] bg-[#070707]" />
       <div className="flex gap-4">
         {/* ---------- painel lateral preto ---------- */}
-        <aside className="sticky top-[max(1rem,var(--safe-top))] hidden h-[calc(100dvh-max(1rem,var(--safe-top))-max(1rem,var(--safe-bottom)))] shrink-0 overflow-hidden rounded-[30px] bg-[#070707] text-white md:flex">
+        <aside className="lateral-lima sticky top-[max(1rem,var(--safe-top))] hidden h-[calc(100dvh-max(1rem,var(--safe-top))-max(1rem,var(--safe-bottom)))] shrink-0 overflow-hidden rounded-[30px] bg-[#070707] text-white md:flex">
           {/* trilho de ícones (rola quando falta altura, como no celular deitado) */}
           <div className="flex w-[76px] flex-col items-center gap-3 overflow-y-auto border-r [&>*]:shrink-0 border-white/10 py-5 [scrollbar-width:none]">
             <img src={logoCoelho} alt="Olimpo" className="mb-1 h-11 w-11 shrink-0 object-contain" draggable={false} />
@@ -395,7 +396,7 @@ export function Dashboard({
         </aside>
 
         {/* ---------- área principal clara ---------- */}
-        <div className="flex min-w-0 flex-1 flex-col estilo-tarefas md:rounded-[30px] md:border md:border-[#1c1c1c] md:bg-[#080808] md:p-6 md:shadow-[0_30px_80px_-40px_rgba(0,0,0,0.8)]">
+        <div className="flex min-w-0 flex-1 flex-col estilo-tarefas md:rounded-[30px] md:border md:border-[#1a1a1a] md:bg-[#080808] md:p-6">
           {/* celular: barra superior preta e fixa (abaixo da Dynamic Island); computador: cabeçalho claro de sempre */}
           <header
             className={cn(
@@ -411,7 +412,7 @@ export function Dashboard({
                   onClick={() => setActive("home")}
                   aria-label="Voltar para a Home"
                   title="Voltar para a Home"
-                  className="hidden h-12 w-12 shrink-0 place-items-center rounded-full border border-[#262626] bg-[#121212] text-[#f4f4f0] transition-colors hover:bg-[#1b1b1b] md:grid"
+                  className="hidden h-12 w-12 shrink-0 place-items-center rounded-full border border-[#222] bg-[#121212] text-[#f4f4f0] transition-colors hover:bg-[#1b1b1b] md:grid"
                 >
                   <ArrowLeft className="h-[18px] w-[18px]" />
                 </button>
@@ -423,14 +424,14 @@ export function Dashboard({
                 </p>
                 <h1 className="truncate text-[26px] font-light leading-tight tracking-tight md:py-1 md:text-[clamp(48px,5.2vw,76px)] md:font-black md:leading-[0.85] md:tracking-[-0.065em]">
                   {current.label}
-                  <span aria-hidden className="ml-[0.04em] hidden h-[0.2em] w-[0.2em] bg-[#ff6a2b] md:inline-block" />
+                  <span aria-hidden className="ml-[0.04em] hidden h-[0.2em] w-[0.2em] bg-acid md:inline-block" />
                 </h1>
                 <p className="hidden truncate text-[15px] font-semibold text-[#8a8a85] md:mt-1 md:block">{current.description}</p>
               </div>
               {isHome && (
                 <button
                   onClick={() => document.getElementById("lola")?.scrollIntoView({ behavior: "smooth", block: "start" })}
-                  className="hidden h-12 shrink-0 items-center gap-2 rounded-full border border-[#262626] bg-[#121212] pl-1.5 pr-5 text-sm font-extrabold text-[#f4f4f0] transition-colors hover:bg-[#1b1b1b] md:flex"
+                  className="hidden h-12 shrink-0 items-center gap-2 rounded-full border border-[#222] bg-[#121212] pl-1.5 pr-5 text-sm font-extrabold text-[#f4f4f0] transition-colors hover:bg-[#1b1b1b] md:flex"
                 >
                   <img src={logoCoelho} alt="" aria-hidden className="h-9 w-9 object-contain" draggable={false} /> Resumo da Lola
                 </button>
@@ -449,18 +450,18 @@ export function Dashboard({
               </button>
               <ModeToggle adaptive locked={locked} onLock={lockToggle} onChill={() => setGlass("chill")} />
               <BgSwitch value={fundo} onChange={setFundo} className="max-md:hidden" />
-              <button onClick={openSearch} aria-label="Buscar (Ctrl+K)" title="Buscar (Ctrl+K)" className="relative hidden h-11 w-11 place-items-center rounded-full border border-[#262626] bg-[#121212] text-[#c9c9c4] hover:text-white lg:grid">
+              <button onClick={openSearch} aria-label="Buscar (Ctrl+K)" title="Buscar (Ctrl+K)" className="relative hidden h-11 w-11 place-items-center rounded-full border border-[#222] bg-[#121212] text-[#c9c9c4] hover:text-white lg:grid">
                 <Search className="h-4 w-4" />
               </button>
-              <button onClick={() => setNotifOpen(true)} aria-label={`Notificações${unread ? ` (${unread} não lidas)` : ""}`} className="relative hidden h-11 w-11 place-items-center rounded-full border border-[#262626] bg-[#121212] text-[#c9c9c4] hover:text-white md:grid">
+              <button onClick={() => setNotifOpen(true)} aria-label={`Notificações${unread ? ` (${unread} não lidas)` : ""}`} className="relative hidden h-11 w-11 place-items-center rounded-full border border-[#222] bg-[#121212] text-[#c9c9c4] hover:text-white md:grid">
                 <Bell className="h-4 w-4" />
-                {unread > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#ff4d17] px-1 text-[10px] font-black text-black ring-2 ring-[#080808]">{unread > 9 ? "9+" : unread}</span>}
+                {unread > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#FF4FA3] px-1 text-[10px] font-black text-black ring-2 ring-[#080808]">{unread > 9 ? "9+" : unread}</span>}
               </button>
               <button
                 onClick={() => setActive("perfil")}
                 aria-label="Abrir meu perfil"
                 aria-current={active === "perfil" ? "page" : undefined}
-                className="flex items-center gap-2.5 rounded-full bg-white/10 p-0.5 transition-colors md:border md:border-[#262626] md:bg-[#121212] md:p-1 md:hover:bg-[#1b1b1b] lg:pr-3"
+                className="flex items-center gap-2.5 rounded-full bg-white/10 p-0.5 transition-colors md:border md:border-[#222] md:bg-[#121212] md:p-1 md:hover:bg-[#1b1b1b] lg:pr-3"
               >
                 <Avatar user={account} className="h-9 w-9 md:h-8 md:w-8" />
                 <span className="hidden text-left leading-tight lg:block">
@@ -468,7 +469,7 @@ export function Dashboard({
                   <span className="block max-w-[140px] truncate text-xs font-bold text-[#f4f4f0]">{user.name}</span>
                 </span>
               </button>
-              <Button variant="dark" onClick={onLogout} title="Sair" className="h-10 w-10 bg-white/10 px-0 md:h-11 md:w-11 md:border md:border-[#262626] md:bg-[#121212] md:hover:bg-[#1b1b1b]">
+              <Button variant="dark" onClick={onLogout} title="Sair" className="h-10 w-10 bg-white/10 px-0 md:h-11 md:w-11 md:border md:border-[#222] md:bg-[#121212] md:hover:bg-[#1b1b1b]">
                 <LogOut /> <span className="sr-only">Sair</span>
               </Button>
             </div>
@@ -495,9 +496,9 @@ export function Dashboard({
             </div>
           )}
 
-          <main key={active} className={cn("conteudo-escuro relative flex-1 rounded-[30px] animate-in fade-in slide-in-from-bottom-2 duration-300", isHome ? "" : "bg-[#0d0d0d] md:border md:border-[#1c1c1c]", isLocked && "min-h-[560px] overflow-hidden")}>
+          <main key={active} className={cn("conteudo-escuro relative flex-1 rounded-[30px] animate-in fade-in slide-in-from-bottom-2 duration-300", "bg-[#080808]", isLocked && "min-h-[560px] overflow-hidden")}>
             {/* o conteúdo continua atrás do vidro, só que embaçado e sem interação */}
-            <div className={isHome ? "" : "p-3 sm:p-6"} aria-hidden={isLocked || undefined} {...(isLocked ? { inert: "" } : {})}>
+            <div aria-hidden={isLocked || undefined} {...(isLocked ? { inert: "" } : {})}>
               {isLocked && active === "perfil" ? <div className="h-[560px]" /> : content[active]}
             </div>
             {isLocked && (
@@ -515,7 +516,7 @@ export function Dashboard({
       </div>
 
       {/* ---------- celular: barra de abas inferior (acima do indicador Home) ---------- */}
-      <nav aria-label="Menus" className="mobile-tabbar pointer-events-none fixed inset-x-0 bottom-0 z-40 pb-[max(0.5rem,var(--safe-bottom))] pl-[max(0.75rem,var(--safe-left))] pr-[max(0.75rem,var(--safe-right))] md:hidden">
+      <nav aria-label="Menus" className="lateral-lima mobile-tabbar pointer-events-none fixed inset-x-0 bottom-0 z-40 pb-[max(0.5rem,var(--safe-bottom))] pl-[max(0.75rem,var(--safe-left))] pr-[max(0.75rem,var(--safe-right))] md:hidden">
         <div className="pointer-events-auto mx-auto flex h-[var(--tabbar-h)] max-w-xl items-stretch gap-0.5 rounded-[28px] bg-[#070707]/95 p-1.5 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.55)] ring-1 ring-white/10 backdrop-blur-xl">
           {VISIBLE_MENUS.map((m) => {
             const on = m.id === active;
@@ -591,7 +592,7 @@ export function Dashboard({
 
       {/* celular/tablet pequeno: o painel detalhado abre como gaveta (fecha com toque fora, Esc ou deslizando para a esquerda) */}
       {drawer && (
-        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Painel">
+        <div className="lateral-lima fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Painel">
           <button aria-label="Fechar painel" data-no-press onClick={() => setDrawer(false)} className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-in fade-in duration-200" />
           <div
             onTouchStart={(e) => (swipe.current = e.touches[0].clientX)}

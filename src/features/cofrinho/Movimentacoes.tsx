@@ -68,7 +68,7 @@ export function Movimentacoes({ store }: { store: CofrinhoStore }) {
           <div className="min-w-0">
             <h2 className={h2}>Movimentações</h2>
             <p className={sub}>
-              Entradas {fmt(entradas)} · saídas {fmt(saidas)} · resultado <b className={entradas - saidas < 0 ? "text-[#ff6b5a]" : "text-[#f4f4f0]"}>{fmt(entradas - saidas)}</b>
+              Entradas {fmt(entradas)} · saídas {fmt(saidas)} · resultado <b className={entradas - saidas < 0 ? "text-[#ff4fa3]" : "text-[#f4f4f0]"}>{fmt(entradas - saidas)}</b>
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -141,7 +141,7 @@ export function Movimentacoes({ store }: { store: CofrinhoStore }) {
           {filtered.length === 0 && <Empty>Nenhuma movimentação neste filtro.</Empty>}
           {filtered.map((r) => (
             <li key={r.key} className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border px-3 py-2", r.previsto ? "border-dashed border-[#2c4a6e]" : "border-[#1f1f1f] bg-[#151515]")}>
-              <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-full", r.kind === "meta" ? "bg-[#1d1d2e] text-[#9b8cff]" : r.amount > 0 ? "bg-[#0f2418] text-[#4be38d]" : "bg-[#2a1411] text-[#ff6b5a]")}>
+              <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-full", r.kind === "meta" ? "bg-[#1d1d2e] text-[#9b8cff]" : r.amount > 0 ? "bg-[#0f2418] text-[#4be38d]" : "bg-[#2a1411] text-[#ff4fa3]")}>
                 {r.kind === "meta" ? <PiggyBank className="h-4 w-4" /> : r.amount > 0 ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
               </span>
               <div className="min-w-0 flex-1">
@@ -153,7 +153,7 @@ export function Movimentacoes({ store }: { store: CofrinhoStore }) {
                 </p>
                 {r.raw && "notes" in r.raw && r.raw.notes && <p className="text-xs text-[#5c5c58]">{r.raw.notes}</p>}
               </div>
-              <span className={cn("font-extrabold tabular-nums", r.previsto ? "text-[#6aa8ff]" : r.kind === "meta" ? "text-[#9b8cff]" : r.amount > 0 ? "text-[#4be38d]" : "text-[#f4f4f0]")}>
+              <span className={cn("font-extrabold tabular-nums", r.previsto ? "text-[#9b8cff]" : r.kind === "meta" ? "text-[#9b8cff]" : r.amount > 0 ? "text-[#4be38d]" : "text-[#f4f4f0]")}>
                 {r.amount > 0 ? "+" : "−"} {fmt(Math.abs(r.amount))}
               </span>
               <div className="flex gap-1">
@@ -300,7 +300,7 @@ function MoveForm({ store, kind, item, dup, onDone }: { store: CofrinhoStore; ki
             <div className="flex items-center gap-2">
               <input value={reps} onChange={(e) => setReps(e.target.value)} disabled={forever} inputMode="numeric" className={inp} aria-label="Repetições" />
               <label className="flex shrink-0 items-center gap-1 text-xs text-[#bdbdb8]">
-                <input type="checkbox" checked={forever} onChange={(e) => setForever(e.target.checked)} className="accent-[#ff4d17]" /> sem fim
+                <input type="checkbox" checked={forever} onChange={(e) => setForever(e.target.checked)} className="accent-[#ffd84d]" /> sem fim
               </label>
             </div>
           </div>
@@ -316,7 +316,7 @@ function MoveForm({ store, kind, item, dup, onDone }: { store: CofrinhoStore; ki
         </p>
       )}
       {err && (
-        <p role="alert" className="mt-2 text-sm text-[#ff8b7d]">
+        <p role="alert" className="mt-2 text-sm text-[#ff4fa3]">
           {err}
         </p>
       )}

@@ -143,7 +143,7 @@ export function useCtrlK(onOpen: () => void) {
 
 /* =============================== notificações =============================== */
 const TONE = {
-  late: { icon: AlertTriangle, cls: "text-[#ff6b5a]", label: "Atrasado" },
+  late: { icon: AlertTriangle, cls: "text-[#ff4fa3]", label: "Atrasado" },
   soon: { icon: Clock3, cls: "text-[#ffd84d]", label: "Prazo próximo" },
   info: { icon: CalendarClock, cls: "text-[#9b8cff]", label: "Novo" },
 };
@@ -184,7 +184,7 @@ export function NotificationCenter({
         className="absolute right-3 top-16 flex max-h-[75vh] w-[min(400px,calc(100vw-24px))] flex-col overflow-hidden rounded-[22px] border border-[#2a2a2a] bg-[#121212] text-[#f4f4f0] shadow-2xl md:right-8 md:top-24"
       >
         <div className="flex items-center gap-2 border-b border-[#262626] px-4 py-3">
-          <Bell className="h-4 w-4 text-[#ff4d17]" />
+          <Bell className="h-4 w-4 text-[#d6f35b]" />
           <p className="flex-1 text-sm font-extrabold">Notificações</p>
           {unread.length > 0 && (
             <button onClick={() => setRead([...new Set([...read, ...items.map((n) => n.id)])])} className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-[#c9c9c4] hover:bg-[#1f1f1f]">

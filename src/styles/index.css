@@ -169,14 +169,14 @@ html[data-keyboard] .mobile-tabbar { transform: translateY(calc(100% + 40px)); p
   --acid-soft: 238 248 200;
 }
 .accent-stefanini {
-  --acid: 107 147 255;
-  --acid-600: 84 126 245;
-  --acid-soft: 223 231 255;
+  --acid: 155 140 255;   /* #9B8CFF lavanda */
+  --acid-600: 136 123 225; /* #887BE1 */
+  --acid-soft: 198 189 255; /* #C6BDFF */
 }
 .accent-orbital {
-  --acid: 129 140 248;
-  --acid-600: 99 102 241;
-  --acid-soft: 224 231 255;
+  --acid: 155 140 255;
+  --acid-600: 136 123 225;
+  --acid-soft: 198 189 255;
 }
 /* respostas do Orbital (markdown) */
 .orbital-md { line-height: 1.6; overflow-wrap: anywhere; }
@@ -194,16 +194,23 @@ html[data-keyboard] .mobile-tabbar { transform: translateY(calc(100% + 40px)); p
 .orbital-md th, .orbital-md td { border: 1px solid #e2e1db; padding: 6px 8px; text-align: left; vertical-align: top; }
 .orbital-md th { background: #efeee8; font-weight: 500; }
 .orbital-md hr { border: 0; border-top: 1px solid #e2e1db; }
-/* Diário: dourado do logo da tela de login */
+/* Diário: rosa-choque */
 .accent-bordo {
-  --acid: 233 196 90;
-  --acid-600: 212 167 58;
-  --acid-soft: 250 238 200;
+  --acid: 255 79 163;   /* #FF4FA3 */
+  --acid-600: 243 86 174; /* #F356AE */
+  --acid-soft: 255 184 218;
 }
+/* Shark: verde-menta */
 .accent-shark {
-  --acid: 169 139 245;
-  --acid-600: 150 116 237;
-  --acid-soft: 236 228 255;
+  --acid: 75 227 141;   /* #4BE38D */
+  --acid-600: 60 205 124;
+  --acid-soft: 166 244 198;
+}
+/* Cofrinho: amarelo (área Pessoal) */
+.accent-cofrinho {
+  --acid: 255 216 77;   /* #FFD84D */
+  --acid-600: 240 198 52;
+  --acid-soft: 255 233 154;
 }
 
 /* ================= Tema claro do painel (preto, verde-limão e branco) ================= */
@@ -247,16 +254,22 @@ html[data-keyboard] .mobile-tabbar { transform: translateY(calc(100% + 40px)); p
   --muted-foreground: 60 2% 53%;
   --accent: 0 0% 11%;
   --accent-foreground: 60 10% 95%;
-  --border: 0 0% 15%;
-  --input: 0 0% 15%;
+  --border: 0 0% 13%;
+  --input: 0 0% 13%;
   font-family: "Archivo", "Outfit", system-ui, sans-serif;
   color: #f4f4f0;
   color-scheme: dark;
 }
-.theme-lime:not(.accent-stefanini):not(.accent-shark):not(.accent-orbital):not(.accent-bordo) .conteudo-escuro {
-  --acid: 255 106 43;
-  --acid-600: 255 77 23;
-  --acid-soft: 74 36 22;
+.theme-lime:not(.accent-stefanini):not(.accent-shark):not(.accent-orbital):not(.accent-bordo):not(.accent-cofrinho) .conteudo-escuro {
+  --acid: 214 243 91;   /* #D6F35B */
+  --acid-600: 195 227 63;
+  --acid-soft: 236 248 190;
+}
+/* a lateral fica sempre com o verde-limão no item ativo */
+.lateral-lima {
+  --acid: 214 243 91;
+  --acid-600: 195 227 63;
+  --acid-soft: 236 248 190;
 }
 
 /* tipografia: títulos e números pesados e apertados, como na aba Tarefas */
@@ -278,7 +291,10 @@ html[data-keyboard] .mobile-tabbar { transform: translateY(calc(100% + 40px)); p
 .conteudo-escuro :is(.hover\:bg-white, .hover\:bg-neutral-50, .hover\:bg-neutral-100, .hover\:bg-\[\#efefea\], .hover\:bg-\[\#f2f2ee\], .hover\:bg-\[\#f6f6f3\]):hover { background-color: #222; }
 .conteudo-escuro .hover\:bg-neutral-200:hover { background-color: #2a2a2a; }
 /* cartões brancos com sombra viram cartões com linha, como os da aba Tarefas */
-.conteudo-escuro .bg-white:is([class*="rounded-["], .rounded-2xl, .rounded-3xl) { border: 1px solid #262626; box-shadow: none; }
+.conteudo-escuro .bg-white:is([class*="rounded-["], .rounded-2xl, .rounded-3xl) { border: 1px solid #222; box-shadow: none; }
+/* bento: sem sombras nos cartões, cantos bem arredondados */
+.conteudo-escuro :is([class*="shadow-["], .shadow, .shadow-sm, .shadow-md, .shadow-lg):not([role=dialog]):not([role=menu]):not([role=listbox]):not(.fixed):not(.absolute) { box-shadow: none; }
+.conteudo-escuro .rounded-2xl:not(button):not(input):not(select):not(textarea) { border-radius: 20px; }
 
 /* textos */
 .conteudo-escuro .text-ink { color: #f4f4f0; }
@@ -294,7 +310,7 @@ html[data-keyboard] .mobile-tabbar { transform: translateY(calc(100% + 40px)); p
 .conteudo-escuro .placeholder\:text-neutral-400::placeholder { color: #6f6f6b; }
 
 /* bordas e anéis */
-.conteudo-escuro :is(.border-neutral-100, .border-neutral-200) { border-color: #262626; }
+.conteudo-escuro :is(.border-neutral-100, .border-neutral-200) { border-color: #222; }
 .conteudo-escuro .border-neutral-300 { border-color: #333; }
 .conteudo-escuro :is(.border-ink, .border-black) { border-color: rgb(244 244 240 / 0.6); }
 .conteudo-escuro :is(.border-black\/5, .border-black\/10, .border-ink\/10) { border-color: #262626; }
@@ -311,7 +327,7 @@ html[data-keyboard] .mobile-tabbar { transform: translateY(calc(100% + 40px)); p
 .conteudo-escuro :is(.btn-escuro, .btn-lima, .btn-claro) { font-weight: 800; }
 .conteudo-escuro .btn-escuro { background-color: #f4f4f0; color: #000 !important; }
 .conteudo-escuro .btn-escuro:hover { background-color: #fff; }
-.conteudo-escuro .btn-lima { background-color: #ff6a2b; color: #000 !important; }
-.conteudo-escuro .btn-lima:hover { background-color: #ff7f47; }
-.conteudo-escuro .btn-claro { background-color: #1b1b1b; border-color: #262626; color: #f4f4f0; }
+.conteudo-escuro .btn-lima { background-color: rgb(var(--acid)); color: #000 !important; }
+.conteudo-escuro .btn-lima:hover { background-color: rgb(var(--acid-600)); }
+.conteudo-escuro .btn-claro { background-color: #161616; border-color: #222; color: #f4f4f0; }
 .conteudo-escuro .btn-claro:hover { background-color: #242424; }

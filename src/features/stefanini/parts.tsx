@@ -470,7 +470,7 @@ export function OppCard({ opp, client, onEdit, onStage, onOpenClient }: { opp: O
         <div className="min-w-0">
           <p className="font-medium leading-snug">{opp.title}</p>
           {client && (
-            <button onClick={onOpenClient} className="mt-0.5 text-xs text-[#2147c9] underline-offset-2 hover:underline">
+            <button onClick={onOpenClient} className="mt-0.5 text-xs text-[#9B8CFF] underline-offset-2 hover:underline">
               {client.name}
             </button>
           )}

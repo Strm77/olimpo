@@ -76,7 +76,7 @@ export const norm = (s?: string) =>
 
 /* ======================= Clientes ======================= */
 export const CLIENT_STATUS = {
-  prospect: { label: "Prospect", cls: "bg-sky-100 text-sky-800" },
+  prospect: { label: "Prospect", cls: "bg-[#C6BDFF] text-black" },
   ativo: { label: "Ativo", cls: "bg-emerald-100 text-emerald-800" },
   em_risco: { label: "Em risco", cls: "bg-amber-100 text-amber-800" },
   inativo: { label: "Inativo", cls: "bg-neutral-200 text-neutral-600" },
@@ -162,7 +162,7 @@ export const clientName = (c?: Client | null) => (c ? c.fantasia || c.nome : "Cl
 /* ======================= Contatos / organograma ======================= */
 export const IMPORTANCIA = {
   baixa: { label: "Baixa", cls: "bg-neutral-200 text-neutral-600" },
-  media: { label: "Média", cls: "bg-sky-100 text-sky-800" },
+  media: { label: "Média", cls: "bg-[#C6BDFF] text-black" },
   alta: { label: "Alta", cls: "bg-amber-100 text-amber-800" },
   critica: { label: "Crítica", cls: "bg-rose-100 text-rose-800" },
 } as const;
@@ -246,7 +246,7 @@ export const currentVersion = (d: Doc) => d.versoes[d.versoes.length - 1];
 export type AnalysisResult = "pendente" | "em_analise" | "go" | "nogo";
 export const RESULT: Record<AnalysisResult, { label: string; cls: string }> = {
   pendente: { label: "Pendente", cls: "bg-neutral-200 text-neutral-700" },
-  em_analise: { label: "Em análise", cls: "bg-sky-100 text-sky-800" },
+  em_analise: { label: "Em análise", cls: "bg-[#C6BDFF] text-black" },
   go: { label: "GO", cls: "bg-emerald-500 text-white" },
   nogo: { label: "NO GO", cls: "bg-rose-600 text-white" },
 };
@@ -404,7 +404,7 @@ export const emptyDeal = (clientId: Id, responsavel = "", tipo: Sector = "public
 export const ACT_TYPES = ["Tarefa", "Reunião", "Ligação", "E-mail", "Visita", "Anotação", "Acompanhamento", "Compromisso"];
 export const ACT_STATUS = {
   pendente: { label: "Pendente", cls: "bg-amber-100 text-amber-800" },
-  andamento: { label: "Em andamento", cls: "bg-sky-100 text-sky-800" },
+  andamento: { label: "Em andamento", cls: "bg-[#C6BDFF] text-black" },
   concluida: { label: "Concluída", cls: "bg-emerald-100 text-emerald-800" },
   cancelada: { label: "Cancelada", cls: "bg-neutral-200 text-neutral-500 line-through" },
 } as const;

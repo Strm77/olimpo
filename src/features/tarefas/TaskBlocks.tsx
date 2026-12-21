@@ -44,32 +44,32 @@ export const TASK_GROUPS: Record<
   pessoal: {
     label: "Pessoal",
     hint: "Suas tarefas do dia a dia",
-    block: "bg-acid text-ink",
-    soft: "bg-white/55 hover:bg-white/80",
-    check: "border-ink bg-ink text-acid",
-    button: "bg-ink text-acid hover:bg-ink-700",
-    dot: "bg-acid",
-    ring: "focus-visible:ring-ink/40",
+    block: "bg-[#ffd84d] text-black",
+    soft: "bg-black/10 hover:bg-black/15",
+    check: "border-black bg-black text-[#ffd84d]",
+    button: "bg-black text-[#ffd84d] hover:bg-[#1a1a1a]",
+    dot: "bg-[#ffd84d]",
+    ring: "focus-visible:ring-black/40",
   },
   stefanini: {
     label: "Stefanini",
     hint: "Tarefas do trabalho na Stefanini",
-    block: "bg-[#3b6cf6] text-white",
-    soft: "bg-white/15 hover:bg-white/25",
-    check: "border-white bg-white text-[#3b6cf6]",
-    button: "bg-white text-[#2147c9] hover:bg-white/90",
-    dot: "bg-[#3b6cf6]",
-    ring: "focus-visible:ring-white/60",
+    block: "bg-[#9b8cff] text-black",
+    soft: "bg-black/10 hover:bg-black/15",
+    check: "border-black bg-black text-[#9b8cff]",
+    button: "bg-black text-[#9b8cff] hover:bg-[#1a1a1a]",
+    dot: "bg-[#9b8cff]",
+    ring: "focus-visible:ring-black/40",
   },
   shark: {
     label: "Shark",
     hint: "Tarefas dos projetos de design",
-    block: "bg-[#7c4ddb] text-white",
-    soft: "bg-white/15 hover:bg-white/25",
-    check: "border-white bg-white text-[#7c4ddb]",
-    button: "bg-white text-[#5b2fb8] hover:bg-white/90",
-    dot: "bg-[#7c4ddb]",
-    ring: "focus-visible:ring-white/60",
+    block: "bg-[#4be38d] text-black",
+    soft: "bg-black/10 hover:bg-black/15",
+    check: "border-black bg-black text-[#4be38d]",
+    button: "bg-black text-[#4be38d] hover:bg-[#1a1a1a]",
+    dot: "bg-[#4be38d]",
+    ring: "focus-visible:ring-black/40",
   },
 };
 
@@ -99,15 +99,15 @@ export function TaskBlock({
   };
 
   return (
-    <section data-group={group} className={cn("flex flex-col rounded-[26px] p-5", g.block, className)}>
+    <section data-group={group} className={cn("flex flex-col rounded-[24px] p-5", g.block, className)}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-2xl font-light">{g.label}</p>
-          <p className="text-sm opacity-70">
+          <p className="text-[26px] font-black leading-none tracking-[-0.04em]">{g.label}</p>
+          <p className="mt-1 text-xs font-semibold opacity-70">
             {g.hint} · {done} de {list.length}
           </p>
         </div>
-        <span className="shrink-0 rounded-full bg-black/10 px-3 py-1 text-sm font-medium tabular-nums">{pct}%</span>
+        <span className="shrink-0 text-[34px] font-black leading-none tracking-[-0.05em] tabular-nums">{pct}%</span>
       </div>
 
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-black/10">

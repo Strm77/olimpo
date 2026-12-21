@@ -112,7 +112,7 @@ export function Entregas({ store }: { store: SharkStore }) {
                 </p>
                 <ul className="grid gap-2 md:grid-cols-2">
                   {items.map((a) => (
-                    <li key={a.id} className="flex items-center gap-3 rounded-2xl border border-[#262626] bg-[#0f0f0f] p-2.5">
+                    <li key={a.id} className="flex items-center gap-3 rounded-2xl border border-[#222] bg-[#0f0f0f] p-2.5">
                       <Thumb art={a} color={clients.find((c) => c.id === a.clientId)?.color} className="h-11 w-11 shrink-0" />
                       <button onClick={() => store.setOpenArt(a.id)} className="min-w-0 flex-1 text-left">
                         <span className="block truncate text-sm font-semibold">{artLabel(a)}</span>
@@ -123,7 +123,7 @@ export function Entregas({ store }: { store: SharkStore }) {
                       </button>
                       {!a.delivery && <Badge tone="cinza">antigo</Badge>}
                       {a.delivery?.link && (
-                        <a href={a.delivery.link} target="_blank" rel="noopener noreferrer" aria-label={`Abrir link da entrega de ${artLabel(a)}`} className="grid h-8 w-8 place-items-center rounded-full border border-[#2c2c2c] hover:bg-[#1c1c1c]">
+                        <a href={a.delivery.link} target="_blank" rel="noopener noreferrer" aria-label={`Abrir link da entrega de ${artLabel(a)}`} className="grid h-8 w-8 place-items-center rounded-full border border-[#222] hover:bg-[#1c1c1c]">
                           <ExternalLink className="h-4 w-4" />
                         </a>
                       )}

@@ -1,41 +1,23 @@
 /**
- * Home — centro de comando do Olimpo.
- * Lola (leitura do dia com dados reais), Meu Dia, prioridades, projetos Shark, comercial Stefanini, agenda e indicadores.
- * Não mostra informações financeiras pessoais (Cofrinho). Tudo vem dos módulos; nada é fictício.
+ * Home — centro de comando do Olimpo, em bento grid (mesmo visual da aba Tarefas).
+ * Pouco texto: números grandes, blocos de cor por área e listas curtas.
+ * Lola (robozinho + leitura do dia), contadores do dia, áreas, próximas tarefas, agenda,
+ * comercial Stefanini, projetos Shark e produtividade. Não mostra dados financeiros (Cofrinho).
+ * Tudo vem dos módulos; nada é fictício.
  */
 import { useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import {
-  AlertTriangle,
-  ArrowDown,
-  ArrowUp,
-  ArrowUpRight,
-  Bell,
-  CalendarClock,
-  Check,
-  ChevronDown,
-  Eye,
-  EyeOff,
-  LayoutGrid,
-  ListChecks,
-  Plus,
-  Rows3,
-  Search,
-  SlidersHorizontal,
-  Sparkles,
-  Undo2,
-  X,
-} from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpRight, Bell, Check, ChevronDown, Eye, EyeOff, LayoutGrid, ListChecks, Plus, Rows3, Search, SlidersHorizontal, Undo2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { usePersisted } from "@/lib/storage";
+import { save, usePersisted } from "@/lib/storage";
+import { BN, Bento, Big, GradBar, Label, Tag, Tile } from "@/components/bento";
 import type { UserAccount } from "@/features/auth/AuthCard";
 import { RobotStage, isChristmasSeason, type RobotMessage } from "@/features/lola/RobotStage";
 import type { SharkStore } from "@/features/shark/Shark";
 import type { CrmStore } from "@/features/stefanini2/crm/store";
 import { money } from "@/features/stefanini2/crm/model";
 import type { Task, TaskGroup } from "@/features/tarefas/TaskBlocks";
-import { daysUntil, longDue, relDue, toYmd, addDays } from "@/features/tarefas/logic";
+import { daysUntil, isLate, longDue, relDue, toYmd, addDays } from "@/features/tarefas/logic";
 import {
-  AGENDA_KIND,
   DAY_FILTERS,
   buildAgenda,
   byPriority,
@@ -55,26 +37,22 @@ import {
 import { QUICK_ACTIONS, type QuickId } from "./nav";
 
 /* ---------------- identidade (mesma da tela de Tarefas) ---------------- */
-const AREA: Record<TaskGroup, { label: string; main: string; light: string }> = {
-  stefanini: { label: "Stefanini", main: "#9b8cff", light: "#c6bdff" },
-  shark: { label: "Shark", main: "#4be38d", light: "#a6f4c6" },
-  pessoal: { label: "Pessoal", main: "#ffd84d", light: "#ffe99a" },
+const AREA: Record<TaskGroup, { label: string; main: string; light: string; tone: "lav" | "mint" | "yellow" }> = {
+  stefanini: { label: "Stefanini", main: BN.lav, light: BN.lavLight, tone: "lav" },
+  shark: { label: "Shark", main: BN.mint, light: BN.mintLight, tone: "mint" },
+  pessoal: { label: "Pessoal", main: BN.yellow, light: BN.yellowLight, tone: "yellow" },
 };
-const ORANGE = "#ff4d17";
-const LATE = "#ff6b5a";
-const card = "rounded-[24px] border border-[#262626] bg-[#121212] text-[#f4f4f0]";
-const eyebrow = "text-[11px] font-bold uppercase tracking-[0.14em] text-[#8a8a85]";
 const PRIO_LABEL = { alta: "Alta", media: "Média", baixa: "Baixa" } as const;
 
-/* ---------------- seções e personalização ---------------- */
+/* ---------------- seções e personalização (mesma chave de antes) ---------------- */
 type SectionId = "lola" | "dia" | "shark" | "stefanini" | "agenda" | "indicadores";
-const SECTIONS: { id: SectionId; label: string; wide: boolean }[] = [
-  { id: "lola", label: "Lola — assistente", wide: true },
-  { id: "dia", label: "Meu Dia e prioridades", wide: true },
-  { id: "agenda", label: "Agenda", wide: false },
-  { id: "stefanini", label: "Gestão comercial Stefanini", wide: false },
-  { id: "shark", label: "Projetos Shark", wide: false },
-  { id: "indicadores", label: "Indicadores de produtividade", wide: false },
+const SECTIONS: { id: SectionId; label: string }[] = [
+  { id: "lola", label: "Lola e contadores do dia" },
+  { id: "dia", label: "Áreas e próximas tarefas" },
+  { id: "agenda", label: "Agenda" },
+  { id: "stefanini", label: "Comercial Stefanini" },
+  { id: "shark", label: "Projetos Shark" },
+  { id: "indicadores", label: "Produtividade" },
 ];
 interface Prefs {
   order: SectionId[];
@@ -84,7 +62,6 @@ interface Prefs {
 const DEFAULT_PREFS: Prefs = { order: SECTIONS.map((s) => s.id), hidden: [], compact: false };
 
 export function Home({
-  user,
   tasks,
   setTasks,
   crm,
@@ -130,64 +107,69 @@ export function Home({
     }
   };
   const complete = (t: Task) => patch(t, { done: true, doneAt: new Date().toISOString() }, `“${t.text}” concluída`);
+  /* abre o menu Tarefas já na área escolhida */
+  const goArea = (g: TaskGroup) => {
+    save("tarefas:area", g);
+    go({ t: "tarefas" });
+  };
 
   const visible = prefs.order.filter((id) => !prefs.hidden.includes(id));
+  const c = prefs.compact;
   const sectionNode: Record<SectionId, ReactNode> = {
-    lola: <LolaSection key="lola" lola={lola} messages={messages} compact={prefs.compact} user={user} go={go} tasks={tasks} complete={complete} />,
-    dia: <MeuDia key="dia" tasks={tasks} crm={crm} patch={patch} complete={complete} go={go} compact={prefs.compact} quick={quick} />,
-    agenda: <Agenda key="agenda" items={agenda} go={go} compact={prefs.compact} />,
-    stefanini: <Stefanini key="stefanini" crm={crm} go={go} compact={prefs.compact} />,
-    shark: <Shark key="shark" shark={shark} go={go} compact={prefs.compact} />,
-    indicadores: <Indicadores key="indicadores" tasks={tasks} compact={prefs.compact} />,
+    lola: <LolaTiles key="lola" lola={lola} messages={messages} tasks={tasks} complete={complete} go={go} compact={c} />,
+    dia: <DiaTiles key="dia" tasks={tasks} crm={crm} patch={patch} complete={complete} go={go} goArea={goArea} quick={quick} compact={c} />,
+    agenda: <AgendaTile key="agenda" items={agenda} go={go} compact={c} />,
+    stefanini: <StefaniniTiles key="stefanini" crm={crm} go={go} compact={c} />,
+    shark: <SharkTiles key="shark" shark={shark} go={go} compact={c} />,
+    indicadores: <ProdTiles key="indicadores" tasks={tasks} compact={c} />,
   };
 
   return (
-    <div data-testid="home" className="space-y-4 pb-6 md:space-y-5">
+    <div data-testid="home" className="space-y-3 pb-6 md:space-y-3.5">
       {/* barra de comando: busca, ações rápidas, notificações (celular) e personalização */}
       <div className="flex flex-wrap items-center gap-2">
         <button
           onClick={onSearch}
-          className="flex h-11 min-w-0 flex-1 basis-full items-center gap-2.5 rounded-full border border-[#262626] bg-[#121212] px-4 text-left text-sm text-[#8a8a85] transition-colors hover:border-[#3a3a3a] sm:basis-0 sm:max-w-md"
+          className="flex h-12 min-w-0 flex-1 basis-full items-center gap-2.5 rounded-full border border-[#222] bg-[#121212] px-5 text-left text-sm font-semibold text-[#8a8a85] transition-colors hover:border-[#333] sm:max-w-md sm:basis-0"
         >
           <Search className="h-4 w-4 shrink-0" />
-          <span className="flex-1 truncate">Buscar tarefas, projetos, clientes…</span>
+          <span className="flex-1 truncate">Buscar…</span>
           <kbd className="hidden shrink-0 whitespace-nowrap rounded-md border border-[#333] px-1.5 py-0.5 text-[10px] font-bold text-[#8a8a85] xl:inline">Ctrl K</kbd>
         </button>
         <QuickMenu quick={quick} />
-        <button onClick={onNotifs} aria-label={`Notificações${unread ? ` (${unread} não lidas)` : ""}`} className="relative grid h-11 w-11 place-items-center rounded-full border border-[#262626] bg-[#121212] text-[#c9c9c4] md:hidden">
+        <button onClick={onNotifs} aria-label={`Notificações${unread ? ` (${unread} não lidas)` : ""}`} className="relative grid h-12 w-12 place-items-center rounded-full border border-[#222] bg-[#121212] text-[#c9c9c4] md:hidden">
           <Bell className="h-4 w-4" />
-          {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#ff4d17] px-1 text-[10px] font-black text-black">{unread > 9 ? "9+" : unread}</span>}
+          {unread > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-[#FF4FA3] px-1 text-[10px] font-black text-black">{unread > 9 ? "9+" : unread}</span>}
         </button>
         <button
-          onClick={() => setCustom((c) => !c)}
+          onClick={() => setCustom((v) => !v)}
           aria-expanded={custom}
-          className={cn("flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors", custom ? "border-[#f4f4f0] bg-[#ffffff] text-[#000000]" : "border-[#262626] bg-[#121212] text-[#c9c9c4] hover:text-white")}
+          aria-label="Personalizar"
+          className={cn("grid h-12 w-12 place-items-center rounded-full border transition-colors", custom ? "border-transparent bg-[#F4F4F0] text-black" : "border-[#222] bg-[#121212] text-[#c9c9c4] hover:text-white")}
         >
-          <SlidersHorizontal className="h-4 w-4" /> <span className="max-sm:sr-only">Personalizar</span>
+          <SlidersHorizontal className="h-4 w-4" />
         </button>
       </div>
 
       {custom && <Personalize prefs={prefs} setPrefs={setPrefs} onClose={() => setCustom(false)} />}
 
-      <div className="grid gap-4 lg:grid-cols-2 md:gap-5">
-        {visible.map((id) => (
-          <div key={id} className={cn("min-w-0", SECTIONS.find((s) => s.id === id)!.wide && "lg:col-span-2")}>
-            {sectionNode[id]}
-          </div>
-        ))}
+      <Bento className="auto-rows-[minmax(112px,auto)] lg:auto-rows-[minmax(120px,auto)]">
+        {visible.map((id) => sectionNode[id])}
         {visible.length === 0 && (
-          <div className={cn(card, "p-8 text-center text-sm text-[#8a8a85] lg:col-span-2")}>
-            Todas as seções estão ocultas.{" "}
-            <button className="font-bold text-[#f4f4f0] underline" onClick={() => setPrefs(DEFAULT_PREFS)}>
-              Mostrar tudo
-            </button>
-          </div>
+          <Tile span="col-span-4 lg:col-span-12" className="items-center justify-center text-sm text-[#8a8a85]">
+            <span>
+              Tudo oculto.{" "}
+              <button className="font-bold text-[#f4f4f0] underline" onClick={() => setPrefs(DEFAULT_PREFS)}>
+                Mostrar tudo
+              </button>
+            </span>
+          </Tile>
         )}
-      </div>
+      </Bento>
 
       {toast && (
-        <div role="status" className="fixed bottom-[calc(var(--safe-bottom,0px)+88px)] left-1/2 z-[70] flex -translate-x-1/2 items-center gap-3 rounded-full bg-[#ffffff] py-2 pl-5 pr-2 text-sm font-semibold text-[#000000] shadow-2xl md:bottom-8">
-          <Check className="h-4 w-4 text-emerald-600" />
+        <div role="status" className="fixed bottom-[calc(var(--safe-bottom,0px)+88px)] left-1/2 z-[70] flex -translate-x-1/2 items-center gap-3 rounded-full bg-[#F4F4F0] py-2 pl-5 pr-2 text-sm font-bold text-black md:bottom-8">
+          <Check className="h-4 w-4" />
           <span className="max-w-[56vw] truncate">{toast.text}</span>
           {toast.undo && (
             <button
@@ -195,7 +177,7 @@ export function Home({
                 toast.undo!();
                 setToast(null);
               }}
-              className="inline-flex items-center gap-1 rounded-full bg-[#000000] px-3 py-1.5 text-xs font-bold text-[#ffffff]"
+              className="inline-flex items-center gap-1 rounded-full bg-black px-3 py-1.5 text-xs font-bold text-white"
             >
               <Undo2 className="h-3.5 w-3.5" /> Desfazer
             </button>
@@ -207,42 +189,24 @@ export function Home({
 }
 
 /* =============================== peças comuns =============================== */
-function SectionHead({ title, sub, action, dot = ORANGE }: { title: string; sub?: string; action?: ReactNode; dot?: string }) {
-  return (
-    <div className="mb-4 flex items-start gap-3">
-      <div className="min-w-0 flex-1">
-        <h2 className="flex items-center gap-2 text-lg font-black tracking-[-0.03em] md:text-xl">
-          <span aria-hidden className="h-2.5 w-2.5 shrink-0" style={{ background: dot }} />
-          {title}
-        </h2>
-        {sub && <p className="mt-0.5 text-xs text-[#8a8a85] md:text-sm">{sub}</p>}
-      </div>
-      {action}
-    </div>
-  );
-}
-function LinkBtn({ children, onClick }: { children: ReactNode; onClick: () => void }) {
-  return (
-    <button onClick={onClick} className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#262626] px-3 py-1.5 text-xs font-bold text-[#c9c9c4] transition-colors hover:border-[#3a3a3a] hover:text-white">
-      {children} <ArrowUpRight className="h-3.5 w-3.5" />
-    </button>
-  );
+function Arrow({ className }: { className?: string }) {
+  return <ArrowUpRight aria-hidden className={cn("h-5 w-5 shrink-0 opacity-60", className)} />;
 }
 function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-2xl border border-dashed border-[#2a2a2a] px-4 py-6 text-center text-sm text-[#8a8a85]">{children}</p>;
+  return <p className="grid flex-1 place-items-center rounded-[18px] border-2 border-dashed border-[#222] px-4 py-6 text-center text-sm font-bold text-[#6f6f6a]">{children}</p>;
 }
 
 function QuickMenu({ quick }: { quick: (id: QuickId) => void }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className="flex h-11 items-center gap-2 rounded-full bg-[#ffffff] px-5 text-sm font-extrabold text-[#000000] transition-transform hover:-translate-y-0.5">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className="flex h-12 items-center gap-2 rounded-full bg-[#F4F4F0] px-6 text-[15px] font-extrabold text-black transition-colors hover:bg-white">
         <Plus className="h-4 w-4" /> Novo <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", open && "rotate-180")} />
       </button>
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div role="menu" className="absolute left-0 top-[calc(100%+8px)] z-50 w-64 overflow-hidden rounded-[20px] border border-[#2a2a2a] bg-[#121212] p-1.5 shadow-2xl sm:left-auto sm:right-0">
+          <div role="menu" className="absolute left-0 top-[calc(100%+8px)] z-50 w-64 overflow-hidden rounded-[22px] border border-[#222] bg-[#121212] p-1.5 shadow-2xl sm:left-auto sm:right-0">
             {QUICK_ACTIONS.map((a) => (
               <button
                 key={a.id}
@@ -251,9 +215,9 @@ function QuickMenu({ quick }: { quick: (id: QuickId) => void }) {
                   setOpen(false);
                   quick(a.id);
                 }}
-                className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:bg-[#1f1f1f]"
+                className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:bg-[#1b1b1b]"
               >
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#1f1f1f] text-[#ff6a2b]">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#D6F35B] text-black">
                   <a.icon className="h-4 w-4" />
                 </span>
                 <span className="min-w-0">
@@ -279,17 +243,17 @@ function Personalize({ prefs, setPrefs, onClose }: { prefs: Prefs; setPrefs: (p:
     setPrefs({ ...prefs, order: o });
   };
   return (
-    <div className={cn(card, "p-4 md:p-5")}>
+    <div className="rounded-[24px] border border-[#222] bg-[#121212] p-4 md:p-5">
       <div className="mb-3 flex items-center gap-2">
-        <p className="flex-1 text-sm font-extrabold">Personalizar a Home</p>
-        <div className="flex rounded-full border border-[#262626] p-0.5">
-          {([false, true] as const).map((c) => (
-            <button key={String(c)} onClick={() => setPrefs({ ...prefs, compact: c })} className={cn("flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold", prefs.compact === c ? "bg-[#ffffff] text-[#000000]" : "text-[#8a8a85]")}>
-              {c ? <Rows3 className="h-3.5 w-3.5" /> : <LayoutGrid className="h-3.5 w-3.5" />} {c ? "Compacta" : "Completa"}
+        <Label className="flex-1 opacity-100">Personalizar</Label>
+        <div className="flex rounded-full border border-[#222] p-0.5">
+          {([false, true] as const).map((v) => (
+            <button key={String(v)} onClick={() => setPrefs({ ...prefs, compact: v })} className={cn("flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold", prefs.compact === v ? "bg-[#F4F4F0] text-black" : "text-[#8a8a85]")}>
+              {v ? <Rows3 className="h-3.5 w-3.5" /> : <LayoutGrid className="h-3.5 w-3.5" />} {v ? "Compacta" : "Completa"}
             </button>
           ))}
         </div>
-        <button onClick={onClose} aria-label="Fechar personalização" className="grid h-8 w-8 place-items-center rounded-full text-[#8a8a85] hover:bg-[#1f1f1f]">
+        <button onClick={onClose} aria-label="Fechar personalização" className="grid h-8 w-8 place-items-center rounded-full text-[#8a8a85] hover:bg-[#1b1b1b]">
           <X className="h-4 w-4" />
         </button>
       </div>
@@ -298,7 +262,7 @@ function Personalize({ prefs, setPrefs, onClose }: { prefs: Prefs; setPrefs: (p:
           const s = SECTIONS.find((x) => x.id === id)!;
           const hidden = prefs.hidden.includes(id);
           return (
-            <li key={id} className="flex items-center gap-2 rounded-2xl bg-[#1a1a1a] px-3 py-2">
+            <li key={id} className="flex items-center gap-2 rounded-2xl bg-[#1b1b1b] px-3 py-2">
               <span className={cn("flex-1 truncate text-sm font-semibold", hidden && "text-[#6f6f6a] line-through")}>{s.label}</span>
               <button onClick={() => move(id, -1)} disabled={i === 0} aria-label={`Subir ${s.label}`} className="grid h-7 w-7 place-items-center rounded-full text-[#8a8a85] hover:bg-[#262626] disabled:opacity-30">
                 <ArrowUp className="h-3.5 w-3.5" />
@@ -324,212 +288,226 @@ function Personalize({ prefs, setPrefs, onClose }: { prefs: Prefs; setPrefs: (p:
   );
 }
 
-/* =============================== Lola =============================== */
-function LolaSection({
+/* =============================== Lola + contadores do dia =============================== */
+function LolaTiles({
   lola,
   messages,
-  compact,
-  go,
   tasks,
   complete,
+  go,
+  compact,
 }: {
   lola: ReturnType<typeof lolaBriefing>;
   messages: RobotMessage[];
-  compact: boolean;
-  user: UserAccount;
-  go: (g: GoTarget) => void;
   tasks: Task[];
   complete: (t: Task) => void;
+  go: (g: GoTarget) => void;
+  compact: boolean;
 }) {
   const [plan, setPlan] = useState(false);
-  const toneCls = { alert: "text-[#ff8a7a]", info: "text-[#f4f4f0]", ok: "text-[#a6f4c6]" };
+  const st = dayStats(tasks);
+  const p = productivity(tasks);
   const open = tasks.filter((t) => !t.done);
   return (
-    <section id="lola" aria-label="Lola, assistente" className={cn(card, "relative overflow-hidden")}>
-      <div className={cn("grid gap-0", !compact && "xl:grid-cols-[minmax(220px,300px)_1fr]")}>
-        {!compact && (
-          <div className="relative min-h-[210px] border-b border-[#262626] bg-[radial-gradient(circle_at_50%_70%,rgba(255,77,23,0.16),transparent_65%)] xl:border-b-0 xl:border-r">
-            <RobotStage variant="home" messages={messages} christmas={isChristmasSeason(new Date())} stageClassName="relative h-full min-h-[210px] w-full" />
-          </div>
-        )}
-        <div className="min-w-0 p-5 md:p-6">
-          <p className={eyebrow}>
-            <Sparkles className="mr-1 inline h-3.5 w-3.5 text-[#ff6a2b]" /> Lola · leitura do seu dia
-          </p>
-          <p className="mt-2 text-[clamp(22px,2.6vw,32px)] font-black leading-[1.05] tracking-[-0.04em]">{lola.headline}</p>
-          <ul className="mt-3 space-y-1.5">
-            {lola.lines.map((l, i) => (
-              <li key={i} className={cn("flex gap-2 text-sm leading-snug", toneCls[l.tone])}>
-                <span aria-hidden className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-70" />
-                {l.text}
-              </li>
-            ))}
-          </ul>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button onClick={() => setPlan((p) => !p)} aria-expanded={plan} className="inline-flex items-center gap-1.5 rounded-full bg-[#ff4d17] px-4 py-2 text-sm font-extrabold text-black">
-              <ListChecks className="h-4 w-4" /> {plan ? "Fechar plano" : "Organizar meu dia"}
-            </button>
-            <button onClick={() => document.getElementById("meu-dia")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="rounded-full border border-[#262626] px-4 py-2 text-sm font-bold text-[#c9c9c4] hover:text-white">
-              Ver prioridades
-            </button>
-          </div>
-          {plan && (
-            <div className="mt-4 rounded-2xl bg-[#1a1a1a] p-4">
-              <p className="text-xs font-bold uppercase tracking-[0.12em] text-[#8a8a85]">Sugestão de ordem para hoje</p>
-              {lola.focus.length === 0 ? (
-                <p className="mt-2 text-sm text-[#8a8a85]">Nenhuma tarefa pendente para organizar.</p>
-              ) : (
-                <ol className="mt-2 space-y-2">
-                  {lola.focus.map((t, i) => (
-                    <li key={`${t.crmId ?? t.id}`} className="flex items-center gap-3">
-                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-black text-black" style={{ background: AREA[t.group].main }}>
-                        {i + 1}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold">{t.text}</span>
-                        <span className="block text-xs text-[#8a8a85]">
-                          {AREA[t.group].label} · {t.due ? relDue(t.due) : "sem prazo"} · prioridade {PRIO_LABEL[t.prio ?? "media"].toLowerCase()}
-                        </span>
-                      </span>
-                      <button onClick={() => complete(t)} aria-label={`Concluir ${t.text}`} className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[#333] text-[#c9c9c4] hover:bg-[#ffffff] hover:text-black">
-                        <Check className="h-4 w-4" />
-                      </button>
-                    </li>
-                  ))}
-                </ol>
-              )}
-              {open.length > lola.focus.length && (
-                <button onClick={() => go({ t: "tarefas" })} className="mt-3 text-xs font-semibold text-[#8a8a85] underline hover:text-white">
-                  Ver as outras {open.length - lola.focus.length} no menu Tarefas
-                </button>
-              )}
+    <>
+      {/* robozinho (o único elemento da Home antiga que ficou) */}
+      <Tile as="section" span={cn("col-span-4 lg:col-span-4", compact ? "row-span-1" : "row-span-2")} className="!p-0" label="Lola, assistente">
+        <div id="lola" className="flex h-full scroll-mt-24 items-stretch">
+          {!compact && (
+            <div className="relative w-[40%] shrink-0 bg-[radial-gradient(circle_at_50%_78%,rgba(214,243,91,0.18),transparent_62%)]">
+              <RobotStage variant="home" messages={messages} christmas={isChristmasSeason(new Date())} stageClassName="relative h-full min-h-[200px] w-full" />
             </div>
           )}
+          <div className="flex min-w-0 flex-1 flex-col p-4 md:p-5">
+            <Label dot={BN.lime}>Lola</Label>
+            <p className="mt-3 line-clamp-4 pb-3 text-[20px] font-black leading-[1] tracking-[-0.04em] md:text-[22px]">{lola.headline}</p>
+            <button onClick={() => setPlan((v) => !v)} aria-expanded={plan} className="mt-auto inline-flex min-h-[44px] max-w-full items-center justify-center gap-2 self-start whitespace-nowrap rounded-full bg-[#D6F35B] px-4 text-sm font-extrabold text-black">
+              <ListChecks className="h-4 w-4 shrink-0" /> {plan ? "Fechar" : "Organizar dia"}
+            </button>
+          </div>
         </div>
-      </div>
-    </section>
+      </Tile>
+
+      {/* pendentes: o número maior da tela */}
+      <Tile tone="lime" span={cn("col-span-2 lg:col-span-4", compact ? "row-span-1" : "row-span-2")} onClick={() => go({ t: "tarefas" })} label={`${st.pendentes} pendentes — abrir Tarefas`}>
+        <div className="flex items-start justify-between">
+          <Label>Pendentes</Label>
+          <Arrow />
+        </div>
+        <Big size="xl" className="mt-auto">{st.pendentes}</Big>
+        <span className="mt-2 text-sm font-bold text-black/70">{st.hoje ? `${st.hoje} para hoje` : "nada vence hoje"}</span>
+      </Tile>
+
+      <CountTile label="Hoje" value={st.hoje} glow={BN.lav} span="col-span-2 lg:col-span-2" />
+      <Tile tone={st.atrasadas ? "pink" : "dark"} span="col-span-2 lg:col-span-2" glow={st.atrasadas ? undefined : "#5a5a55"} onClick={() => go({ t: "tarefas" })} label={`${st.atrasadas} atrasadas`}>
+        <Label dot={st.atrasadas ? "#000" : "#5a5a55"}>Atrasadas</Label>
+        <Big size="md" className="mt-auto">{st.atrasadas}</Big>
+      </Tile>
+      <CountTile label="Feitas hoje" value={st.concluidasHoje} glow={BN.mint} span="col-span-2 lg:col-span-2" />
+      <Tile span="col-span-2 lg:col-span-2" glow={BN.lav}>
+        <Label>Mês</Label>
+        <span className="mt-auto flex items-start text-[44px] font-black leading-[0.85] tracking-[-0.06em] md:text-[56px]">
+          {p.rate ?? 0}
+          <sup className="mt-1 text-[0.42em]">%</sup>
+        </span>
+      </Tile>
+
+      {plan && (
+        <Tile span="col-span-4 lg:col-span-12" tone="dark2">
+          <Label>Ordem sugerida para hoje</Label>
+          {lola.focus.length === 0 ? (
+            <p className="mt-3 text-sm font-bold text-[#8a8a85]">Nada pendente.</p>
+          ) : (
+            <ol className="mt-3 grid gap-2 md:grid-cols-3">
+              {lola.focus.map((t, i) => (
+                <li key={`${t.crmId ?? t.id}`} className="flex items-center gap-3 rounded-[18px] p-3 text-black" style={{ background: AREA[t.group].main }}>
+                  <span className="text-[34px] font-black leading-none tracking-[-0.06em]">{i + 1}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-extrabold">{t.text}</span>
+                    <span className="block text-xs font-semibold text-black/65">{t.due ? relDue(t.due) : "sem prazo"}</span>
+                  </span>
+                  <button onClick={() => complete(t)} aria-label={`Concluir ${t.text}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-black text-white">
+                    <Check className="h-4 w-4" />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+          {open.length > lola.focus.length && (
+            <button onClick={() => go({ t: "tarefas" })} className="mt-3 self-start text-xs font-bold text-[#8a8a85] underline hover:text-white">
+              + {open.length - lola.focus.length} em Tarefas
+            </button>
+          )}
+        </Tile>
+      )}
+    </>
   );
 }
 
-/* =============================== Meu Dia =============================== */
-function MeuDia({
+function CountTile({ label, value, glow, span }: { label: string; value: number; glow: string; span: string }) {
+  return (
+    <Tile span={span} glow={value ? glow : "#3a3a38"}>
+      <Label dot={glow}>{label}</Label>
+      <Big size="md" className="mt-auto">{value}</Big>
+    </Tile>
+  );
+}
+
+/* =============================== Áreas + próximas tarefas =============================== */
+function DiaTiles({
   tasks,
   crm,
   patch,
   complete,
   go,
-  compact,
+  goArea,
   quick,
+  compact,
 }: {
   tasks: Task[];
   crm: CrmStore;
   patch: (t: Task, p: Partial<Task>, msg?: string) => void;
   complete: (t: Task) => void;
   go: (g: GoTarget) => void;
-  compact: boolean;
+  goArea: (g: TaskGroup) => void;
   quick: (id: QuickId) => void;
+  compact: boolean;
 }) {
   const [filter, setFilter] = usePersisted<DayFilter>("home:filtro", "todas");
   const [openId, setOpenId] = useState<string | null>(null);
-  const stats = dayStats(tasks);
+  const [all, setAll] = useState(false);
   const keyOf = (t: Task) => (t.crmId ? `c${t.crmId}` : `t${t.id}`);
   const open = tasks.filter((t) => !t.done);
   const counts = Object.fromEntries(DAY_FILTERS.map((f) => [f.id, open.filter((t) => matchesDay(t, f.id)).length])) as Record<DayFilter, number>;
   const list = open.filter((t) => matchesDay(t, filter)).sort((a, b) => byPriority(a, b));
-  const max = compact ? 5 : 8;
-  const [all, setAll] = useState(false);
+  const max = compact ? 4 : 6;
   const shown = all ? list : list.slice(0, max);
-
-  const kpis = [
-    { label: "Pendentes", value: stats.pendentes, f: "todas" as DayFilter, color: "#f4f4f0" },
-    { label: "Vencem hoje", value: stats.hoje, f: "hoje" as DayFilter, color: "#ffd84d" },
-    { label: "Atrasadas", value: stats.atrasadas, f: "atrasadas" as DayFilter, color: LATE },
-    { label: "Concluídas hoje", value: stats.concluidasHoje, f: null, color: "#4be38d" },
-  ];
+  const now = new Date();
 
   return (
-    <section id="meu-dia" aria-label="Meu Dia" className={cn(card, "scroll-mt-24 p-4 md:p-6")}>
-      <SectionHead
-        title="Meu Dia"
-        sub="Tarefas pessoais, do Shark e atividades do CRM do Stefanini, por ordem de execução."
-        action={<LinkBtn onClick={() => go({ t: "tarefas" })}>Tarefas</LinkBtn>}
-      />
-      <div className="grid grid-cols-2 gap-2 xl:grid-cols-4 md:gap-3">
-        {kpis.map((k) => (
-          <button
-            key={k.label}
-            disabled={!k.f}
-            onClick={() => k.f && setFilter(k.f)}
-            className={cn("rounded-2xl border border-[#262626] bg-[#0d0d0d] px-4 text-left transition-colors enabled:hover:border-[#3a3a3a]", compact ? "py-2.5" : "py-3.5", k.f && filter === k.f && "border-[#f4f4f0]")}
-          >
-            <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-[#8a8a85]">{k.label}</span>
-            <span className={cn("block font-black leading-none tracking-[-0.05em]", compact ? "mt-1 text-2xl" : "mt-2 text-[34px]")} style={{ color: k.value ? k.color : "#5a5a56" }}>
-              {k.value}
-            </span>
-          </button>
-        ))}
-      </div>
+    <>
+      {(["stefanini", "shark", "pessoal"] as TaskGroup[]).map((g, gi) => {
+        const a = AREA[g];
+        const mine = open.filter((t) => t.group === g);
+        const late = mine.filter((t) => isLate(t, now)).length;
+        return (
+          <Tile key={g} tone={a.tone} span={cn(gi === 2 ? "col-span-4" : "col-span-2", "lg:col-span-4")} onClick={() => goArea(g)} label={`${a.label}: ${mine.length} abertas${late ? `, ${late} atrasadas` : ""}`}>
+            <div className="flex items-center gap-3">
+              <span aria-hidden className="h-7 w-2.5 shrink-0 rounded-full bg-black" />
+              <span className="min-w-0 flex-1 truncate text-[22px] font-black tracking-[-0.04em]">{a.label}</span>
+              <Arrow />
+            </div>
+            <div className="mt-auto flex items-end justify-between gap-2 pt-3">
+              <Big size="md">{mine.length}</Big>
+              {late > 0 && <Tag className="mb-1" style={{ background: "#000", color: BN.pink }}>{late} atrasada{late > 1 ? "s" : ""}</Tag>}
+            </div>
+          </Tile>
+        );
+      })}
 
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        <p className="mr-1 text-sm font-extrabold">Prioridades</p>
-        <div role="tablist" aria-label="Filtro de tarefas" className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-[#262626] p-1 [scrollbar-width:none]">
-          {DAY_FILTERS.map((f) => (
-            <button key={f.id} role="tab" aria-selected={filter === f.id} onClick={() => setFilter(f.id)} className={cn("shrink-0 rounded-full px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em]", filter === f.id ? "bg-[#ffffff] text-[#000000]" : "text-[#8a8a85] hover:text-white")}>
-              {f.label} <span className={cn("ml-0.5", filter === f.id ? "text-[#555]" : "text-[#5a5a56]")}>{counts[f.id]}</span>
-            </button>
-          ))}
+      <Tile as="section" span="col-span-4 lg:col-span-8 row-span-3" label="Meu Dia" className="scroll-mt-24">
+        <div id="meu-dia" className="flex flex-wrap items-center gap-2">
+          <Label className="mr-auto">Próximas</Label>
+          <div role="tablist" aria-label="Filtro de tarefas" className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-[#222] bg-[#0d0d0d] p-1 [scrollbar-width:none]">
+            {DAY_FILTERS.map((f) => (
+              <button key={f.id} role="tab" aria-selected={filter === f.id} onClick={() => setFilter(f.id)} className={cn("shrink-0 rounded-full px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.1em]", filter === f.id ? "bg-[#F4F4F0] text-black" : "text-[#8a8a85] hover:text-white")}>
+                {f.label} <span className={filter === f.id ? "text-black/50" : "text-[#5a5a56]"}>{counts[f.id]}</span>
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
 
-      <ul className="mt-3 divide-y divide-[#1f1f1f]">
-        {shown.length === 0 && (
-          <li className="py-2">
-            <Empty>
-              {open.length === 0 ? (
-                <>
-                  Nenhuma tarefa pendente.{" "}
-                  <button className="font-bold text-[#f4f4f0] underline" onClick={() => quick("tarefa")}>
-                    Criar tarefa
-                  </button>
-                </>
-              ) : (
-                "Nada neste filtro."
-              )}
-            </Empty>
-          </li>
-        )}
-        {shown.map((t) => {
-          const k = keyOf(t);
-          const d = daysUntil(t.due);
-          const isOpen = openId === k;
-          const area = AREA[t.group];
-          return (
-            <li key={k} className="py-1.5">
-              <div className={cn("flex items-center gap-3 rounded-2xl px-2 py-2", isOpen && "bg-[#1a1a1a]")}>
-                <button onClick={() => complete(t)} aria-label={`Concluir ${t.text}`} title="Concluir" className="grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 text-transparent transition-colors hover:text-black" style={{ borderColor: area.main }} onMouseEnter={(e) => (e.currentTarget.style.background = area.main)} onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}>
-                  <Check className="h-3.5 w-3.5" />
-                </button>
-                <button onClick={() => setOpenId(isOpen ? null : k)} aria-expanded={isOpen} className="min-w-0 flex-1 text-left">
-                  <span className="block truncate text-sm font-semibold">{t.text}</span>
-                  <span className="flex flex-wrap items-center gap-x-2 text-xs text-[#8a8a85]">
-                    <span style={{ color: area.light }}>{t.fonte ?? area.label}</span>
-                    {t.prio === "alta" && <span className="font-bold text-[#ff8a7a]">Alta</span>}
-                  </span>
-                </button>
-                <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold", d === null ? "text-[#6f6f6a]" : d < 0 ? "bg-[#ff6b5a] text-black" : d === 0 ? "bg-[#ffd84d] text-black" : "text-[#c9c9c4]")}>{t.due ? relDue(t.due) : "Sem prazo"}</span>
-                <ChevronDown className={cn("h-4 w-4 shrink-0 text-[#6f6f6a] transition-transform max-sm:hidden", isOpen && "rotate-180")} />
-              </div>
-              {isOpen && <TaskDetail t={t} crm={crm} patch={patch} complete={complete} go={go} />}
+        <ul className="mt-3 flex flex-1 flex-col gap-2">
+          {shown.length === 0 && (
+            <li className="flex flex-1">
+              <Empty>
+                {open.length === 0 ? (
+                  <>
+                    Tudo feito 🎉{" "}
+                    <button className="text-[#f4f4f0] underline" onClick={() => quick("tarefa")}>
+                      Criar tarefa
+                    </button>
+                  </>
+                ) : (
+                  "Nada neste filtro."
+                )}
+              </Empty>
             </li>
-          );
-        })}
-      </ul>
-      {list.length > max && (
-        <button onClick={() => setAll((a) => !a)} className="mt-2 w-full rounded-full border border-[#262626] py-2 text-xs font-bold text-[#c9c9c4] hover:text-white">
-          {all ? "Mostrar menos" : `Mostrar mais ${list.length - max}`}
-        </button>
-      )}
-    </section>
+          )}
+          {shown.map((t) => {
+            const k = keyOf(t);
+            const d = daysUntil(t.due);
+            const isOpen = openId === k;
+            const area = AREA[t.group];
+            const late = d !== null && d < 0;
+            return (
+              <li key={k}>
+                <div className={cn("flex items-center gap-3 rounded-[18px] border border-[#222] bg-[#161616] p-2 pl-3", isOpen && "border-[#333]")}>
+                  <span aria-hidden className="h-8 w-1.5 shrink-0 rounded-full" style={{ background: late ? BN.pink : area.main }} />
+                  <button onClick={() => setOpenId(isOpen ? null : k)} aria-expanded={isOpen} className="min-w-0 flex-1 text-left">
+                    <span className="block truncate text-[15px] font-extrabold tracking-[-0.01em]">{t.text}</span>
+                    <span className="block truncate text-xs font-semibold" style={{ color: area.light }}>
+                      {t.fonte ?? area.label}
+                      {t.prio === "alta" ? " · alta" : ""}
+                    </span>
+                  </button>
+                  <span className={cn("shrink-0 rounded-full px-2.5 py-1 text-[11px] font-extrabold", d === null ? "text-[#6f6f6a]" : late ? "bg-black text-[#FF4FA3] ring-1 ring-[#FF4FA3]/40" : d === 0 ? "bg-[#D6F35B] text-black" : "text-[#c9c9c4]")}>{t.due ? relDue(t.due) : "Sem prazo"}</span>
+                  <button onClick={() => complete(t)} aria-label={`Concluir ${t.text}`} title="Concluir" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#F4F4F0] text-black transition-colors hover:bg-white">
+                    <Check className="h-4 w-4" />
+                  </button>
+                </div>
+                {isOpen && <TaskDetail t={t} crm={crm} patch={patch} complete={complete} go={go} />}
+              </li>
+            );
+          })}
+        </ul>
+        {list.length > max && (
+          <button onClick={() => setAll((v) => !v)} className="mt-2 w-full rounded-full border border-[#222] py-2 text-xs font-bold text-[#c9c9c4] hover:text-white">
+            {all ? "Mostrar menos" : `+ ${list.length - max}`}
+          </button>
+        )}
+      </Tile>
+    </>
   );
 }
 
@@ -538,7 +516,7 @@ function TaskDetail({ t, crm, patch, complete, go }: { t: Task; crm: CrmStore; p
   const area = AREA[t.group];
   const today = new Date();
   return (
-    <div className="mx-2 mb-2 mt-1 rounded-2xl border border-[#262626] bg-[#0d0d0d] p-4">
+    <div className="mx-1 mb-1 mt-1.5 rounded-[18px] border border-[#222] bg-[#0d0d0d] p-4">
       {t.desc ? <p className="whitespace-pre-wrap text-sm text-[#c9c9c4]">{t.desc}</p> : <p className="text-sm text-[#6f6f6a]">Sem descrição.</p>}
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-4">
         <div>
@@ -566,7 +544,7 @@ function TaskDetail({ t, crm, patch, complete, go }: { t: Task; crm: CrmStore; p
           <select
             value={t.prio ?? "media"}
             onChange={(e) => patch(t, { prio: e.target.value as Task["prio"] }, `Prioridade: ${PRIO_LABEL[e.target.value as keyof typeof PRIO_LABEL]}`)}
-            className="mt-1 block h-9 rounded-full border border-[#262626] bg-[#121212] px-3 text-sm font-semibold text-[#f4f4f0]"
+            className="mt-1 block h-9 rounded-full border border-[#222] bg-[#121212] px-3 text-sm font-semibold text-[#f4f4f0]"
           >
             <option value="alta">Alta</option>
             <option value="media">Média</option>
@@ -579,17 +557,17 @@ function TaskDetail({ t, crm, patch, complete, go }: { t: Task; crm: CrmStore; p
             type="date"
             value={t.due ?? ""}
             onChange={(e) => e.target.value && patch(t, { due: e.target.value }, `Prazo: ${longDue(e.target.value)}`)}
-            className="mt-1 block h-9 rounded-full border border-[#262626] bg-[#121212] px-3 text-sm font-semibold text-[#f4f4f0] [color-scheme:dark]"
+            className="mt-1 block h-9 rounded-full border border-[#222] bg-[#121212] px-3 text-sm font-semibold text-[#f4f4f0] [color-scheme:dark]"
           />
         </label>
-        <button onClick={() => patch(t, { due: toYmd(addDays(today, 1)) }, "Prazo: amanhã")} className="h-9 rounded-full border border-[#262626] px-3 text-xs font-bold text-[#c9c9c4] hover:text-white">
+        <button onClick={() => patch(t, { due: toYmd(addDays(today, 1)) }, "Prazo: amanhã")} className="h-9 rounded-full border border-[#222] px-3 text-xs font-bold text-[#c9c9c4] hover:text-white">
           Amanhã
         </button>
         <div className="flex flex-1 justify-end gap-2">
-          <button onClick={() => go(target)} className="inline-flex h-9 items-center gap-1 rounded-full border border-[#262626] px-3 text-xs font-bold text-[#c9c9c4] hover:text-white">
+          <button onClick={() => go(target)} className="inline-flex h-9 items-center gap-1 rounded-full border border-[#222] px-3 text-xs font-bold text-[#c9c9c4] hover:text-white">
             Abrir no {t.crmId ? "Stefanini" : "Tarefas"} <ArrowUpRight className="h-3.5 w-3.5" />
           </button>
-          <button onClick={() => complete(t)} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#ffffff] px-4 text-xs font-extrabold text-[#000000]">
+          <button onClick={() => complete(t)} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#F4F4F0] px-4 text-xs font-extrabold text-black">
             <Check className="h-3.5 w-3.5" /> Concluir
           </button>
         </div>
@@ -599,284 +577,203 @@ function TaskDetail({ t, crm, patch, complete, go }: { t: Task; crm: CrmStore; p
 }
 
 /* =============================== Agenda =============================== */
-function Agenda({ items, go, compact }: { items: ReturnType<typeof buildAgenda>; go: (g: GoTarget) => void; compact: boolean }) {
+function AgendaTile({ items, go, compact }: { items: ReturnType<typeof buildAgenda>; go: (g: GoTarget) => void; compact: boolean }) {
   const [range, setRange] = usePersisted<0 | 7 | 14>("home:agenda", 7);
   const late = items.filter((i) => i.late);
   const upcoming = items.filter((i) => !i.late && (daysUntil(i.date) ?? 99) <= range);
-  const groups = new Map<string, typeof items>();
-  for (const i of upcoming) groups.set(i.date, [...(groups.get(i.date) ?? []), i]);
-  const limit = compact ? 6 : 12;
-  let n = 0;
+  const limit = compact ? 4 : 7;
+  const list = [...late.slice(0, 3), ...upcoming].slice(0, limit);
   return (
-    <section aria-label="Agenda" className={cn(card, "h-full p-4 md:p-6")}>
-      <SectionHead
-        title="Agenda"
-        sub="Tarefas com prazo, compromissos, entregas e prazos de projetos."
-        dot="#f4f4f0"
-        action={
-          <div role="tablist" aria-label="Período da agenda" className="flex shrink-0 gap-0.5 rounded-full border border-[#262626] p-0.5">
-            {([0, 7, 14] as const).map((r) => (
-              <button key={r} role="tab" aria-selected={range === r} onClick={() => setRange(r)} className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold", range === r ? "bg-[#ffffff] text-[#000000]" : "text-[#8a8a85]")}>
-                {r === 0 ? "Hoje" : `${r} dias`}
-              </button>
-            ))}
-          </div>
-        }
-      />
-      {late.length > 0 && (
-        <div className="mb-3 rounded-2xl border border-[#ff6b5a]/40 bg-[#ff6b5a]/10 p-3">
-          <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-[#ff8a7a]">
-            <AlertTriangle className="h-3.5 w-3.5" /> {late.length} atrasado{late.length > 1 ? "s" : ""}
-          </p>
-          <ul className="space-y-1">
-            {late.slice(0, compact ? 3 : 5).map((i) => (
-              <AgendaRow key={i.id} i={i} go={go} />
-            ))}
-          </ul>
-          {late.length > (compact ? 3 : 5) && <p className="mt-1 text-[11px] text-[#ff8a7a]">+ {late.length - (compact ? 3 : 5)} atrasados</p>}
+    <Tile as="section" span="col-span-4 lg:col-span-4 row-span-3" label="Agenda">
+      <div className="flex items-center gap-2">
+        <Label className="mr-auto">Agenda</Label>
+        <div role="tablist" aria-label="Período da agenda" className="flex shrink-0 gap-0.5 rounded-full border border-[#222] bg-[#0d0d0d] p-0.5">
+          {([0, 7, 14] as const).map((r) => (
+            <button key={r} role="tab" aria-selected={range === r} onClick={() => setRange(r)} className={cn("rounded-full px-2.5 py-1 text-[11px] font-extrabold", range === r ? "bg-[#F4F4F0] text-black" : "text-[#8a8a85]")}>
+              {r === 0 ? "Hoje" : `${r}d`}
+            </button>
+          ))}
         </div>
-      )}
-      {upcoming.length === 0 ? (
-        <Empty>{range === 0 ? "Nada marcado para hoje." : `Nada marcado nos próximos ${range} dias.`}</Empty>
+      </div>
+      <div className="mt-3 flex items-end gap-3">
+        <Big size="md">{upcoming.length}</Big>
+        <span className="pb-1 text-sm font-bold text-[#8a8a85]">{range === 0 ? "hoje" : `em ${range} dias`}</span>
+        {late.length > 0 && <Tag className="mb-1 ml-auto" style={{ background: BN.pink, color: "#000" }}>{late.length} atrasado{late.length > 1 ? "s" : ""}</Tag>}
+      </div>
+      {list.length === 0 ? (
+        <div className="mt-3 flex flex-1">
+          <Empty>Agenda livre.</Empty>
+        </div>
       ) : (
-        <div className="space-y-3">
-          {[...groups.entries()].map(([date, list]) => {
-            if (n >= limit) return null;
-            const slice = list.slice(0, limit - n);
-            n += slice.length;
-            const d = daysUntil(date) ?? 0;
-            return (
-              <div key={date}>
-                <p className={cn("mb-1 text-[11px] font-bold uppercase tracking-[0.12em]", d === 0 ? "text-[#ffd84d]" : d === 1 ? "text-[#f4f4f0]" : "text-[#6f6f6a]")}>
-                  {relDay(date)}
-                  {d > 1 ? "" : ` · ${fmtShort(date)}`}
-                </p>
-                <ul className="space-y-1">
-                  {slice.map((i) => (
-                    <AgendaRow key={i.id} i={i} go={go} />
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-          {upcoming.length > limit && <p className="text-xs text-[#6f6f6a]">+ {upcoming.length - limit} itens no período</p>}
-        </div>
+        <ul className="mt-3 space-y-1">
+          {list.map((i) => (
+            <li key={i.id}>
+              <button onClick={() => go(i.go)} className="flex w-full items-center gap-3 rounded-[14px] px-2 py-1.5 text-left hover:bg-[#1b1b1b]">
+                <span aria-hidden className="h-8 w-1.5 shrink-0 rounded-full" style={{ background: i.late ? BN.pink : AREA[i.area].main }} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-bold">{i.title}</span>
+                  <span className={cn("block truncate text-[11px] font-extrabold uppercase tracking-[0.1em]", i.late ? "text-[#FF4FA3]" : "text-[#6f6f6a]")}>
+                    {i.late ? fmtShort(i.date) : relDay(i.date)}
+                    {i.hora ? ` · ${i.hora}` : ""}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
-    </section>
-  );
-}
-function AgendaRow({ i, go }: { i: ReturnType<typeof buildAgenda>[number]; go: (g: GoTarget) => void }) {
-  return (
-    <li>
-      <button onClick={() => go(i.go)} className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-[#1a1a1a]">
-        <span aria-hidden className="h-8 w-1 shrink-0 rounded-full" style={{ background: AREA[i.area].main }} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold">{i.title}</span>
-          <span className="block truncate text-xs text-[#8a8a85]">
-            {AGENDA_KIND[i.kind]}
-            {i.sub && i.sub !== "Tarefa" ? ` · ${i.sub}` : ""}
-            {i.late ? ` · ${fmtShort(i.date)}` : ""}
-          </span>
-        </span>
-        {i.hora && <span className="shrink-0 text-xs font-bold text-[#c9c9c4]">{i.hora}</span>}
-        <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#5a5a56]" />
-      </button>
-    </li>
+    </Tile>
   );
 }
 
 /* =============================== Stefanini =============================== */
-function Stefanini({ crm, go, compact }: { crm: CrmStore; go: (g: GoTarget) => void; compact: boolean }) {
+function StefaniniTiles({ crm, go, compact }: { crm: CrmStore; go: (g: GoTarget) => void; compact: boolean }) {
   const s = stefaniniSummary(crm);
-  const maxStage = Math.max(1, ...s.stages.map((x) => x.count));
   const pct = s.goal ? Math.min(100, Math.round((s.sold / s.goal) * 100)) : null;
-  const pend = s.lateActs.length + s.prazos.length;
+  const next = s.nextActs[0];
   return (
-    <section aria-label="Gestão comercial Stefanini" className={cn(card, "h-full p-4 md:p-6")}>
-      <SectionHead title="Comercial Stefanini" sub="Clientes, oportunidades, pipeline e próximas ações do CRM." dot={AREA.stefanini.main} action={<LinkBtn onClick={() => go({ t: "crm" })}>Abrir CRM</LinkBtn>} />
-      <div className="grid grid-cols-3 gap-2">
-        {[
-          { label: "Clientes", value: s.clients },
-          { label: "Oportunidades", value: s.openOpps },
-          { label: "Em análise", value: s.emAnalise },
-        ].map((k) => (
-          <div key={k.label} className="rounded-2xl bg-[#0d0d0d] px-3 py-2.5">
-            <p className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-[#8a8a85]">{k.label}</p>
-            <p className="mt-1 text-2xl font-black tracking-[-0.05em]">{k.value}</p>
-          </div>
-        ))}
-      </div>
-
-      <div className="mt-4">
-        <div className="mb-2 flex items-baseline justify-between gap-2">
-          <p className="text-xs font-bold text-[#c9c9c4]">Pipeline</p>
-          <p className="text-xs text-[#8a8a85]">{s.propostas} em proposta/negociação{s.pipeline ? ` · ${money(s.pipeline)}` : ""}</p>
+    <>
+      <Tile tone="lav" span="col-span-2 lg:col-span-3" onClick={() => go({ t: "crm" })} label={`${s.openOpps} oportunidades — abrir Stefanini`}>
+        <div className="flex items-start justify-between">
+          <Label>Oportunidades</Label>
+          <Arrow />
         </div>
-        {s.openOpps === 0 ? (
-          <Empty>Nenhuma oportunidade aberta.</Empty>
-        ) : (
-          <ul className="space-y-1.5">
-            {s.stages.map((st) => (
-              <li key={st.id} className="flex items-center gap-2 text-xs">
-                <span className="w-24 shrink-0 truncate text-[#8a8a85]">{st.label}</span>
-                <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-[#1f1f1f]">
-                  <span className="block h-full rounded-full" style={{ width: `${(st.count / maxStage) * 100}%`, background: AREA.stefanini.main }} />
-                </span>
-                <span className="w-6 shrink-0 text-right font-bold">{st.count}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <div className="mt-4 rounded-2xl bg-[#0d0d0d] p-3">
-        <div className="flex items-baseline justify-between gap-2">
-          <p className="text-xs font-bold text-[#c9c9c4]">Meta comercial {s.year}</p>
-          <p className="text-xs text-[#8a8a85]">{s.goal ? `${money(s.sold)} de ${money(s.goal)}` : "sem meta definida"}</p>
+        <Big size="md" className="mt-auto">{s.openOpps}</Big>
+        <span className="mt-1 truncate text-xs font-bold text-black/65">{s.pipeline ? money(s.pipeline) : "Stefanini"}</span>
+      </Tile>
+      <Tile span="col-span-2 lg:col-span-2" glow={BN.lav}>
+        <Label dot={BN.lav}>Clientes</Label>
+        <Big size="md" className="mt-auto">{s.clients}</Big>
+      </Tile>
+      <Tile span="col-span-2 lg:col-span-4">
+        <div className="flex items-start justify-between gap-2">
+          <Label>Meta {s.year}</Label>
+          {pct !== null && <span className="text-[28px] font-black leading-none tracking-[-0.05em]">{pct}%</span>}
         </div>
-        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-[#1f1f1f]">
-          <div className="h-full rounded-full" style={{ width: `${pct ?? 0}%`, background: `linear-gradient(90deg, ${AREA.stefanini.main}, ${ORANGE})` }} />
-        </div>
-        {pct !== null ? (
-          <p className="mt-1 text-right text-xs font-bold">{pct}%</p>
-        ) : (
-          <button onClick={() => go({ t: "crm" })} className="mt-1 text-xs font-semibold text-[#8a8a85] underline">
-            Definir no Planejamento
-          </button>
-        )}
-      </div>
-
-      {pend > 0 && (
-        <p className="mt-3 flex items-center gap-1.5 text-xs font-bold text-[#ff8a7a]">
-          <AlertTriangle className="h-3.5 w-3.5" />
-          {[s.lateActs.length && `${s.lateActs.length} atividade${s.lateActs.length > 1 ? "s" : ""} atrasada${s.lateActs.length > 1 ? "s" : ""}`, s.prazos.length && `${s.prazos.length} projeto${s.prazos.length > 1 ? "s" : ""} com prazo em 7 dias`].filter(Boolean).join(" · ")}
-        </p>
-      )}
-
-      {!compact && (
-        <div className="mt-4">
-          <p className="mb-1.5 text-xs font-bold text-[#c9c9c4]">Próximas ações</p>
-          {s.nextActs.length === 0 ? (
-            <Empty>Nenhuma atividade aberta no CRM.</Empty>
+        <div className="mt-auto pt-4">
+          {pct !== null ? (
+            <GradBar pct={pct} label={money(s.sold)} />
           ) : (
-            <ul className="space-y-1">
-              {s.nextActs.map((a) => {
-                const d = a.vencimento ? daysUntil(a.vencimento) : null;
-                return (
-                  <li key={a.id}>
-                    <button onClick={() => go(actTarget(a))} className="flex w-full items-center gap-3 rounded-xl px-2 py-1.5 text-left hover:bg-[#1a1a1a]">
-                      <CalendarClock className="h-4 w-4 shrink-0 text-[#8a8a85]" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-semibold">{a.titulo}</span>
-                        <span className="block truncate text-xs text-[#8a8a85]">
-                          {a.tipo} · {crm.clients.find((c) => c.id === a.clientId)?.fantasia || crm.clients.find((c) => c.id === a.clientId)?.nome || "—"}
-                        </span>
-                      </span>
-                      <span className={cn("shrink-0 text-xs font-bold", d !== null && d < 0 ? "text-[#ff8a7a]" : "text-[#c9c9c4]")}>{a.vencimento ? relDay(a.vencimento) : "sem data"}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <button onClick={() => go({ t: "crm" })} className="text-sm font-bold text-[#8a8a85] underline">
+              Definir meta
+            </button>
           )}
         </div>
+      </Tile>
+      {!compact && (
+        <Tile span="col-span-2 lg:col-span-3" onClick={next ? () => go(actTarget(next)) : () => go({ t: "crm" })} label={next ? `Próxima ação: ${next.titulo}` : "Abrir Stefanini"}>
+          <div className="flex items-start justify-between">
+            <Label dot={s.lateActs.length ? BN.pink : BN.lav}>Próxima ação</Label>
+            {s.lateActs.length > 0 && <Tag style={{ background: "#000", color: BN.pink, border: `1px solid ${BN.pink}55` }}>{s.lateActs.length} atrasada{s.lateActs.length > 1 ? "s" : ""}</Tag>}
+          </div>
+          {next ? (
+            <>
+              <p className="mt-auto line-clamp-2 text-[18px] font-black leading-tight tracking-[-0.03em]">{next.titulo}</p>
+              <span className="mt-1 text-xs font-bold text-[#8a8a85]">{next.vencimento ? relDay(next.vencimento) : "sem data"}</span>
+            </>
+          ) : (
+            <p className="mt-auto text-sm font-bold text-[#6f6f6a]">Nada aberto.</p>
+          )}
+        </Tile>
       )}
-    </section>
+    </>
   );
 }
 
 /* =============================== Shark =============================== */
-function Shark({ shark, go, compact }: { shark: SharkStore; go: (g: GoTarget) => void; compact: boolean }) {
+function SharkTiles({ shark, go, compact }: { shark: SharkStore; go: (g: GoTarget) => void; compact: boolean }) {
   const cards = sharkCards(shark);
-  const shown = compact ? cards.slice(0, 3) : cards;
+  const artsOpen = cards.reduce((a, c) => a + c.open, 0);
+  const late = cards.reduce((a, c) => a + c.lateCount, 0);
+  const shown = cards.slice(0, compact ? 2 : 3);
   return (
-    <section aria-label="Projetos Shark" className={cn(card, "h-full p-4 md:p-6")}>
-      <SectionHead title="Projetos Shark" sub="Etapa, artes, progresso e próxima entrega de cada projeto." dot={AREA.shark.main} action={<LinkBtn onClick={() => go({ t: "shark" })}>Abrir Shark</LinkBtn>} />
-      {cards.length === 0 ? (
-        <Empty>Nenhum projeto cadastrado no Shark.</Empty>
-      ) : (
-        <ul className="space-y-2">
-          {shown.map((c) => (
-            <li key={c.id}>
-              <button onClick={() => go({ t: "shark", id: c.id })} className="w-full rounded-2xl border border-[#262626] bg-[#0d0d0d] p-3 text-left transition-colors hover:border-[#3a3a3a]">
-                <div className="flex items-center gap-2.5">
-                  <span aria-hidden className="h-3 w-3 shrink-0 rounded-full ring-2 ring-[#262626]" style={{ background: c.color }} />
-                  <span className="min-w-0 flex-1 truncate text-sm font-extrabold">{c.name}</span>
-                  <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em]", c.status.tone === "late" ? "bg-[#ff6b5a] text-black" : c.status.tone === "ok" ? "bg-[#4be38d] text-black" : "bg-[#1f1f1f] text-[#8a8a85]")}>{c.status.label}</span>
-                </div>
-                <p className="mt-1.5 truncate text-xs text-[#8a8a85]">
-                  {c.stage} · {c.arts} arte{c.arts === 1 ? "" : "s"} · {c.open} pendente{c.open === 1 ? "" : "s"}
-                  {c.review ? ` (${c.review} em revisão)` : ""}
-                </p>
-                {c.pct !== null && (
-                  <div className="mt-2 flex items-center gap-2">
-                    <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#1f1f1f]">
-                      <span className="block h-full rounded-full" style={{ width: `${Math.round(c.pct * 100)}%`, background: AREA.shark.main }} />
+    <>
+      <Tile tone="mint" span="col-span-2 lg:col-span-3" onClick={() => go({ t: "shark" })} label={`${artsOpen} artes em andamento — abrir Shark`}>
+        <div className="flex items-start justify-between">
+          <Label>Artes abertas</Label>
+          <Arrow />
+        </div>
+        <Big size="md" className="mt-auto">{artsOpen}</Big>
+        <span className="mt-1 text-xs font-bold text-black/65">{cards.length} projeto{cards.length === 1 ? "" : "s"}</span>
+      </Tile>
+      <Tile tone={late ? "pink" : "dark"} span="col-span-2 lg:col-span-2" glow={late ? undefined : BN.mint}>
+        <Label dot={late ? "#000" : BN.mint}>Atrasadas</Label>
+        <Big size="md" className="mt-auto">{late}</Big>
+      </Tile>
+      <Tile as="section" span="col-span-4 lg:col-span-7" label="Shark por cliente">
+        <Label>Projetos Shark</Label>
+        {cards.length === 0 ? (
+          <div className="mt-3 flex flex-1">
+            <Empty>Nenhum projeto.</Empty>
+          </div>
+        ) : (
+          <ul className="mt-3 grid grid-cols-3 gap-2">
+            {shown.map((c) => (
+              <li key={c.id}>
+                <button onClick={() => go({ t: "shark", id: c.id })} className="flex h-full w-full flex-col rounded-[18px] border border-[#222] bg-[#161616] p-3 text-left transition-colors hover:border-[#333]">
+                  <span className="flex items-center gap-2">
+                    <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c.color }} />
+                    <span className="min-w-0 flex-1 truncate text-sm font-extrabold">{c.name}</span>
+                  </span>
+                  <span className="mt-2 flex flex-wrap items-end justify-between gap-x-2 gap-y-1">
+                    <span className="text-[30px] font-black leading-none tracking-[-0.05em]">{c.open}</span>
+                    {c.lateCount > 0 ? (
+                      <Tag style={{ background: "#000", color: BN.pink }}>{c.lateCount} atras.</Tag>
+                    ) : (
+                      <span className="truncate pb-0.5 text-[11px] font-bold text-[#6f6f6a]">{c.next ? relDay(c.next.date) : "sem prazo"}</span>
+                    )}
+                  </span>
+                  {c.pct !== null && (
+                    <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[#262626]">
+                      <span className="block h-full rounded-full" style={{ width: `${Math.round(c.pct * 100)}%`, background: BN.mint }} />
                     </span>
-                    <span className="text-[11px] font-bold">{Math.round(c.pct * 100)}%</span>
-                  </div>
-                )}
-                <p className="mt-1.5 text-[11px] text-[#c9c9c4]">{c.next ? `Próxima entrega: ${c.next.label} · ${relDay(c.next.date)}` : "Sem entrega com prazo"}</p>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {compact && cards.length > shown.length && <p className="mt-2 text-xs text-[#6f6f6a]">+ {cards.length - shown.length} projetos</p>}
-    </section>
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Tile>
+    </>
   );
 }
 
-/* =============================== Indicadores =============================== */
-function Indicadores({ tasks, compact }: { tasks: Task[]; compact: boolean }) {
+/* =============================== Produtividade =============================== */
+function ProdTiles({ tasks, compact }: { tasks: Task[]; compact: boolean }) {
   const p = productivity(tasks);
   const maxW = Math.max(1, ...p.weeks.map((w) => w.n));
-  const maxA = Math.max(1, ...p.byArea.map((a) => a.n));
   return (
-    <section aria-label="Indicadores de produtividade" className={cn(card, "h-full p-4 md:p-6")}>
-      <SectionHead title="Produtividade" sub="Calculado a partir das tarefas e atividades concluídas." dot="#ffd84d" />
-      <div className="grid grid-cols-3 gap-2">
-        {[
-          { label: "Feitas no mês", value: String(p.doneMonth) },
-          { label: "Taxa de conclusão", value: p.rate === null ? "—" : `${p.rate}%` },
-          { label: "Atrasadas", value: String(p.late), late: p.late > 0 },
-        ].map((k) => (
-          <div key={k.label} className="rounded-2xl bg-[#0d0d0d] px-3 py-2.5">
-            <p className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-[#8a8a85]">{k.label}</p>
-            <p className="mt-1 text-2xl font-black tracking-[-0.05em]" style={{ color: k.late ? LATE : undefined }}>
-              {k.value}
-            </p>
-          </div>
-        ))}
-      </div>
-      {!compact && (
-        <div className="mt-4">
-          <p className="mb-2 text-xs font-bold text-[#c9c9c4]">Concluídas por semana</p>
-          <div className="flex h-28 items-end gap-2" role="img" aria-label={`Concluídas nas últimas 6 semanas: ${p.weeks.map((w) => `${w.label} ${w.n}`).join(", ")}`}>
-            {p.weeks.map((w, i) => (
-              <div key={w.label} className="flex flex-1 flex-col items-center gap-1">
-                <span className="text-[11px] font-bold text-[#c9c9c4]">{w.n || ""}</span>
-                <span className="w-full rounded-t-lg" style={{ height: `${Math.max(4, (w.n / maxW) * 72)}px`, background: i === p.weeks.length - 1 ? ORANGE : "#2a2a2a" }} />
-                <span className="text-[10px] text-[#6f6f6a]">{w.label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-      <div className="mt-4">
-        <p className="mb-2 text-xs font-bold text-[#c9c9c4]">Pendentes por área</p>
-        <ul className="space-y-1.5">
+    <>
+      <Tile span="col-span-2 lg:col-span-3" glow={BN.mint}>
+        <Label dot={BN.mint}>Feitas no mês</Label>
+        <Big size="md" className="mt-auto">{p.doneMonth}</Big>
+      </Tile>
+      <Tile tone="lavLight" span="col-span-2 lg:col-span-3">
+        <Label>Por área</Label>
+        <ul className="mt-auto space-y-1.5 pt-3">
           {p.byArea.map((a) => (
-            <li key={a.g} className="flex items-center gap-2 text-xs">
-              <span className="w-20 shrink-0 text-[#8a8a85]">{AREA[a.g].label}</span>
-              <span className="h-2.5 flex-1 overflow-hidden rounded-full bg-[#1f1f1f]">
-                <span className="block h-full rounded-full" style={{ width: `${(a.n / maxA) * 100}%`, background: AREA[a.g].main }} />
-              </span>
-              <span className="w-6 shrink-0 text-right font-bold">{a.n}</span>
+            <li key={a.g} className="flex items-center gap-2 text-sm font-extrabold">
+              <i aria-hidden className="h-2.5 w-2.5 rounded-full bg-black" style={{ outline: `2px solid ${AREA[a.g].main}` }} />
+              <span className="flex-1">{AREA[a.g].label}</span>
+              <span className="tabular-nums">{a.n}</span>
             </li>
           ))}
         </ul>
-      </div>
-    </section>
+      </Tile>
+      {!compact && (
+        <Tile span="col-span-4 lg:col-span-6">
+          <Label>Concluídas por semana</Label>
+          <div className="mt-auto flex h-24 items-end gap-2 pt-3" role="img" aria-label={`Concluídas nas últimas 6 semanas: ${p.weeks.map((w) => `${w.label} ${w.n}`).join(", ")}`}>
+            {p.weeks.map((w, i) => (
+              <div key={w.label} className="flex flex-1 flex-col items-center gap-1">
+                <span className="text-[11px] font-extrabold text-[#c9c9c4]">{w.n || ""}</span>
+                <span className="w-full rounded-[10px]" style={{ height: `${Math.max(6, (w.n / maxW) * 64)}px`, background: i === p.weeks.length - 1 ? "linear-gradient(180deg,#F356AE,#B07FEB 45%,#AB9EFF)" : "#262626" }} />
+                <span className="text-[10px] font-bold text-[#6f6f6a]">{w.label}</span>
+              </div>
+            ))}
+          </div>
+        </Tile>
+      )}
+    </>
   );
 }

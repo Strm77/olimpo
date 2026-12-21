@@ -168,7 +168,7 @@ export function Contas({ store }: { store: CofrinhoStore }) {
           </div>
         </div>
 
-        <div className="mt-4 hidden lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_100px_120px_110px_100px_minmax(190px,auto)] gap-3 border-b border-[#262626] px-3 pb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-[#5c5c58] lg:grid">
+        <div className="mt-4 hidden lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)_100px_120px_110px_100px_minmax(190px,auto)] gap-3 border-b border-[#222] px-3 pb-2 text-[11px] font-bold uppercase tracking-[0.08em] text-[#5c5c58] lg:grid">
           <span>Conta</span>
           <span>Categoria</span>
           <span>Vencimento</span>
@@ -238,7 +238,7 @@ export function Contas({ store }: { store: CofrinhoStore }) {
           })}
         </ul>
         <label className="mt-3 flex items-center gap-2 text-xs text-[#8a8a85]">
-          <input type="checkbox" checked={showCanceled} onChange={(e) => setShowCanceled(e.target.checked)} className="accent-[#ff4d17]" /> Mostrar ocorrências canceladas
+          <input type="checkbox" checked={showCanceled} onChange={(e) => setShowCanceled(e.target.checked)} className="accent-[#ffd84d]" /> Mostrar ocorrências canceladas
         </label>
       </section>
 
@@ -342,7 +342,7 @@ function BillForm({ store, bill, onDone }: { store: CofrinhoStore; bill?: Bill; 
               <input value={reps} onChange={(e) => setReps(e.target.value)} inputMode="numeric" disabled={rec !== "parcelada" && forever} className={inp} aria-label="Repetições" />
               {rec !== "parcelada" && (
                 <label className="flex shrink-0 items-center gap-1 text-xs text-[#bdbdb8]">
-                  <input type="checkbox" checked={forever} onChange={(e) => setForever(e.target.checked)} className="accent-[#ff4d17]" /> sem fim
+                  <input type="checkbox" checked={forever} onChange={(e) => setForever(e.target.checked)} className="accent-[#ffd84d]" /> sem fim
                 </label>
               )}
             </div>
@@ -372,7 +372,7 @@ function BillForm({ store, bill, onDone }: { store: CofrinhoStore; bill?: Bill; 
         </p>
       )}
       {err && (
-        <p role="alert" className="mt-2 text-sm text-[#ff8b7d]">
+        <p role="alert" className="mt-2 text-sm text-[#ff4fa3]">
           {err}
         </p>
       )}
@@ -406,7 +406,7 @@ function Recorrencias({ store, series, onToast, confirm }: { store: CofrinhoStor
   return (
     <section className={panel} aria-label="Recorrências">
       <h2 className={cn(h2, "flex items-center gap-2")}>
-        <Repeat className="h-5 w-5 text-[#6aa8ff]" /> Recorrências e parcelamentos
+        <Repeat className="h-5 w-5 text-[#9b8cff]" /> Recorrências e parcelamentos
       </h2>
       <p className={sub}>As ocorrências são geradas pela regra; só a ocorrência paga ou editada é gravada. Encerrar não apaga o que já aconteceu.</p>
       <ul className="mt-3 space-y-2">

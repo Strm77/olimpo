@@ -100,7 +100,7 @@ export function Cofrinho({ store }: { store: CofrinhoStore }) {
   return (
     <div className="space-y-4">
       {/* ---------- submenu ---------- */}
-      <div role="tablist" aria-label="Submenu do Cofrinho" className="flex max-w-full gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
+      <div role="tablist" aria-label="Submenu do Cofrinho" className="flex max-w-full gap-1 overflow-x-auto rounded-full border border-[#222] bg-[#121212] p-1.5 [scrollbar-width:none]">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -108,8 +108,8 @@ export function Cofrinho({ store }: { store: CofrinhoStore }) {
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
             className={cn(
-              "flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-xs font-bold uppercase tracking-[0.06em] transition-colors [&_svg]:h-4 [&_svg]:w-4",
-              tab === t.id ? "bg-[#ffffff] text-[#000000]" : "border border-[#2c2c2c] text-[#bdbdb8] hover:bg-[#1c1c1c]"
+              "flex h-11 shrink-0 items-center gap-2 rounded-full px-4 text-[12px] font-extrabold uppercase tracking-[0.1em] transition-colors [&_svg]:h-4 [&_svg]:w-4",
+              tab === t.id ? "bg-[#f4f4f0] text-[#000000]" : "text-[#8a8a85] hover:text-[#f4f4f0]"
             )}
           >
             {t.icon}

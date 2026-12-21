@@ -123,7 +123,7 @@ export function AdjustSheet({ store, art, onClose, onDone, keepStage }: { store:
         </div>
         <PeopleList id="adj-people" people={people} />
         {items.map((x, i) => (
-          <div key={i} className="space-y-2 rounded-2xl border border-[#262626] p-3">
+          <div key={i} className="space-y-2 rounded-2xl border border-[#222] p-3">
             <div className="flex gap-2">
               <input value={x.text} onChange={(e) => set(i, { text: e.target.value })} placeholder="Ex.: alterar a cor do fundo" className={inp} aria-label={`Ajuste ${i + 1}`} autoFocus={i === items.length - 1} />
               {items.length > 1 && (
@@ -148,7 +148,7 @@ export function AdjustSheet({ store, art, onClose, onDone, keepStage }: { store:
         <Btn onClick={() => setItems((l) => [...l, { text: "", owner: art.owner ?? "", prio: "media", due: "" }])}>
           <Plus /> Mais um ajuste
         </Btn>
-        {err && <p className="text-sm text-[#ff6b5a]">{err}</p>}
+        {err && <p className="text-sm text-[#ff4fa3]">{err}</p>}
         <div className="flex justify-end gap-2">
           <Btn onClick={onClose}>Cancelar</Btn>
           <Btn kind="primary" type="submit">
@@ -194,7 +194,7 @@ export function DeliverSheet({ store, art, onClose, onDone }: { store: SharkStor
           </div>
           <Field label="Observações" className="sm:col-span-2">{(id) => <textarea id={id} value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} className={area} />}</Field>
         </div>
-        {err && <p className="text-sm text-[#ff6b5a]">{err}</p>}
+        {err && <p className="text-sm text-[#ff4fa3]">{err}</p>}
         <div className="flex justify-end gap-2">
           <Btn onClick={onClose}>Cancelar</Btn>
           <Btn kind="ok" type="submit">

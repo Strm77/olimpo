@@ -16,7 +16,7 @@ const Q = ["Q1", "Q2", "Q3", "Q4"];
 const cell = "h-9 w-full min-w-0 rounded-xl border border-transparent bg-[#f2f2ee] px-2.5 text-sm text-ink placeholder:text-neutral-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acid";
 const th = "px-2 pb-2 text-left text-xs font-normal text-neutral-500";
 const calc = "rounded-xl bg-[#fafaf7] px-2.5 py-2 text-sm tabular-nums";
-const NEW_COLOR = "#3b6cf6";
+const NEW_COLOR = "#9B8CFF";
 const RENEW_COLOR = "#d6f35b";
 
 const pctFmt = (x: number | null) => (x === null || !Number.isFinite(x) ? "—" : `${(x * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`);
@@ -72,7 +72,7 @@ function Stat({ label, value, hint, tone = "white" }: { label: string; value: Re
         tone === "white" && "bg-[#f6f6f3]",
         tone === "ink" && "bg-ink text-white",
         tone === "acid" && "bg-acid text-ink",
-        tone === "blue" && "bg-[#3b6cf6] text-white"
+        tone === "blue" && "bg-[#9B8CFF] text-white"
       )}
     >
       <p className={cn("text-xs", tone === "white" ? "text-neutral-500" : "opacity-70")}>{label}</p>
@@ -264,7 +264,7 @@ function HitBar({ value, dark }: { value: number | null; dark?: boolean }) {
     <div className="flex items-center gap-2">
       <span className="w-14 shrink-0">{pctFmt(value)}</span>
       <span className={cn("h-1.5 flex-1 overflow-hidden rounded-full", dark ? "bg-white/15" : "bg-[#e4e4de]")}>
-        <span className="block h-full rounded-full bg-[#3b6cf6]" style={{ width: `${Math.min(100, (value ?? 0) * 100)}%` }} />
+        <span className="block h-full rounded-full bg-[#9B8CFF]" style={{ width: `${Math.min(100, (value ?? 0) * 100)}%` }} />
       </span>
     </div>
   );
@@ -473,7 +473,7 @@ function PipelineProximo({ store, gap }: { store: StefaniniStore; gap: number | 
         </Button>
       </div>
       {wraps && (
-        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-[20px] bg-[#dfe7ff] p-3 text-sm text-[#2147c9]">
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-[20px] bg-[#C6BDFF] p-3 text-sm text-[#9B8CFF]">
           <span className="min-w-0 flex-1">
             O próximo trimestre cai em {f.year + 1}, fora da tabela deste ano. Informe aqui o GAP dele para calcular a cobertura:
           </span>
@@ -615,7 +615,7 @@ function Contas({ store }: { store: StefaniniStore }) {
               setUf("");
               setKind("");
             }}
-            className="text-xs text-[#2147c9] hover:underline"
+            className="text-xs text-[#9B8CFF] hover:underline"
           >
             Limpar filtros
           </button>

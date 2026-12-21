@@ -93,9 +93,9 @@ export function Stefanini3({ store, tasks, setTasks }: { store: CrmStore; tasks:
   const showFilter = !o && !["inicio", "planejamento", "fechamento"].includes(safe.tab);
   return (
     <CrmCtx.Provider value={ctx}>
-      <div className="space-y-5">
+      <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-3">
-          <div role="tablist" aria-label="Submenu da Stefanini" className="inline-flex min-w-0 max-w-full overflow-x-auto rounded-full bg-white p-1 [scrollbar-width:none]">
+          <div role="tablist" aria-label="Submenu da Stefanini" className="flex min-w-0 max-w-full gap-1 overflow-x-auto rounded-full border border-[#222] bg-[#121212] p-1.5 [scrollbar-width:none]">
             {tabs.map((t) => {
               const on = active === t.id;
               return (
@@ -105,20 +105,20 @@ export function Stefanini3({ store, tasks, setTasks }: { store: CrmStore; tasks:
                   aria-selected={on}
                   onClick={() => ctx.setTab(t.id)}
                   className={cn(
-                    "flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm transition-colors [&_svg]:h-4 [&_svg]:w-4",
-                    on ? (t.danger ? "bg-rose-600 text-white" : "bg-ink text-white") : t.danger ? "text-rose-600 hover:text-rose-700" : "text-neutral-600 hover:text-ink"
+                    "flex min-h-[44px] shrink-0 items-center gap-2 rounded-full px-4 text-[13px] font-extrabold transition-colors [&_svg]:h-4 [&_svg]:w-4",
+                    on ? (t.danger ? "bg-[#FF4FA3] text-black" : "bg-[#F4F4F0] text-black") : t.danger ? "text-[#FF4FA3] hover:brightness-110" : "text-[#8a8a85] hover:text-[#f4f4f0]"
                   )}
                 >
-                  <span className={on && !t.danger ? "text-acid" : ""}>{t.icon}</span>
+                  <span>{t.icon}</span>
                   {t.label}
-                  {t.n !== undefined && <span className={cn("text-xs", on ? (t.danger ? "text-white/80" : "text-acid") : t.danger ? "text-rose-400" : "text-neutral-400")}>{t.n}</span>}
+                  {t.n !== undefined && <span className={cn("rounded-full px-2 py-0.5 text-[10px] tabular-nums", on ? "bg-black text-white" : "bg-[#242424] text-[#f4f4f0]")}>{t.n}</span>}
                 </button>
               );
             })}
           </div>
           <div className="ml-auto flex items-center gap-2">
             {showFilter && <SectorFilter value={sector} onChange={setSector} />}
-            <button aria-label="Configurações do CRM" title="Configurações do CRM" onClick={() => setConfig(true)} className="grid h-10 w-10 place-items-center rounded-full bg-white text-neutral-600 hover:text-ink">
+            <button aria-label="Configurações do CRM" title="Configurações do CRM" onClick={() => setConfig(true)} className="grid h-11 w-11 place-items-center rounded-full border border-[#222] bg-[#121212] text-[#c9c9c4] hover:text-white">
               <Settings2 className="h-4 w-4" />
             </button>
           </div>

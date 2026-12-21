@@ -14,7 +14,7 @@ export const TASK_CATS = ["Criar arte", "Ajustar layout", "Revisar texto", "Busc
 type Status = "pendente" | "andamento" | "concluida";
 const statusOf = (t: Task): Status => (t.done ? "concluida" : t.progress === "andamento" ? "andamento" : "pendente");
 const STATUS_LABEL: Record<Status, string> = { pendente: "Pendente", andamento: "Em andamento", concluida: "Concluída" };
-const PRIO_COLOR = { alta: "#ff6b5a", media: "#ffd84d", baixa: "#8a8a85" } as const;
+const PRIO_COLOR = { alta: "#ff4fa3", media: "#ffd84d", baixa: "#8a8a85" } as const;
 
 export function Tarefas({ store, tasks, setTasks }: { store: SharkStore; tasks: Task[]; setTasks: Dispatch<SetStateAction<Task[]>> }) {
   const mine = tasks.filter((t) => t.group === "shark");
@@ -105,7 +105,7 @@ export function Tarefas({ store, tasks, setTasks }: { store: SharkStore; tasks: 
                           {art && (
                             <>
                               {" · "}
-                              <button className="text-[#6aa8ff] hover:underline" onClick={() => store.setOpenArt(art.id)}>
+                              <button className="text-[#9b8cff] hover:underline" onClick={() => store.setOpenArt(art.id)}>
                                 {artLabel(art)}
                               </button>
                             </>
@@ -127,9 +127,9 @@ export function Tarefas({ store, tasks, setTasks }: { store: SharkStore; tasks: 
                         {t.notes && <p className="mt-1 text-xs text-[#8a8a85]">Obs.: {t.notes}</p>}
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1.5">
-                        {t.due && <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", late ? "bg-[#ff6b5a] text-[#000000]" : "bg-[#1c1c1c] text-[#d6d6d0]")}>{shortDate(t.due)}</span>}
+                        {t.due && <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-semibold", late ? "bg-[#ff4fa3] text-[#000000]" : "bg-[#1c1c1c] text-[#d6d6d0]")}>{shortDate(t.due)}</span>}
                         {!t.done && (
-                          <select aria-label={`Andamento de ${t.text}`} value={statusOf(t)} onChange={(e) => (e.target.value === "concluida" ? patch(t.id, { done: true, doneAt: new Date().toISOString() }) : patch(t.id, { progress: e.target.value as "pendente" | "andamento" }))} className="h-7 rounded-full border border-[#2c2c2c] bg-[#0b0b0b] px-2 text-[11px] text-[#d6d6d0]">
+                          <select aria-label={`Andamento de ${t.text}`} value={statusOf(t)} onChange={(e) => (e.target.value === "concluida" ? patch(t.id, { done: true, doneAt: new Date().toISOString() }) : patch(t.id, { progress: e.target.value as "pendente" | "andamento" }))} className="h-7 rounded-full border border-[#222] bg-[#0b0b0b] px-2 text-[11px] text-[#d6d6d0]">
                             {(Object.keys(STATUS_LABEL) as Status[]).map((s) => (
                               <option key={s} value={s}>
                                 {STATUS_LABEL[s]}
@@ -290,7 +290,7 @@ function TaskForm({ store, task, setTasks, onClose, people }: { store: SharkStor
             <li key={c.id} className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={c.done} onChange={() => set({ checklist: d.checklist.map((x) => (x.id === c.id ? { ...x, done: !x.done } : x)) })} className="accent-[#4be38d]" aria-label={c.text} />
               <span className="flex-1">{c.text}</span>
-              <button type="button" onClick={() => set({ checklist: d.checklist.filter((x) => x.id !== c.id) })} aria-label={`Remover ${c.text}`} className="text-[#8a8a85] hover:text-[#ff6b5a]">
+              <button type="button" onClick={() => set({ checklist: d.checklist.filter((x) => x.id !== c.id) })} aria-label={`Remover ${c.text}`} className="text-[#8a8a85] hover:text-[#ff4fa3]">
                 <X className="h-4 w-4" />
               </button>
             </li>
@@ -322,7 +322,7 @@ function TaskForm({ store, task, setTasks, onClose, people }: { store: SharkStor
           </Btn>
         </div>
       </div>
-      {err && <p className="text-sm text-[#ff6b5a]">{err}</p>}
+      {err && <p className="text-sm text-[#ff4fa3]">{err}</p>}
       <div className="flex justify-end gap-2">
         <Btn onClick={onClose}>Cancelar</Btn>
         <Btn kind="primary" type="submit">

@@ -96,7 +96,7 @@ export interface Project {
   createdAt: string;
 }
 export const PROJECT_STATUS: Record<ProjectStatus, { label: string; cls: string }> = {
-  proposta: { label: "Proposta", cls: "bg-[#dfe7ff] text-[#2147c9]" },
+  proposta: { label: "Proposta", cls: "bg-[#C6BDFF] text-[#9B8CFF]" },
   implantacao: { label: "Implantação", cls: "bg-amber-100 text-amber-800" },
   andamento: { label: "Em andamento", cls: "bg-emerald-100 text-emerald-800" },
   pausado: { label: "Pausado", cls: "bg-[#f2f2ee] text-neutral-600" },
@@ -172,7 +172,7 @@ export interface Activity {
 }
 export const ACTIVITY_STATUS: Record<ActivityStatus, { label: string; cls: string }> = {
   a_fazer: { label: "A fazer", cls: "bg-[#f2f2ee] text-neutral-700" },
-  fazendo: { label: "Fazendo", cls: "bg-[#dfe7ff] text-[#2147c9]" },
+  fazendo: { label: "Fazendo", cls: "bg-[#C6BDFF] text-[#9B8CFF]" },
   aguardando: { label: "Aguardando", cls: "bg-amber-100 text-amber-800" },
   feita: { label: "Feita", cls: "bg-acid text-ink" },
 };
@@ -252,12 +252,12 @@ export function parseBRL(raw: string): number | null {
 /* ======================= configurações visuais ======================= */
 export const STATUS: Record<ClientStatus, { label: string; cls: string }> = {
   ativo: { label: "Ativo", cls: "bg-acid text-ink" },
-  prospect: { label: "Prospect", cls: "bg-[#dfe7ff] text-[#2147c9]" },
+  prospect: { label: "Prospect", cls: "bg-[#C6BDFF] text-[#9B8CFF]" },
   pausado: { label: "Pausado", cls: "bg-[#f2f2ee] text-neutral-600" },
 };
 
 export const EVENT_TYPES: Record<EventType, { label: string; dot: string }> = {
-  reunião: { label: "Reunião", dot: "bg-[#3b6cf6]" },
+  reunião: { label: "Reunião", dot: "bg-[#9B8CFF]" },
   ligação: { label: "Ligação", dot: "bg-acid" },
   "e-mail": { label: "E-mail", dot: "bg-neutral-400" },
   proposta: { label: "Proposta", dot: "bg-[#7c4ddb]" },
@@ -267,8 +267,8 @@ export const EVENT_TYPES: Record<EventType, { label: string; dot: string }> = {
 
 export const STAGES: { id: OppStage; label: string; cls: string; prob: number }[] = [
   { id: "ideia", label: "Ideia", cls: "bg-[#f2f2ee] text-neutral-700", prob: 10 },
-  { id: "qualificação", label: "Qualificação", cls: "bg-[#dfe7ff] text-[#2147c9]", prob: 25 },
-  { id: "proposta", label: "Proposta", cls: "bg-[#3b6cf6] text-white", prob: 50 },
+  { id: "qualificação", label: "Qualificação", cls: "bg-[#C6BDFF] text-[#9B8CFF]", prob: 25 },
+  { id: "proposta", label: "Proposta", cls: "bg-[#9B8CFF] text-white", prob: 50 },
   { id: "negociação", label: "Negociação", cls: "bg-ink text-acid", prob: 75 },
   { id: "ganha", label: "Ganha", cls: "bg-acid text-ink", prob: 100 },
   { id: "perdida", label: "Perdida", cls: "bg-red-100 text-red-700", prob: 0 },

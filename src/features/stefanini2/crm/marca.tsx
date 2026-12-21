@@ -175,7 +175,7 @@ export function BrandClientMini({ c, onOpen }: { c: Client; onOpen: () => void }
     <button
       onClick={onOpen}
       aria-label={`Abrir cliente ${clientName(c)}`}
-      className="grain flex w-[210px] shrink-0 snap-start flex-col rounded-[24px] p-4 text-left shadow-[0_8px_24px_-14px_rgba(0,0,0,.45)] transition-transform hover:-translate-y-0.5 sm:w-auto"
+      className="grain flex min-h-[150px] w-[210px] shrink-0 snap-start flex-col rounded-[24px] p-4 text-left transition-transform hover:-translate-y-0.5 sm:w-auto"
       style={brandBackground(src)}
     >
       <div className="flex items-center gap-3">
@@ -187,7 +187,7 @@ export function BrandClientMini({ c, onOpen }: { c: Client; onOpen: () => void }
           </span>
         </span>
       </div>
-      <div className="mt-3 flex items-center gap-3 text-xs" style={{ color: muted }}>
+      <div className="mt-auto flex items-end gap-4 pt-4 text-[10px] font-extrabold uppercase tracking-[0.12em]" style={{ color: muted }}>
         {(
           [
             [st.open, "oport."],
@@ -195,10 +195,10 @@ export function BrandClientMini({ c, onOpen }: { c: Client; onOpen: () => void }
             [st.acts, "ativ."],
           ] as const
         ).map(([n, k]) => (
-          <span key={k}>
-            <b className="text-sm tabular-nums" style={{ color: b.ink }}>
+          <span key={k} className="flex flex-col gap-1">
+            <b className="text-[28px] font-black normal-case leading-[0.85] tracking-[-0.05em] tabular-nums" style={{ color: b.ink }}>
               {n}
-            </b>{" "}
+            </b>
             {k}
           </span>
         ))}

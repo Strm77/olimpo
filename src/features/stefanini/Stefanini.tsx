@@ -287,7 +287,7 @@ function Inicio({
                     <p className="text-xs text-neutral-500">
                       {fmtDate(e.date)} ·{" "}
                       {c && (
-                        <button onClick={() => goClient(c.id)} className="text-[#2147c9] hover:underline">
+                        <button onClick={() => goClient(c.id)} className="text-[#9B8CFF] hover:underline">
                           {c.name}
                         </button>
                       )}
@@ -312,7 +312,7 @@ function Inicio({
 const DUE_COLS = [
   { id: "atrasadas", label: "Atrasadas", icon: <AlertTriangle />, tone: "text-red-600", bg: "bg-red-50" },
   { id: "hoje", label: "Hoje", icon: <Clock />, tone: "text-ink", bg: "bg-acid-soft" },
-  { id: "semana", label: "Próximos 7 dias", icon: <CalendarRange />, tone: "text-[#2147c9]", bg: "bg-[#eef2ff]" },
+  { id: "semana", label: "Próximos 7 dias", icon: <CalendarRange />, tone: "text-[#9B8CFF]", bg: "bg-[#eef2ff]" },
   { id: "depois", label: "Mais para frente", icon: <Inbox />, tone: "text-neutral-600", bg: "bg-[#f6f6f3]" },
 ] as const;
 
@@ -852,7 +852,7 @@ function Planejamento({ store }: { store: StefaniniStore }) {
               <span className="h-3 w-3 rounded-sm bg-ink" /> Vendido
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-sm bg-[#3b6cf6]" /> Previsão
+              <span className="h-3 w-3 rounded-sm bg-[#9B8CFF]" /> Previsão
             </span>
             <Button
               variant="light"
@@ -871,7 +871,7 @@ function Planejamento({ store }: { store: StefaniniStore }) {
                 <div className="flex w-full flex-1 items-end justify-center gap-1">
                   <div className="w-1/3 self-end rounded-t-md bg-[#e4e4de]" style={{ height: `${(plan.monthly[i] / max) * 100}%` }} title={`Meta ${brl.format(plan.monthly[i])}`} />
                   <div className="flex h-full w-1/3 flex-col justify-end">
-                    <div className="w-full rounded-t-md bg-[#3b6cf6]" style={{ height: `${(forecast[i] / max) * 100}%` }} title={`Previsão ${brl.format(forecast[i])}`} />
+                    <div className="w-full rounded-t-md bg-[#9B8CFF]" style={{ height: `${(forecast[i] / max) * 100}%` }} title={`Previsão ${brl.format(forecast[i])}`} />
                     <div className={cn("w-full bg-ink", !forecast[i] && "rounded-t-md")} style={{ height: `${(realized[i] / max) * 100}%` }} title={`Vendido ${brl.format(realized[i])}`} />
                   </div>
                 </div>

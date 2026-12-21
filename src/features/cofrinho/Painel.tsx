@@ -41,12 +41,14 @@ export function Painel({ store }: { store: CofrinhoStore }) {
       <SaldoRef store={store} saldo={saldo} />
       <Conferencia store={store} />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 [grid-auto-flow:row_dense] lg:grid-cols-4 2xl:grid-cols-6">
         <Kpi
+          solid
+          className="col-span-2 row-span-2 min-h-[200px] lg:min-h-[276px]"
           label="Saldo atual"
           value={fmt(saldo)}
           testid="saldo-atual"
-          tone={saldo < 0 ? "vermelho" : "cinza"}
+          tone={saldo < 0 ? "vermelho" : "amarelo"}
           hint={ledger.config.saldoRef ? `a partir do saldo informado em ${shortDate(ledger.config.saldoRef.data)}` : "receitas − saídas registradas até hoje"}
           info={
             <>
@@ -83,6 +85,7 @@ export function Painel({ store }: { store: CofrinhoStore }) {
         <Kpi
           label="Valores vencidos"
           value={fmt(s.vencidas)}
+          solid={s.vencidas > 0}
           tone={s.vencidas > 0 ? "vermelho" : "cinza"}
           hint={s.vencCount ? `${s.vencCount} conta(s) atrasada(s)` : "nada atrasado"}
           info="Tudo que já passou do vencimento e não foi pago, de qualquer mês."
@@ -91,6 +94,8 @@ export function Painel({ store }: { store: CofrinhoStore }) {
         <Kpi
           label="Disponível após compromissos"
           value={fmt(disponivel)}
+          solid
+          className="col-span-2 lg:col-span-4"
           tone={disponivel < 0 ? "vermelho" : "azul"}
           hint={disponivel < 0 ? "o saldo não cobre o que vence até o fim do mês" : `saldo − ${fmt(comprometido)} a pagar até ${shortDate(dayInMonth(cur, 31))}`}
           testid="disponivel"
@@ -141,7 +146,7 @@ function SaldoRef({ store, saldo }: { store: CofrinhoStore; saldo: number }) {
           <Pencil className="h-3 w-3" /> {config.saldoRef ? "Atualizar saldo de referência" : "Informar quanto tenho hoje"}
         </button>
         {config.saldoRef && (
-          <button type="button" onClick={() => setConfig({ ...config, saldoRef: undefined })} className="font-semibold text-[#ff8b7d] hover:underline">
+          <button type="button" onClick={() => setConfig({ ...config, saldoRef: undefined })} className="font-semibold text-[#ff4fa3] hover:underline">
             Remover referência
           </button>
         )}
@@ -155,7 +160,7 @@ function SaldoRef({ store, saldo }: { store: CofrinhoStore; saldo: number }) {
       </label>
       <p className="w-full text-xs text-[#8a8a85] sm:w-auto sm:flex-1">O saldo atual passa a partir deste valor e soma só o que for registrado depois de hoje. Nenhum lançamento é alterado.</p>
       {err && (
-        <p role="alert" className="w-full text-sm text-[#ff8b7d]">
+        <p role="alert" className="w-full text-sm text-[#ff4fa3]">
           {err}
         </p>
       )}
@@ -204,7 +209,7 @@ function Receitas({ store }: { store: CofrinhoStore }) {
         </IconBtn>
       </form>
       {err && (
-        <p role="alert" className="mt-2 text-xs text-[#ff8b7d]">
+        <p role="alert" className="mt-2 text-xs text-[#ff4fa3]">
           {err}
         </p>
       )}
@@ -213,9 +218,9 @@ function Receitas({ store }: { store: CofrinhoStore }) {
         {prev.map((i) => (
           <li key={i.id} className="flex items-center gap-2 rounded-xl border border-dashed border-[#2c4a6e] px-3 py-2 text-sm">
             <span className="min-w-0 flex-1 break-words">
-              {i.description} <span className="text-xs text-[#6aa8ff]">prevista · {shortDate(i.date)}</span>
+              {i.description} <span className="text-xs text-[#9b8cff]">prevista · {shortDate(i.date)}</span>
             </span>
-            <span className="tabular-nums text-[#6aa8ff]">{fmt(i.amount)}</span>
+            <span className="tabular-nums text-[#9b8cff]">{fmt(i.amount)}</span>
             <IconBtn label={`Confirmar recebimento de ${i.description}`} onClick={() => confirmIncome(i, i.date > todayIso() ? i.date : todayIso())}>
               <Check />
             </IconBtn>
@@ -228,7 +233,7 @@ function Receitas({ store }: { store: CofrinhoStore }) {
             {i.source === "shark" ? (
               <Badge tone="cinza">Shark</Badge>
             ) : (
-              <button onClick={() => setIncomes((l) => l.filter((x) => x.id !== i.id))} aria-label={`Excluir ${i.description}`} className="text-[#8a8a85] hover:text-[#ff6b5a]">
+              <button onClick={() => setIncomes((l) => l.filter((x) => x.id !== i.id))} aria-label={`Excluir ${i.description}`} className="text-[#8a8a85] hover:text-[#ff4fa3]">
                 <X className="h-3.5 w-3.5" />
               </button>
             )}
@@ -268,7 +273,7 @@ function Evolucao({ store }: { store: CofrinhoStore }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className={cn(h2, "flex items-center gap-2")}>
-            <TrendingUp className="h-5 w-5 text-[#6aa8ff]" /> Evolução financeira
+            <TrendingUp className="h-5 w-5 text-[#9b8cff]" /> Evolução financeira
           </h2>
           <p className={sub}>Receitas, despesas pagas e saldo no fim de cada mês</p>
         </div>
@@ -305,7 +310,7 @@ function Evolucao({ store }: { store: CofrinhoStore }) {
           ] as const
         ).map(([k, l, c]) => (
           <label key={k} className="flex cursor-pointer items-center gap-1.5 text-[#bdbdb8]">
-            <input type="checkbox" checked={show[k]} onChange={(e) => setShow((s) => ({ ...s, [k]: e.target.checked }))} className="accent-[#ff4d17]" />
+            <input type="checkbox" checked={show[k]} onChange={(e) => setShow((s) => ({ ...s, [k]: e.target.checked }))} className="accent-[#ffd84d]" />
             <span className="h-2.5 w-2.5 rounded-sm" style={{ background: c }} /> {l}
           </label>
         ))}
@@ -349,15 +354,15 @@ function Evolucao({ store }: { store: CofrinhoStore }) {
               </p>
               <p>
                 <span className="text-[#8a8a85]">Despesas </span>
-                <b className="tabular-nums text-[#ff6b5a]">{fmt(active.despesas)}</b>
+                <b className="tabular-nums text-[#ff4fa3]">{fmt(active.despesas)}</b>
               </p>
               <p>
                 <span className="text-[#8a8a85]">Resultado </span>
-                <b className={cn("tabular-nums", active.resultado < 0 ? "text-[#ff6b5a]" : "text-[#f4f4f0]")}>{fmt(active.resultado)}</b>
+                <b className={cn("tabular-nums", active.resultado < 0 ? "text-[#ff4fa3]" : "text-[#f4f4f0]")}>{fmt(active.resultado)}</b>
               </p>
               <p>
                 <span className="text-[#8a8a85]">Saldo no fim </span>
-                <b className="tabular-nums text-[#6aa8ff]">{fmt(active.saldo)}</b>
+                <b className="tabular-nums text-[#9b8cff]">{fmt(active.saldo)}</b>
               </p>
             </div>
           )}
@@ -411,7 +416,7 @@ function Previsao({ store }: { store: CofrinhoStore }) {
                   </span>
                 )}
               </span>
-              <span className={cn("font-extrabold tabular-nums", m.saldo < 0 ? "text-[#ff6b5a]" : "text-[#6aa8ff]")} title="Saldo projetado no fim do mês">
+              <span className={cn("font-extrabold tabular-nums", m.saldo < 0 ? "text-[#ff4fa3]" : "text-[#9b8cff]")} title="Saldo projetado no fim do mês">
                 {fmt(m.saldo)}
               </span>
             </div>
@@ -462,7 +467,7 @@ function Calendario({ store }: { store: CofrinhoStore }) {
   return (
     <section className={panel} aria-label="Calendário financeiro">
       <h2 className={cn(h2, "flex items-center gap-2")}>
-        <CalendarDays className="h-5 w-5 text-[#ff4d17]" /> Calendário de {monthName(month).toLowerCase()}
+        <CalendarDays className="h-5 w-5 text-[#ffd84d]" /> Calendário de {monthName(month).toLowerCase()}
       </h2>
       <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[#8a8a85]">
         {(["pago", "pendente", "vencendo", "atrasado", "receita"] as CalKind[]).map((k) => (
@@ -492,7 +497,7 @@ function Calendario({ store }: { store: CofrinhoStore }) {
               className={cn(
                 "flex min-h-[40px] flex-col items-center justify-start rounded-lg border p-1 text-xs transition-colors sm:aspect-square",
                 day === d ? "border-[#ffffff] bg-[#1f1f1f]" : "border-[#1f1f1f] hover:bg-[#181818]",
-                d === today && "ring-1 ring-[#ff4d17]"
+                d === today && "ring-1 ring-[#ffd84d]"
               )}
             >
               <span className={cn("font-bold", its.length ? "text-[#f4f4f0]" : "text-[#5c5c58]")}>{Number(d.slice(8))}</span>
@@ -611,7 +616,7 @@ function Insights({ store }: { store: CofrinhoStore }) {
   return (
     <section className={panel} aria-label="Inteligência financeira">
       <h2 className={cn(h2, "flex items-center gap-2")}>
-        <Lightbulb className="h-5 w-5 text-[#6aa8ff]" /> Inteligência financeira
+        <Lightbulb className="h-5 w-5 text-[#9b8cff]" /> Inteligência financeira
       </h2>
       <p className={sub}>Calculado a partir dos seus registros</p>
       <ul className="mt-3 space-y-1.5">

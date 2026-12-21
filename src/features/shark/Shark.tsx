@@ -158,7 +158,7 @@ export function Shark({ store, tasks = [], setTasks = () => undefined }: { store
   };
   return (
     <div className="space-y-5">
-      <div className="inline-flex max-w-full overflow-x-auto rounded-full border border-[#262626] bg-[#0f0f0f] p-1 [scrollbar-width:none]" role="tablist" aria-label="Seções do Shark">
+      <div className="flex max-w-full overflow-x-auto rounded-full border border-[#222] bg-[#121212] p-1.5 [scrollbar-width:none]" role="tablist" aria-label="Seções do Shark">
         {SHARK_TABS.map((t) => (
           <button
             key={t.id}
@@ -169,10 +169,10 @@ export function Shark({ store, tasks = [], setTasks = () => undefined }: { store
               if (t.id === "clientes") setOpenClient(null);
               if (t.id === "projetos") store.setOpenProject(null);
             }}
-            className={cn("shrink-0 rounded-full px-3.5 py-2 text-xs font-bold uppercase tracking-[0.06em] transition-colors sm:px-4", tab === t.id ? "bg-[#ffffff] text-[#000000]" : "text-[#8a8a85] hover:text-[#f4f4f0]")}
+            className={cn("flex min-h-[44px] shrink-0 items-center rounded-full px-4 text-[12px] font-extrabold uppercase tracking-[0.1em] transition-colors", tab === t.id ? "bg-[#f4f4f0] text-[#000000]" : "text-[#8a8a85] hover:text-[#f4f4f0]")}
           >
             {t.label}
-            {counts[t.id] != null && counts[t.id]! > 0 && <span className={cn("ml-1.5 tabular-nums", tab === t.id ? "text-[#ff4d17]" : "text-[#5c5c58]")}>{counts[t.id]}</span>}
+            {counts[t.id] != null && counts[t.id]! > 0 && <span className={cn("ml-2 rounded-full px-2 py-0.5 text-[10px] tracking-normal tabular-nums", tab === t.id ? "bg-[#000] text-[#fff]" : "bg-[#242424] text-[#f4f4f0]")}>{counts[t.id]}</span>}
           </button>
         ))}
       </div>
@@ -577,7 +577,7 @@ function ClientEditor({ client, onSave, onCancel, onDelete }: { client: SharkCli
         </div>
         <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
           <Label htmlFor="cl-cores">Cores da marca</Label>
-          <Input id="cl-cores" value={(d.brandColors ?? []).join(", ")} onChange={(e) => set({ brandColors: e.target.value.split(/[,\s]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="#ff4d17, #000000" className={field} />
+          <Input id="cl-cores" value={(d.brandColors ?? []).join(", ")} onChange={(e) => set({ brandColors: e.target.value.split(/[,\s]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="#4be38d, #000000" className={field} />
         </div>
         <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
           <Label htmlFor="cl-info">Informações adicionais</Label>
@@ -685,7 +685,7 @@ function ClientProduction({ store, client: c, update }: { store: SharkStore; cli
             ["Pendentes", pending.length],
             ["Entregues", delivered.length],
           ].map(([k, v]) => (
-            <div key={k as string} className="rounded-2xl border border-[#262626] bg-[#0b0b0b] p-2">
+            <div key={k as string} className="rounded-2xl border border-[#222] bg-[#0b0b0b] p-2">
               <p className="text-xl font-extrabold tabular-nums">{v}</p>
               <p className="text-[10px] uppercase tracking-[0.06em] text-[#8a8a85]">{k}</p>
             </div>
@@ -698,7 +698,7 @@ function ClientProduction({ store, client: c, update }: { store: SharkStore; cli
           <ul className="mt-1 space-y-1">
             {active.map((p) => (
               <li key={p.id}>
-                <button className="text-sm text-[#6aa8ff] hover:underline" onClick={() => (store.setTab("projetos"), store.setOpenProject(p.id))}>
+                <button className="text-sm text-[#9b8cff] hover:underline" onClick={() => (store.setTab("projetos"), store.setOpenProject(p.id))}>
                   {p.name}
                 </button>
               </li>
@@ -744,7 +744,7 @@ function ClientProduction({ store, client: c, update }: { store: SharkStore; cli
             <dd className="mt-1 flex flex-wrap gap-1.5">
               {(c.brandColors ?? []).length ? (
                 c.brandColors!.map((col) => (
-                  <span key={col} className="inline-flex items-center gap-1.5 rounded-full border border-[#2c2c2c] px-2 py-0.5 text-xs">
+                  <span key={col} className="inline-flex items-center gap-1.5 rounded-full border border-[#222] px-2 py-0.5 text-xs">
                     <i className="h-3 w-3 rounded-full border border-[#3a3a3a]" style={{ background: col }} /> {col}
                   </span>
                 ))

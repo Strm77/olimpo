@@ -75,7 +75,7 @@ export function Quadro({ store, preset }: { store: SharkStore; preset?: { attent
           <input id="shark-busca" value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder="Buscar arte, cliente ou projeto" aria-label="Buscar arte" className={cn(inp, "pl-9")} />
         </div>
         <Btn onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
-          <SlidersHorizontal /> Filtros {activeFilters > 0 && <span className="rounded-full bg-[#ff4d17] px-1.5 text-[10px] text-[#000000]">{activeFilters}</span>}
+          <SlidersHorizontal /> Filtros {activeFilters > 0 && <span className="rounded-full bg-[#4be38d] px-1.5 text-[10px] text-[#000000]">{activeFilters}</span>}
         </Btn>
         <Btn kind={f.attention ? "solid" : "ghost"} aria-pressed={f.attention} onClick={() => set({ attention: !f.attention })}>
           <AlertTriangle /> Precisa de atenção
@@ -86,7 +86,7 @@ export function Quadro({ store, preset }: { store: SharkStore; preset?: { attent
       </div>
 
       {showFilters && (
-        <div className="grid gap-2 rounded-2xl border border-[#262626] bg-[#0f0f0f] p-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid gap-2 rounded-2xl border border-[#222] bg-[#0f0f0f] p-3 sm:grid-cols-3 lg:grid-cols-6">
           <select aria-label="Filtrar por cliente" value={f.client} onChange={(e) => set({ client: Number(e.target.value), project: 0 })} className={sel}>
             <option value={0}>Todos os clientes</option>
             {clients.map((c) => (
@@ -190,9 +190,9 @@ export function Quadro({ store, preset }: { store: SharkStore; preset?: { attent
                 drop(s.id);
               }}
               className={cn(
-                "shrink-0 rounded-[20px] border border-[#262626] bg-[#0f0f0f] p-2.5 transition-colors lg:flex lg:max-h-[calc(100dvh-220px)] lg:flex-col",
+                "shrink-0 rounded-[20px] border border-[#222] bg-[#0f0f0f] p-2.5 transition-colors lg:flex lg:max-h-[calc(100dvh-220px)] lg:flex-col",
                 isCol ? "lg:w-[64px]" : "lg:w-[272px]",
-                over === s.id && "border-[#ff4d17] bg-[#1a0f0a]"
+                over === s.id && "border-[#4be38d] bg-[#0d1a12]"
               )}
             >
               <button onClick={() => toggleCol(s.id)} aria-expanded={!isCol} aria-label={`${isCol ? "Abrir" : "Recolher"} coluna ${s.label}`} className={cn("flex w-full items-center gap-2 rounded-xl px-1.5 pb-2 pt-1 text-left", isCol && "lg:flex-col lg:items-center")}>
@@ -203,7 +203,7 @@ export function Quadro({ store, preset }: { store: SharkStore; preset?: { attent
                 </span>
                 {isCol && <span className="hidden text-[11px] font-bold text-[#8a8a85] [writing-mode:vertical-rl] lg:block">{s.short}</span>}
                 {late > 0 && (
-                  <span title={`${late} atrasada(s)`} className="rounded-full bg-[#ff6b5a] px-1.5 text-[10px] font-extrabold text-[#000000]">
+                  <span title={`${late} atrasada(s)`} className="rounded-full bg-[#ff4fa3] px-1.5 text-[10px] font-extrabold text-[#000000]">
                     {late}!
                   </span>
                 )}
@@ -211,7 +211,7 @@ export function Quadro({ store, preset }: { store: SharkStore; preset?: { attent
               </button>
               {!isCol && (
                 <div className="space-y-2 lg:min-h-[60px] lg:overflow-y-auto lg:pr-0.5">
-                  {list.length === 0 && <p className="rounded-xl border border-dashed border-[#2c2c2c] px-3 py-5 text-center text-xs text-[#5c5c58]">{over === s.id ? "Solte aqui" : "Nada por aqui"}</p>}
+                  {list.length === 0 && <p className="rounded-xl border border-dashed border-[#222] px-3 py-5 text-center text-xs text-[#5c5c58]">{over === s.id ? "Solte aqui" : "Nada por aqui"}</p>}
                   {list.map((a) => (
                     <Card
                       key={a.id}
@@ -232,12 +232,12 @@ export function Quadro({ store, preset }: { store: SharkStore; preset?: { attent
                     />
                   ))}
                   {hidden > 0 && (
-                    <button onClick={() => setShowAllDone(true)} className="w-full rounded-full border border-[#2c2c2c] py-2 text-xs text-[#bdbdb8] hover:bg-[#1c1c1c]">
+                    <button onClick={() => setShowAllDone(true)} className="w-full rounded-full border border-[#222] py-2 text-xs text-[#bdbdb8] hover:bg-[#1c1c1c]">
                       + {hidden} entregue(s) — ver todas
                     </button>
                   )}
                   {s.id === "entregue" && showAllDone && total > 6 && (
-                    <button onClick={() => setShowAllDone(false)} className="w-full rounded-full border border-[#2c2c2c] py-2 text-xs text-[#bdbdb8] hover:bg-[#1c1c1c]">
+                    <button onClick={() => setShowAllDone(false)} className="w-full rounded-full border border-[#222] py-2 text-xs text-[#bdbdb8] hover:bg-[#1c1c1c]">
                       Mostrar só as recentes
                     </button>
                   )}
@@ -269,7 +269,7 @@ function Card({ art: a, store, dragging, onDragStart, onDragEnd, onPrev, onNext 
         e.dataTransfer.setData("text/plain", String(a.id));
       }}
       onDragEnd={onDragEnd}
-      className={cn("group rounded-2xl border border-[#262626] bg-[#151515] p-2.5 lg:cursor-grab lg:active:cursor-grabbing", dragging && "opacity-40", isLate(a) && "border-[#5a2a24]")}
+      className={cn("group rounded-2xl border border-[#222] bg-[#151515] p-2.5 lg:cursor-grab lg:active:cursor-grabbing", dragging && "opacity-40", isLate(a) && "border-[#5a2a24]")}
     >
       {/* div (e não <button>) para o arrastar começar de qualquer ponto do card */}
       <div
@@ -277,7 +277,7 @@ function Card({ art: a, store, dragging, onDragStart, onDragEnd, onPrev, onNext 
         tabIndex={0}
         onClick={() => store.setOpenArt(a.id)}
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), store.setOpenArt(a.id))}
-        className="flex w-full cursor-pointer gap-2.5 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ff4d17]"
+        className="flex w-full cursor-pointer gap-2.5 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#4be38d]"
         aria-label={`Abrir ${artName(a)}`}
       >
         <Thumb art={a} color={c?.color} className="pointer-events-none h-14 w-14 shrink-0" />
@@ -305,7 +305,7 @@ function Card({ art: a, store, dragging, onDragStart, onDragEnd, onPrev, onNext 
             <Layers className="h-3 w-3" /> {vLabel(lv.n)}
           </span>
         )}
-        {pend > 0 && <span className="rounded-full bg-[#ff9f43] px-2 py-0.5 text-[10px] font-bold text-[#000000]">{pend} ajuste(s)</span>}
+        {pend > 0 && <span className="rounded-full bg-[#ffd84d] px-2 py-0.5 text-[10px] font-bold text-[#000000]">{pend} ajuste(s)</span>}
         {tags.map((t) => (
           <span key={t} className="rounded-full bg-[#1c1c1c] px-2 py-0.5 text-[10px] text-[#8a8a85]">
             {t}
@@ -314,10 +314,10 @@ function Card({ art: a, store, dragging, onDragStart, onDragEnd, onPrev, onNext 
       </div>
       {/* setas: no celular/tablet (e como alternativa ao arrastar) */}
       <div className="mt-2 flex items-center justify-between lg:hidden">
-        <button aria-label="Voltar etapa" disabled={!onPrev} onClick={onPrev} className="grid h-8 w-8 place-items-center rounded-full border border-[#2c2c2c] disabled:opacity-30">
+        <button aria-label="Voltar etapa" disabled={!onPrev} onClick={onPrev} className="grid h-8 w-8 place-items-center rounded-full border border-[#222] disabled:opacity-30">
           <ArrowLeft className="h-4 w-4" />
         </button>
-        <button aria-label="Avançar etapa" disabled={!onNext} onClick={onNext} className="grid h-8 w-8 place-items-center rounded-full border border-[#2c2c2c] disabled:opacity-30">
+        <button aria-label="Avançar etapa" disabled={!onNext} onClick={onNext} className="grid h-8 w-8 place-items-center rounded-full border border-[#222] disabled:opacity-30">
           <ArrowRight className="h-4 w-4" />
         </button>
       </div>

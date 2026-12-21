@@ -237,7 +237,7 @@ function ActivityRow({ store, a, showClient, onEdit, onClient }: { store: Stefan
             <CalendarClock className="h-3.5 w-3.5" /> {dueText(a)}
           </span>
           {showClient && client && (
-            <button onClick={onClient} className="rounded-full bg-white px-2 py-0.5 text-[#2147c9] hover:underline" aria-label={`Abrir cliente ${client.name}`}>
+            <button onClick={onClient} className="rounded-full bg-white px-2 py-0.5 text-[#9B8CFF] hover:underline" aria-label={`Abrir cliente ${client.name}`}>
               {client.name}
             </button>
           )}

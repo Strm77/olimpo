@@ -16,11 +16,11 @@ import type { StoredFile } from "@/features/stefanini2/crm/model";
 export type Stage = "briefing" | "aguardando" | "criacao" | "revisao_interna" | "cliente" | "ajustes" | "aprovado" | "entregue";
 export const STAGES: { id: Stage; label: string; short: string; hint: string; color: string }[] = [
   { id: "briefing", label: "Briefing recebido", short: "Briefing", hint: "Pedido chegou", color: "#8a8a85" },
-  { id: "aguardando", label: "Aguardando início", short: "Aguardando", hint: "Na fila", color: "#b39ddb" },
-  { id: "criacao", label: "Em criação", short: "Criação", hint: "Mão na massa", color: "#6aa8ff" },
-  { id: "revisao_interna", label: "Revisão interna", short: "Rev. interna", hint: "Conferindo antes de enviar", color: "#4fd1c5" },
+  { id: "aguardando", label: "Aguardando início", short: "Aguardando", hint: "Na fila", color: "#887be1" },
+  { id: "criacao", label: "Em criação", short: "Criação", hint: "Mão na massa", color: "#9b8cff" },
+  { id: "revisao_interna", label: "Revisão interna", short: "Rev. interna", hint: "Conferindo antes de enviar", color: "#c6bdff" },
   { id: "cliente", label: "Aguardando aprovação do cliente", short: "Com o cliente", hint: "Enviada para aprovação", color: "#ffd84d" },
-  { id: "ajustes", label: "Ajustes solicitados", short: "Ajustes", hint: "Voltou com pedidos", color: "#ff9f43" },
+  { id: "ajustes", label: "Ajustes solicitados", short: "Ajustes", hint: "Voltou com pedidos", color: "#ff4fa3" },
   { id: "aprovado", label: "Aprovado", short: "Aprovado", hint: "Liberado para entrega", color: "#4be38d" },
   { id: "entregue", label: "Entregue", short: "Entregue", hint: "Entrega registrada", color: "#f4f4f0" },
 ];
@@ -55,9 +55,9 @@ export const isNaturalMove = (from: Stage, to: Stage) => from === to || NEXT_OK[
 
 export type Prio = "critica" | "alta" | "media" | "baixa";
 export const PRIOS: { id: Prio; label: string; color: string }[] = [
-  { id: "critica", label: "Crítica", color: "#ff6b5a" },
-  { id: "alta", label: "Alta", color: "#ff9f43" },
-  { id: "media", label: "Média", color: "#ffd84d" },
+  { id: "critica", label: "Crítica", color: "#ff4fa3" },
+  { id: "alta", label: "Alta", color: "#4be38d" },
+  { id: "media", label: "Média", color: "#a6f4c6" },
   { id: "baixa", label: "Baixa", color: "#8a8a85" },
 ];
 export const prioInfo = (p?: Prio) => PRIOS.find((x) => x.id === (p ?? "media"))!;
@@ -263,7 +263,7 @@ export interface SharkPayment {
   note: string;
 }
 
-export const CLIENT_COLORS = ["#7c4ddb", "#f97316", "#0d0d0d", "#3b6cf6", "#ec4899", "#14b8a6", "#eab308"];
+export const CLIENT_COLORS = ["#7c4ddb", "#f97316", "#0d0d0d", "#9B8CFF", "#ec4899", "#14b8a6", "#eab308"];
 
 /* os 3 clientes de hoje — sem histórico inventado: os contadores começam em zero */
 const START_CLIENTS: SharkClient[] = [

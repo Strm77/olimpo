@@ -75,7 +75,7 @@ export const Chip = ({ children, cls, className }: { children: ReactNode; cls?: 
 );
 
 export const SECTOR_UI: Record<Sector, { label: string; chip: string; dot: string }> = {
-  publico: { label: "Público", chip: "bg-sky-100 text-sky-800", dot: "bg-sky-500" },
+  publico: { label: "Público", chip: "bg-[#C6BDFF] text-black", dot: "bg-sky-500" },
   privado: { label: "Privado", chip: "bg-amber-100 text-amber-800", dot: "bg-amber-500" },
 };
 export const SectorChip = ({ s }: { s: Sector }) => (
@@ -143,18 +143,21 @@ export function Empty({ icon, title, text, action }: { icon: ReactNode; title: s
 
 export const Kpi = ({ label, value, sub, tone, onClick }: { label: string; value: ReactNode; sub?: ReactNode; tone?: "dark" | "red" | "green"; onClick?: () => void }) => {
   const Tag = onClick ? "button" : "div";
+  // bento: tons saturados chapados com texto preto; neutro = cartão escuro
+  const solid = tone === "dark" ? "#9B8CFF" : tone === "red" ? "#FF4FA3" : tone === "green" ? "#4BE38D" : null;
   return (
     <Tag
       onClick={onClick}
+      style={solid ? { background: solid, color: "#000" } : undefined}
       className={cn(
-        "rounded-[22px] p-4 text-left",
-        tone === "dark" ? "bg-ink text-white" : tone === "red" ? "bg-rose-50 text-rose-900 ring-1 ring-rose-200" : tone === "green" ? "bg-emerald-50 text-emerald-900" : "bg-white",
-        onClick && "transition-shadow hover:shadow-md"
+        "flex min-h-[132px] flex-col rounded-[24px] p-4 text-left",
+        !solid && "border border-[#222] !bg-[#121212] text-white",
+        onClick && "transition-transform active:scale-[.98]"
       )}
     >
-      <p className={cn("text-xs", tone === "dark" ? "text-white/60" : "text-neutral-500")}>{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
-      {sub && <p className={cn("mt-0.5 text-xs", tone === "dark" ? "text-white/60" : "text-neutral-500")}>{sub}</p>}
+      <p className={cn("text-[10.5px] font-extrabold uppercase tracking-[.14em] [word-break:keep-all]", solid ? "text-black/70" : "text-neutral-400")}>{label}</p>
+      <p className="mt-auto pt-3 text-[44px] font-black leading-[.85] tracking-[-.05em] tabular-nums sm:text-[56px]">{value}</p>
+      {sub && <p className={cn("mt-2 text-xs font-semibold", solid ? "text-black/65" : "text-neutral-500")}>{sub}</p>}
     </Tag>
   );
 };

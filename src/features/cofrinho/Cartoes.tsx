@@ -28,7 +28,7 @@ export function Cartoes({ store }: { store: CofrinhoStore }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className={cn(h2, "flex items-center gap-2")}>
-            <CreditCard className="h-5 w-5 text-[#ff4d17]" /> Cartões
+            <CreditCard className="h-5 w-5 text-[#ffd84d]" /> Cartões
           </h2>
           <p className={sub}>Lance as compras no cartão; a fatura de cada mês se monta sozinha. Só o pagamento da fatura sai do saldo.</p>
         </div>
@@ -210,7 +210,7 @@ function CardDetail({ store, card, invs, toast, onEdit, onDelete }: { store: Cof
                     <span className="tabular-nums">{fmt(p.amount)}</span>
                     <button
                       type="button"
-                      className="text-[#8a8a85] hover:text-[#ff6b5a]"
+                      className="text-[#8a8a85] hover:text-[#ff4fa3]"
                       aria-label={`Desfazer pagamento de ${shortDate(p.date)}`}
                       onClick={() => confirm(`Desfazer o pagamento de ${fmt(p.amount)} em ${shortDate(p.date)}?`, () => setCardPayments((l) => l.filter((x) => x.id !== p.id)))}
                     >
@@ -239,7 +239,7 @@ function CardDetail({ store, card, invs, toast, onEdit, onDelete }: { store: Cof
                   <button
                     type="button"
                     aria-label={`Excluir compra ${it.purchase.description}`}
-                    className="text-[#8a8a85] hover:text-[#ff6b5a]"
+                    className="text-[#8a8a85] hover:text-[#ff4fa3]"
                     onClick={() =>
                       confirm(
                         it.purchase.installments > 1 ? `Excluir a compra "${it.purchase.description}" e todas as ${it.purchase.installments} parcelas?` : `Excluir a compra "${it.purchase.description}"?`,
@@ -272,7 +272,7 @@ function InvoiceHistory({ invs, onPick }: { invs: CardInvoice[]; onPick: (m: str
       <ul className="flex flex-wrap gap-1.5">
         {past.map((i) => (
           <li key={i.month}>
-            <button type="button" onClick={() => onPick(i.month)} className="rounded-full border border-[#2c2c2c] px-3 py-1 text-xs hover:bg-[#1c1c1c]">
+            <button type="button" onClick={() => onPick(i.month)} className="rounded-full border border-[#222] px-3 py-1 text-xs hover:bg-[#1c1c1c]">
               <span className="capitalize">{mesNome(i.month)}</span> · {fmt(i.amount)} · <span style={{ color: C[ST[i.status].tone] }}>{ST[i.status].label}</span>
             </button>
           </li>
@@ -335,7 +335,7 @@ function CardForm({ card, onSave, onCancel }: { card?: Card; onSave: (c: Card) =
         </label>
       </div>
       {err && (
-        <p role="alert" className="text-sm text-[#ff8b7d] sm:col-span-3 lg:col-span-6">
+        <p role="alert" className="text-sm text-[#ff4fa3] sm:col-span-3 lg:col-span-6">
           {err}
         </p>
       )}
@@ -396,7 +396,7 @@ function PurchaseForm({ card, onSave, onCancel }: { card: Card; onSave: (p: Purc
         {v ? `${k}x de ${fmt(sum([v / k], (x) => x))} · 1ª parcela na fatura de ${mesNome(purchaseInvoiceMonth(card, date))}.` : "A compra entra na fatura conforme o dia de fechamento."}
       </p>
       {err && (
-        <p role="alert" className="text-sm text-[#ff8b7d] sm:col-span-2 lg:col-span-6">
+        <p role="alert" className="text-sm text-[#ff4fa3] sm:col-span-2 lg:col-span-6">
           {err}
         </p>
       )}

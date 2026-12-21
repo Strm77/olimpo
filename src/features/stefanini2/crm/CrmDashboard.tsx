@@ -175,8 +175,8 @@ export function CrmDashboard() {
                     </span>
                   </div>
                   <div className="mt-1 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-neutral-100">
-                    {a.go > 0 && <div title={`${a.y}: ${a.go} GO`} className="h-full rounded-full bg-emerald-500" style={{ width: `${(a.go / t) * 100}%` }} />}
-                    {a.nogo > 0 && <div title={`${a.y}: ${a.nogo} NO GO`} className="h-full rounded-full bg-rose-600" style={{ width: `${(a.nogo / t) * 100}%` }} />}
+                    {a.go > 0 && <div title={`${a.y}: ${a.go} GO`} className="h-full rounded-full bg-[#4BE38D]" style={{ width: `${(a.go / t) * 100}%` }} />}
+                    {a.nogo > 0 && <div title={`${a.y}: ${a.nogo} NO GO`} className="h-full rounded-full bg-[#FF4FA3]" style={{ width: `${(a.nogo / t) * 100}%` }} />}
                   </div>
                 </li>
               );
@@ -184,10 +184,10 @@ export function CrmDashboard() {
           </ul>
           <p className="mt-4 flex gap-4 text-xs text-neutral-500">
             <span className="inline-flex items-center gap-1.5">
-              <i className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> GO
+              <i className="h-2.5 w-2.5 rounded-full bg-[#4BE38D]" /> GO
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <i className="h-2.5 w-2.5 rounded-full bg-rose-600" /> NO GO
+              <i className="h-2.5 w-2.5 rounded-full bg-[#FF4FA3]" /> NO GO
             </span>
           </p>
         </section>
@@ -298,8 +298,8 @@ function Comparativo({ a, b }: { a?: Annual; b?: Annual }) {
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h3 className="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-neutral-500">{title}</h3>
-      <div className="grid grid-cols-3 gap-2 [&>*]:min-w-0 max-sm:[&>*]:p-3">{children}</div>
+      <h3 className="mb-2 px-1 text-[11px] font-extrabold uppercase tracking-[.16em] text-neutral-500">{title}</h3>
+      <div className="grid grid-cols-3 gap-3 [&>*]:min-w-0 max-sm:[&>*]:p-3">{children}</div>
     </section>
   );
 }

@@ -12,11 +12,12 @@ import { useCrm } from "@/features/stefanini2/crm/ui";
 import { BrandClientMini, clientStatsOf } from "@/features/stefanini2/crm/marca";
 import { openOpps, probOf, soldIn, wonIn } from "./vendas";
 
+/* colunas no padrão bento da aba Tarefas: atrasada = rosa-choque, hoje = lavanda, 7 dias = lavanda clara, depois = escuro */
 const COLS = [
-  { id: "atrasadas", label: "Atrasadas", icon: <AlertTriangle />, tone: "text-red-600", bg: "bg-red-50" },
-  { id: "hoje", label: "Hoje", icon: <Clock />, tone: "text-ink", bg: "bg-acid-soft" },
-  { id: "semana", label: "Próximos 7 dias", icon: <CalendarRange />, tone: "text-[#2147c9]", bg: "bg-[#eef2ff]" },
-  { id: "depois", label: "Mais para frente", icon: <Inbox />, tone: "text-neutral-600", bg: "bg-[#f6f6f3]" },
+  { id: "atrasadas", label: "Atrasadas", icon: <AlertTriangle />, bg: "#FF4FA3", dark: false },
+  { id: "hoje", label: "Hoje", icon: <Clock />, bg: "#9B8CFF", dark: false },
+  { id: "semana", label: "Próximos 7 dias", icon: <CalendarRange />, bg: "#C6BDFF", dark: false },
+  { id: "depois", label: "Mais para frente", icon: <Inbox />, bg: "#161616", dark: true },
 ] as const;
 type Col = (typeof COLS)[number]["id"];
 const groupOf = (a: Activity): Col => {
@@ -52,14 +53,14 @@ export function Inicio3({ tasks, setTasks }: { tasks: Task[]; setTasks: Dispatch
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <Atividades />
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <div className="min-w-0 rounded-[26px] bg-ink p-5 text-white sm:p-7">
+      <div className="grid gap-3 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="min-w-0 rounded-[24px] border border-[#222] p-5 text-white sm:p-7" style={{ background: "radial-gradient(80% 60% at 20% 120%, #9B8CFF44, transparent 70%), #121212" }}>
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="flex items-center gap-2 text-sm text-white/60">
+              <p className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.16em] text-white/55">
                 <Target className="h-4 w-4 text-acid" /> Meta de vendas {plan.year}
               </p>
               {editGoal ? (
@@ -76,7 +77,7 @@ export function Inicio3({ tasks, setTasks }: { tasks: Task[]; setTasks: Dispatch
                   </Button>
                 </form>
               ) : (
-                <p className="mt-1 flex items-center gap-2 text-3xl font-light tracking-tight sm:text-5xl">
+                <p className="mt-2 flex items-center gap-2 text-[40px] font-black leading-[0.9] tracking-[-0.05em] sm:text-[64px]">
                   {brl.format(plan.goal)}
                   <button
                     onClick={() => {
@@ -91,25 +92,28 @@ export function Inicio3({ tasks, setTasks }: { tasks: Task[]; setTasks: Dispatch
                 </p>
               )}
             </div>
-            <span className="rounded-full bg-acid px-3 py-1 text-sm font-medium text-ink">{pct}%</span>
+            <span className="text-[44px] font-black leading-none tracking-[-0.06em] sm:text-[64px]">
+              {pct}
+              <sup className="text-[0.42em]">%</sup>
+            </span>
           </div>
           <div className="mt-6 grid grid-cols-2 gap-2 sm:gap-3">
-            <div className="min-w-0 rounded-2xl bg-acid p-3 text-ink sm:p-4">
-              <p className="text-xs text-ink/60">Já vendi</p>
-              <p className="mt-1 text-lg font-medium tabular-nums sm:text-3xl">{brl.format(sold)}</p>
-              <p className="text-xs text-ink/60">{wonIn(store, plan.year).length} oportunidade(s) ganha(s)</p>
+            <div className="min-w-0 rounded-[20px] bg-acid p-3 text-ink sm:p-4">
+              <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-ink/65">Já vendi</p>
+              <p className="mt-2 text-xl font-black tabular-nums tracking-[-0.04em] sm:text-3xl">{brl.format(sold)}</p>
+              <p className="text-xs font-semibold text-ink/65">{wonIn(store, plan.year).length} oportunidade(s) ganha(s)</p>
             </div>
-            <div className="min-w-0 rounded-2xl bg-white/[0.07] p-3 sm:p-4">
-              <p className="text-xs text-white/60">Falta vender</p>
-              <p className="mt-1 text-lg font-medium tabular-nums sm:text-3xl">{brl.format(left)}</p>
-              <p className="text-xs text-white/60">
+            <div className="min-w-0 rounded-[20px] border border-[#222] bg-[#161616] p-3 sm:p-4">
+              <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-white/55">Falta vender</p>
+              <p className="mt-2 text-xl font-black tabular-nums tracking-[-0.04em] sm:text-3xl">{brl.format(left)}</p>
+              <p className="text-xs font-semibold text-white/55">
                 {plan.goal <= 0 ? "Defina a meta do ano no lápis." : monthsLeft > 0 && left > 0 ? (monthsLeft === 1 ? `${brl.format(left)} para fechar este mês` : `${brl.format(left / monthsLeft)} por mês nos próximos ${monthsLeft} meses`) : left === 0 ? "Meta batida! 🎉" : "—"}
               </p>
             </div>
           </div>
           <div className="mt-5">
-            <div className="relative h-3 overflow-hidden rounded-full bg-white/10">
-              <div className="h-full rounded-full bg-acid transition-[width] duration-700" style={{ width: `${pct}%` }} />
+            <div className="relative h-10 overflow-hidden rounded-full bg-[#1e1e1e]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso da meta">
+              <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${pct ? Math.max(pct, 8) : 0}%`, background: "linear-gradient(90deg, #C2B9FF, #AB9EFF 35%, #B07FEB 65%, #F356AE)", boxShadow: "0 0 28px #AB9EFF66" }} />
             </div>
             <div className="relative mt-1 h-4 text-[11px] text-white/55">
               <span className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${Math.min(78, Math.max(22, pace))}%` }}>
@@ -118,7 +122,7 @@ export function Inicio3({ tasks, setTasks }: { tasks: Task[]; setTasks: Dispatch
             </div>
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:gap-5">
+        <div className="grid grid-cols-2 gap-3">
           <MiniStat label="Pipeline em aberto" value={brlShort(pipeline)} note={`${open.length} oportunidades`} onClick={() => setTab("oportunidades")} />
           <MiniStat label="Previsão ponderada" value={brlShort(weighted)} note="pela chance de cada estágio" lime />
           <MiniStat label="Clientes ativos" value={String(store.clients.filter((c) => c.status === "ativo").length)} note={`${store.clients.length} no total`} onClick={() => setTab("clientes")} />
@@ -145,7 +149,7 @@ export function Inicio3({ tasks, setTasks }: { tasks: Task[]; setTasks: Dispatch
         </div>
       </section>
 
-      <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid items-start gap-3 md:grid-cols-2 xl:grid-cols-3">
         <section className={whiteCard}>
           <SectionTitle icon={<CalendarRange />} title={`Ações de ${MONTHS[now.getMonth()].toLowerCase()}`} subtitle="Do planejamento do ano" />
           <ul className="mt-4 space-y-2">
@@ -166,7 +170,7 @@ export function Inicio3({ tasks, setTasks }: { tasks: Task[]; setTasks: Dispatch
               const c = store.clients.find((x) => x.id === e.clientId);
               return (
                 <li key={e.id} className="flex gap-3">
-                  <span className={cn("mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full", e.tipo === "decisao" || e.tipo === "conversao" ? "bg-emerald-500" : e.tipo === "encerramento" ? "bg-ink" : "bg-[#3b6cf6]")} />
+                  <span className={cn("mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full", e.tipo === "decisao" || e.tipo === "conversao" ? "bg-emerald-500" : e.tipo === "encerramento" ? "bg-ink" : "bg-[#9B8CFF]")} />
                   <div className="min-w-0">
                     <p className="text-sm font-medium">{e.texto}</p>
                     <p className="text-xs text-neutral-500">
@@ -174,7 +178,7 @@ export function Inicio3({ tasks, setTasks }: { tasks: Task[]; setTasks: Dispatch
                       {c && (
                         <>
                           {" · "}
-                          <button onClick={() => go({ k: "cliente", id: c.id })} className="text-[#2147c9] hover:underline">
+                          <button onClick={() => go({ k: "cliente", id: c.id })} className="text-[#9B8CFF] hover:underline">
                             {clientName(c)}
                           </button>
                         </>
@@ -235,7 +239,7 @@ function Atividades() {
         </button>
       </div>
       <form onSubmit={add} className="mt-4 flex flex-col gap-2 sm:flex-row">
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nova atividade para hoje…" aria-label="Nova atividade" className={cn(field, "h-11 flex-1")} />
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Nova atividade para hoje…" aria-label="Nova atividade" className={cn(field, "h-11 shrink-0 sm:flex-1")} />
         <div className="flex gap-2">
           <select value={clientId} onChange={(e) => setClientId(e.target.value)} aria-label="Cliente da atividade" className={cn(field, "h-11 min-w-0 flex-1 pr-8 sm:w-48 sm:flex-none")}>
             <option value="">Sem cliente</option>
@@ -251,31 +255,38 @@ function Atividades() {
         </div>
       </form>
       {err && <p className="mt-2 text-sm text-rose-600">{err}</p>}
-      <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
         {COLS.map((col) => {
           const items = groups[col.id];
+          /* sem atrasadas, a coluna fica escura (o rosa só aparece quando há atraso) */
+          const dark = col.dark || (col.id === "atrasadas" && !items.length);
+          const bg = dark ? "#161616" : col.bg;
+          const ink = dark ? "#f4f4f0" : "#000";
           return (
-            <div key={col.id} className={cn("flex min-w-0 flex-col rounded-[22px] p-3", col.bg)}>
-              <p className={cn("flex items-center gap-1.5 px-1 text-sm font-medium [&_svg]:h-4 [&_svg]:w-4", col.tone)}>
-                {col.icon} {col.label}
-                <span className="ml-auto rounded-full bg-white px-2 text-xs text-neutral-600">{items.length}</span>
-              </p>
-              <ul className="mt-2 space-y-1.5">
-                {!items.length && <li className="px-1 py-2 text-xs text-neutral-500">Nada aqui.</li>}
+            <div key={col.id} data-col={col.id} className={cn("flex min-h-[150px] min-w-0 flex-col rounded-[22px] p-3 sm:p-4", dark && "border border-[#222]")} style={{ background: bg, color: ink }}>
+              <div className="flex items-start justify-between gap-2 px-1">
+                <p className="flex items-center gap-1.5 text-[10.5px] font-extrabold uppercase tracking-[0.14em] opacity-75 [&_svg]:h-3.5 [&_svg]:w-3.5">
+                  {col.icon} {col.label}
+                </p>
+                <span className="text-[34px] font-black leading-[0.8] tracking-[-0.06em] tabular-nums sm:text-[44px]">{items.length}</span>
+              </div>
+              <ul className="mt-3 space-y-1.5">
+                {!items.length && <li className="px-1 py-1 text-xs font-bold opacity-55">Nada aqui.</li>}
                 {items.slice(0, 5).map((a) => {
                   const c = store.clients.find((x) => x.id === a.clientId);
                   return (
-                    <li key={a.id} className="flex items-start gap-2 rounded-2xl bg-white px-2.5 py-2">
+                    <li key={a.id} className="flex items-start gap-2 rounded-[16px] px-2.5 py-2" style={{ background: dark ? "#1e1e1e" : "rgba(0,0,0,.12)" }}>
                       <button
                         role="checkbox"
                         aria-checked={false}
                         aria-label={`Concluir ${a.titulo}`}
                         onClick={() => store.setActStatus(a.id, "concluida")}
-                        className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-[1.5px] border-ink hover:bg-acid"
+                        className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-[1.5px] transition-colors hover:bg-black"
+                        style={{ borderColor: ink }}
                       />
                       <button onClick={() => openAct(a)} className="min-w-0 flex-1 text-left">
-                        <span className="block text-sm leading-snug">{a.titulo}</span>
-                        <span className="block truncate text-[11px] text-neutral-500">
+                        <span className="block text-sm font-bold leading-snug">{a.titulo}</span>
+                        <span className="block truncate text-[11px] font-semibold opacity-65">
                           {c ? clientName(c) : "Geral"}
                           {a.vencimento && ` · ${fmtDay(a.vencimento).slice(0, 6)}`}
                           {a.prioridade === "alta" && " · alta"}
@@ -286,7 +297,7 @@ function Atividades() {
                 })}
                 {items.length > 5 && (
                   <li>
-                    <button onClick={() => setTab("atividades")} className="px-1 text-xs text-neutral-500 hover:text-ink">
+                    <button onClick={() => setTab("atividades")} className="px-1 text-xs font-bold underline opacity-70 hover:opacity-100">
                       + {items.length - 5} na central
                     </button>
                   </li>
@@ -303,10 +314,10 @@ function Atividades() {
 function MiniStat({ label, value, note, lime, onClick }: { label: string; value: ReactNode; note: string; lime?: boolean; onClick?: () => void }) {
   const Tag = onClick ? "button" : "div";
   return (
-    <Tag onClick={onClick} className={cn("flex flex-col rounded-[26px] p-4 text-left sm:p-5", lime ? "bg-acid" : "bg-white", onClick && "transition-shadow hover:shadow-md")}>
-      <p className={cn("text-sm", lime ? "text-ink/60" : "text-neutral-500")}>{label}</p>
-      <p className="mt-auto whitespace-nowrap pt-3 text-2xl font-light tracking-tight">{value}</p>
-      <p className={cn("text-xs", lime ? "text-ink/60" : "text-neutral-500")}>{note}</p>
+    <Tag onClick={onClick} className={cn("flex min-h-[132px] flex-col rounded-[24px] p-4 text-left sm:p-5", lime ? "bg-acid text-black" : "border border-[#222] bg-[#121212] text-[#f4f4f0]", onClick && "transition-[filter] hover:brightness-110")}>
+      <p className={cn("text-[10.5px] font-extrabold uppercase tracking-[0.14em]", lime ? "text-black/65" : "text-[#8a8a85]")}>{label}</p>
+      <p className="mt-auto whitespace-nowrap pt-3 text-[28px] font-black leading-[0.9] tracking-[-0.05em] sm:text-[34px]">{value}</p>
+      <p className={cn("mt-1 truncate text-xs font-semibold", lime ? "text-black/65" : "text-[#8a8a85]")}>{note}</p>
     </Tag>
   );
 }
@@ -318,7 +329,7 @@ export function ActionItem({ id }: { id: string }) {
   const client = store.clients.find((c) => c.id === a.clientId);
   const toggle = () => store.setPlan((p) => ({ ...p, actions: p.actions.map((x) => (x.id === id ? { ...x, done: !x.done } : x)) }));
   return (
-    <li className="flex items-start gap-2.5 rounded-xl bg-[#f6f6f3] px-3 py-2">
+    <li className="flex items-start gap-2.5 rounded-xl bg-[#161616] px-3 py-2">
       <button role="checkbox" aria-checked={a.done} aria-label={a.text} onClick={toggle} className={cn("mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full border-[1.5px] border-ink", a.done && "bg-ink text-acid")}>
         {a.done && <Check className="h-3 w-3" />}
       </button>

@@ -149,7 +149,7 @@ function ProjectForm({ store, p, onClose, onSaved }: { store: SharkStore; p?: Sh
         <Field label="Identidade visual" className="sm:col-span-2">{(id) => <textarea id={id} value={d.identity} onChange={(e) => set({ identity: e.target.value })} placeholder="Cores, fontes, estilo do projeto" className={area} />}</Field>
         <Field label="Referências" className="sm:col-span-2">{(id) => <textarea id={id} value={d.references} onChange={(e) => set({ references: e.target.value })} placeholder="Links, inspirações" className={area} />}</Field>
       </div>
-      {err && <p className="text-sm text-[#ff6b5a]">{err}</p>}
+      {err && <p className="text-sm text-[#ff4fa3]">{err}</p>}
       <div className="flex justify-end gap-2">
         <Btn onClick={onClose}>Cancelar</Btn>
         <Btn kind="primary" type="submit">
@@ -255,7 +255,7 @@ function ProjectPage({ store, p, onBack }: { store: SharkStore; p: SharkProject;
             <ul className="grid gap-2 md:grid-cols-2">
               {arts.map((a) => (
                 <li key={a.id}>
-                  <button onClick={() => store.setOpenArt(a.id)} className="flex w-full items-center gap-3 rounded-2xl border border-[#262626] bg-[#0f0f0f] p-2.5 text-left hover:bg-[#151515]">
+                  <button onClick={() => store.setOpenArt(a.id)} className="flex w-full items-center gap-3 rounded-2xl border border-[#222] bg-[#0f0f0f] p-2.5 text-left hover:bg-[#151515]">
                     <Thumb art={a} color={c?.color} className="h-12 w-12 shrink-0" />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{artLabel(a)}</span>

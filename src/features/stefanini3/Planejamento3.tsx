@@ -92,13 +92,13 @@ export function Planejamento3() {
           <SectionTitle icon={<CalendarRange />} title={`Planejamento de ${plan.year}`} subtitle="Meta x vendido x previsão (oportunidades abertas pela chance do estágio)" />
           <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-600">
             <span className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-sm bg-[#e4e4de]" /> Meta
+              <span className="h-3 w-3 rounded-sm bg-[#C6BDFF]" /> Meta
             </span>
             <span className="flex items-center gap-1.5">
               <span className="h-3 w-3 rounded-sm bg-ink" /> Vendido
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-sm bg-[#3b6cf6]" /> Previsão
+              <span className="h-3 w-3 rounded-sm bg-[#9B8CFF]" /> Previsão
             </span>
             <Button variant="light" size="sm" className="h-8 px-3" onClick={() => setPlan((p) => ({ ...p, monthly: Array.from({ length: 12 }, () => p.goal / 12) }))}>
               Distribuir meta igualmente
@@ -110,9 +110,9 @@ export function Planejamento3() {
             {MONTHS.map((m, i) => (
               <div key={m} className="flex h-full flex-1 flex-col items-center gap-1.5">
                 <div className="flex w-full flex-1 items-end justify-center gap-1">
-                  <div className="w-1/3 self-end rounded-t-md bg-[#e4e4de]" style={{ height: `${(plan.monthly[i] / max) * 100}%` }} title={`Meta ${brl.format(plan.monthly[i])}`} />
+                  <div className="w-1/3 self-end rounded-t-md bg-[#C6BDFF]" style={{ height: `${(plan.monthly[i] / max) * 100}%` }} title={`Meta ${brl.format(plan.monthly[i])}`} />
                   <div className="flex h-full w-1/3 flex-col justify-end">
-                    <div className="w-full rounded-t-md bg-[#3b6cf6]" style={{ height: `${(forecast[i] / max) * 100}%` }} title={`Previsão ${brl.format(forecast[i])}`} />
+                    <div className="w-full rounded-t-md bg-[#9B8CFF]" style={{ height: `${(forecast[i] / max) * 100}%` }} title={`Previsão ${brl.format(forecast[i])}`} />
                     <div className={cn("w-full bg-ink", !forecast[i] && "rounded-t-md")} style={{ height: `${(realized[i] / max) * 100}%` }} title={`Vendido ${brl.format(realized[i])}`} />
                   </div>
                 </div>
@@ -144,14 +144,14 @@ export function Planejamento3() {
                   defaultValue={Math.round(plan.monthly[i]).toLocaleString("pt-BR")}
                   onBlur={(e) => setMonthly(i, e.target.value)}
                   aria-label={`Meta de ${m}`}
-                  className="h-8 min-w-0 flex-1 rounded-full bg-[#f2f2ee] px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-acid"
+                  className="h-8 min-w-0 flex-1 rounded-full bg-[#161616] text-white px-3 text-sm text-ink outline-none focus-visible:ring-2 focus-visible:ring-acid"
                 />
               </label>
               <div className="mt-2 flex justify-between text-xs text-neutral-600">
                 <span>Vendido {brlShort(realized[i])}</span>
                 <span>{pct}%</span>
               </div>
-              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#f2f2ee]">
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[#161616] text-white">
                 <div className="h-full rounded-full bg-ink" style={{ width: `${pct}%` }} />
               </div>
               <ul className="mt-3 space-y-1.5">
@@ -172,14 +172,14 @@ export function Planejamento3() {
                     onChange={(e) => setText((x) => ({ ...x, [i]: e.target.value }))}
                     placeholder="Nova ação..."
                     aria-label={`Nova ação em ${m}`}
-                    className="h-9 min-w-0 flex-1 rounded-full bg-[#f2f2ee] px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-acid"
+                    className="h-9 min-w-0 flex-1 rounded-full bg-[#161616] text-white px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-acid"
                   />
                   <button type="submit" aria-label={`Adicionar ação em ${m}`} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-acid">
                     <Plus className="h-4 w-4" />
                   </button>
                 </div>
                 {(text[i] ?? "").trim() && (
-                  <select value={client[i] ?? ""} onChange={(e) => setClient((x) => ({ ...x, [i]: e.target.value }))} aria-label="Cliente da ação" className="mt-1.5 h-8 w-full rounded-full bg-[#f2f2ee] px-3 text-xs outline-none">
+                  <select value={client[i] ?? ""} onChange={(e) => setClient((x) => ({ ...x, [i]: e.target.value }))} aria-label="Cliente da ação" className="mt-1.5 h-8 w-full rounded-full bg-[#161616] text-white px-3 text-xs outline-none">
                     <option value="">Sem cliente</option>
                     {store.clients.map((c) => (
                       <option key={c.id} value={c.id}>

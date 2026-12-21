@@ -498,7 +498,7 @@ function ProjectCard({
 export function SectionTitle({ id, icon, title, subtitle }: { id?: string; icon: React.ReactNode; title: string; subtitle?: string }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#dfe7ff] text-[#2147c9] [&_svg]:h-4 [&_svg]:w-4">{icon}</span>
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#9B8CFF] text-black [&_svg]:h-4 [&_svg]:w-4">{icon}</span>
       <div>
         <p id={id} className="text-xl font-light">
           {title}

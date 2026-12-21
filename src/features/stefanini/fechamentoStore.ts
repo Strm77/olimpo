@@ -48,7 +48,7 @@ export interface Vacation {
 
 export const PIPE_STATUS: Record<PipeStatus, { label: string; cls: string }> = {
   prospeccao: { label: "Prospecção", cls: "bg-[#f2f2ee] text-neutral-700" },
-  shortlist: { label: "Short list", cls: "bg-[#dfe7ff] text-[#2147c9]" },
+  shortlist: { label: "Short list", cls: "bg-[#C6BDFF] text-[#9B8CFF]" },
   negociacao: { label: "Em negociação", cls: "bg-ink text-acid" },
   ganha: { label: "Ganha", cls: "bg-acid text-ink" },
   perdida: { label: "Perdida", cls: "bg-red-100 text-red-700" },

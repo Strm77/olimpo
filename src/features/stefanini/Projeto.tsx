@@ -161,7 +161,7 @@ function TechView({ tech, onEdit }: { tech: TechInfo; onEdit: () => void }) {
           <ol className="mt-2 flex flex-wrap items-center gap-1.5" aria-label="Fluxo do sistema">
             {tech.flow.map((step, i) => (
               <li key={`${step}-${i}`} className="flex items-center gap-1.5">
-                <span className={cn("rounded-xl px-3 py-2 text-sm", i === 0 ? "bg-ink text-white" : i === tech.flow.length - 1 ? "bg-[#dfe7ff] text-[#2147c9]" : "bg-[#f2f2ee]")}>{step}</span>
+                <span className={cn("rounded-xl px-3 py-2 text-sm", i === 0 ? "bg-ink text-white" : i === tech.flow.length - 1 ? "bg-[#C6BDFF] text-[#9B8CFF]" : "bg-[#f2f2ee]")}>{step}</span>
                 {i < tech.flow.length - 1 && <ArrowRight className="h-4 w-4 shrink-0 text-neutral-400" />}
               </li>
             ))}
@@ -213,7 +213,7 @@ function TechView({ tech, onEdit }: { tech: TechInfo; onEdit: () => void }) {
               <li key={env} className="flex flex-wrap items-center gap-x-2 text-sm">
                 <span className="font-medium">{name}</span>
                 {url ? (
-                  <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 break-all text-[#2147c9] hover:underline">
+                  <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 break-all text-[#9B8CFF] hover:underline">
                     {url} <ExternalLink className="h-3 w-3 shrink-0" />
                   </a>
                 ) : (
