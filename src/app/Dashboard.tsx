@@ -21,7 +21,7 @@ import { Stefanini2 } from "@/features/stefanini2/Stefanini2";
 import { Stefanini3 } from "@/features/stefanini3/Stefanini3";
 import { useCrmStore } from "@/features/stefanini2/crm/store";
 import { isOpenOpp, isProject } from "@/features/stefanini2/crm/model";
-import { TaskBlock, type Task } from "@/features/tarefas/TaskBlocks";
+import type { Task } from "@/features/tarefas/TaskBlocks";
 import { MENUS, PROFILE_MENU, VISIBLE_MENUS, type MenuId } from "@/app/menus";
 import { Home } from "@/features/home/Home";
 import { buildNotifications } from "@/features/home/homeData";
@@ -51,7 +51,7 @@ export function Dashboard({
   const [fundo, setFundo] = usePersisted<Fundo>("ui:fundo", "escuro");
   const claro = fundo === "claro";
   const isHome = active === "home";
-  const shark = useSharkStore();
+  const shark = useSharkStore(user.name);
   const cofrinho = useCofrinhoStore(shark.incomes); // pagamentos do Shark entram como receita
   const stefanini = useStefaniniStore();
   const stefanini2 = useCrmStore(user.name);
@@ -178,8 +178,8 @@ export function Dashboard({
     shark: (
       <Shark
         store={shark}
-        taskCount={tasks.filter((t) => t.group === "shark" && !t.done).length}
-        tasksPanel={<TaskBlock group="shark" tasks={tasks} setTasks={setTasks} className="max-w-3xl" />}
+        tasks={tasks}
+        setTasks={setTasks}
       />
     ),
     stefanini: <Stefanini store={stefanini} tasks={tasks} setTasks={setTasks} />,

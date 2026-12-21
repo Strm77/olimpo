@@ -179,7 +179,7 @@ export function sharkCards(shark: SharkStore, now = new Date()): SharkCard[] {
         stage,
         arts: arts.length,
         open: open.length,
-        review: open.filter((a) => a.status === "revisao").length,
+        review: open.filter((a) => a.status === "revisao_interna" || a.status === "cliente").length,
         pct: sum.pct,
         progress: sum.text,
         next: next ? { date: next.deadline!, label: artName(next) } : undefined,

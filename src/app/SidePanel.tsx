@@ -250,7 +250,7 @@ function CofrinhoPanel({ store }: { store: CofrinhoStore }) {
 function SharkPanel({ store, tasks, setTasks }: { store: SharkStore; tasks: Task[]; setTasks: Dispatch<SetStateAction<Task[]>> }) {
   const [view, setView] = useState<"fazer" | "calendario">("fazer");
   const { arts, clients } = store;
-  const order = ["revisao", "criacao", "briefing"];
+  const order = ["cliente", "ajustes", "revisao_interna", "aprovado", "criacao", "aguardando", "briefing"];
   const active = arts
     .filter((a) => !isDone(a))
     .sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status) || (a.deadline ?? "9").localeCompare(b.deadline ?? "9"));

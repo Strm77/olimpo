@@ -1,10 +1,19 @@
-import { takeIntent } from "@/lib/intent";
 import { LogoIcon } from "@/components/LogoIcon";
 /**
  * Shark — quadro de artes, clientes (com banner e método de controle próprio),
  * pagamentos (viram receita no Cofrinho) e histórico. Dados/estado em ./shark/data.
  */
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
+import type { Task } from "@/features/tarefas/TaskBlocks";
+import { Painel } from "./Painel";
+import { Quadro } from "./Quadro";
+import { Projetos } from "./Projetos";
+import { Entregas } from "./Entregas";
+import { Calendario } from "./Calendario";
+import { Tarefas } from "./Tarefas";
+import { Produtividade } from "./Produtividade";
+import { ArtSheet } from "./ArtSheet";
+import { FileBox, panel as kitPanel } from "./ui";
 import {
   ArrowLeft,
   ArrowRight,
@@ -12,7 +21,6 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  GripVertical,
   ImagePlus,
   Mail,
   MapPin,
@@ -21,7 +29,6 @@ import {
   Phone,
   Plus,
   Receipt,
-  Search,
   Star,
   Trash2,
   User,
@@ -123,369 +130,99 @@ function Progress({ pct, dark }: { pct: number; dark?: boolean }) {
 }
 
 /* ======================= Shark ======================= */
-export function Shark({ store, tasksPanel, taskCount = 0 }: { store: SharkStore; tasksPanel?: ReactNode; taskCount?: number }) {
-  const { clients, arts, payments, tab, setTab, openClient, setOpenClient } = store;
-  const month = monthOf(todayIso());
-  const received = payments.reduce((s, p) => s + p.amount, 0);
-  const receivedMonth = payments.filter((p) => monthOf(p.date) === month).reduce((s, p) => s + p.amount, 0);
-  const toReceive = clients.reduce((s, c) => s + (clientNumbers(c, arts, payments).toReceive ?? 0), 0);
+const SHARK_TABS: { id: SharkTab; label: string }[] = [
+  { id: "painel", label: "Painel" },
+  { id: "quadro", label: "Quadro" },
+  { id: "projetos", label: "Projetos" },
+  { id: "clientes", label: "Clientes" },
+  { id: "entregas", label: "Entregas" },
+  { id: "calendario", label: "Calendário" },
+  { id: "tarefas", label: "Tarefas" },
+  { id: "produtividade", label: "Produtividade" },
+  { id: "controle", label: "Controle" },
+];
+
+export function Shark({ store, tasks = [], setTasks = () => undefined }: { store: SharkStore; tasks?: Task[]; setTasks?: Dispatch<SetStateAction<Task[]>> }) {
+  const { clients, arts, payments, projects, tab, setTab, openClient, setOpenClient, openArt, setOpenArt } = store;
   const open = arts.filter((a) => !isDone(a));
-  const doneMonth = arts.filter((a) => isDone(a) && a.doneAt && monthOf(a.doneAt) === month).length;
-  const inReview = open.filter((a) => a.status === "revisao").length;
-
-  const TABS: { id: SharkTab; label: string; count: number }[] = [
-    { id: "quadro", label: "Quadro", count: open.length },
-    { id: "clientes", label: "Clientes", count: clients.length },
-    { id: "controle", label: "Controle", count: payments.length },
-    { id: "tarefas", label: "Atividades", count: open.length + taskCount },
-  ];
-
+  const counts: Record<SharkTab, number | undefined> = {
+    painel: undefined,
+    quadro: open.length,
+    projetos: projects.filter((p) => p.status === "ativo").length,
+    clientes: clients.length,
+    entregas: arts.filter((a) => a.status === "aprovado").length || undefined,
+    calendario: undefined,
+    tarefas: tasks.filter((t) => t.group === "shark" && !t.done).length,
+    produtividade: undefined,
+    controle: payments.length,
+  };
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="inline-flex max-w-full overflow-x-auto rounded-full bg-white p-1 [scrollbar-width:none]" role="tablist">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => {
-                setTab(t.id);
-                if (t.id === "clientes") setOpenClient(null);
-              }}
-              className={cn("shrink-0 rounded-full px-4 py-2 text-sm transition-colors sm:px-5", tab === t.id ? "bg-ink text-white" : "text-neutral-600 hover:text-ink")}
-            >
-              {t.label} <span className={cn("ml-1 text-xs", tab === t.id ? "text-acid" : "text-neutral-400")}>{t.count}</span>
-            </button>
-          ))}
-        </div>
+      <div className="inline-flex max-w-full overflow-x-auto rounded-full border border-[#262626] bg-[#0f0f0f] p-1 [scrollbar-width:none]" role="tablist" aria-label="Seções do Shark">
+        {SHARK_TABS.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => {
+              setTab(t.id);
+              if (t.id === "clientes") setOpenClient(null);
+              if (t.id === "projetos") store.setOpenProject(null);
+            }}
+            className={cn("shrink-0 rounded-full px-3.5 py-2 text-xs font-bold uppercase tracking-[0.06em] transition-colors sm:px-4", tab === t.id ? "bg-[#ffffff] text-[#000000]" : "text-[#8a8a85] hover:text-[#f4f4f0]")}
+          >
+            {t.label}
+            {counts[t.id] != null && counts[t.id]! > 0 && <span className={cn("ml-1.5 tabular-nums", tab === t.id ? "text-[#ff4d17]" : "text-[#5c5c58]")}>{counts[t.id]}</span>}
+          </button>
+        ))}
       </div>
 
-      {/* ---------- resumo ---------- */}
-      <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
-        <div className="col-span-2 rounded-[26px] bg-ink p-5 text-white sm:p-6 xl:col-span-1" data-testid="shark-recebido">
-          <div className="flex items-start justify-between">
-            <p className="text-sm text-white/60">Recebido</p>
-            <SharkIcon className="h-7 w-7 text-acid" />
-          </div>
-          <p className="mt-2 whitespace-nowrap text-4xl font-light tracking-tight xl:text-[clamp(1.6rem,2.3vw,2.25rem)]">{brl.format(received)}</p>
-          <p className="mt-1 text-xs text-white/55">
-            {brl.format(receivedMonth)} neste mês · entra no Cofrinho
-          </p>
-        </div>
-        <div className={cn(whiteCard, "p-4")}>
-          <p className="text-sm text-neutral-500">A receber</p>
-          <p className="mt-2 whitespace-nowrap text-2xl font-light sm:text-3xl">{brl.format(toReceive)}</p>
-          <p className="mt-1 text-xs text-neutral-500">artes feitas − pagamentos</p>
-        </div>
-        <div className={cn(whiteCard, "p-4")}>
-          <p className="text-sm text-neutral-500">Em andamento</p>
-          <p className="mt-2 text-4xl font-light">{open.length}</p>
-          <p className="mt-1 text-xs text-neutral-500">{inReview} em revisão</p>
-        </div>
-        <div className="col-span-2 rounded-[26px] bg-acid p-5 text-ink sm:p-6 xl:col-span-1">
-          <p className="text-sm text-ink/60">Artes feitas no mês</p>
-          <p className="mt-2 text-4xl font-light">{doneMonth}</p>
-          <p className="mt-1 text-xs text-ink/70">{arts.filter(isDone).length} no total</p>
-        </div>
-      </div>
-
-      {tab === "quadro" && <Board store={store} />}
+      {tab === "painel" && <Painel store={store} />}
+      {tab === "quadro" && <Quadro store={store} />}
+      {tab === "projetos" && <Projetos store={store} />}
       {tab === "clientes" && (openClient != null && clients.some((c) => c.id === openClient) ? <ClientPage store={store} id={openClient} /> : <ClientsGrid store={store} />)}
-      {tab === "controle" && <Controle store={store} />}
-      {tab === "tarefas" && (
-        <div className="grid gap-5 xl:grid-cols-[1.2fr_1fr]">
-          <ArtActivities store={store} />
-          {tasksPanel}
+      {tab === "entregas" && <Entregas store={store} />}
+      {tab === "calendario" && <Calendario store={store} tasks={tasks} />}
+      {tab === "tarefas" && <Tarefas store={store} tasks={tasks} setTasks={setTasks} />}
+      {tab === "produtividade" && <Produtividade store={store} />}
+      {tab === "controle" && (
+        <div className="space-y-5">
+          <Financeiro store={store} />
+          <Controle store={store} />
         </div>
       )}
+      {openArt != null && arts.some((a) => a.id === openArt) && <ArtSheet store={store} id={openArt} tasks={tasks} setTasks={setTasks} onClose={() => setOpenArt(null)} />}
     </div>
   );
 }
 
-/* ======================= Quadro (kanban) ======================= */
-function NewArtForm({ store, onClose, defaultClient }: { store: SharkStore; onClose: () => void; defaultClient?: number }) {
-  const { clients, nextNo, addArt } = store;
-  const [clientId, setClientId] = useState(defaultClient ?? clients[0]?.id ?? 0);
-  const c = clients.find((x) => x.id === clientId);
-  const [title, setTitle] = useState("");
-  const [etapa, setEtapa] = useState(c?.currentStage ?? 1);
-  const [pilot, setPilot] = useState("");
-  const [extra, setExtra] = useState(false);
-  const [deadline, setDeadline] = useState("");
-  const [status, setStatus] = useState<Stage>("briefing");
-  const ctl = c?.control;
-  const byStage = ctl?.kind === "pilotos" || ctl?.kind === "etapas_extras";
-
-  const pickClient = (id: number) => {
-    setClientId(id);
-    const nc = clients.find((x) => x.id === id);
-    setEtapa(nc?.currentStage ?? 1);
-    setPilot(nc?.control.kind === "pilotos" ? nc.control.pilots[0]?.name ?? "" : "");
-    setExtra(false);
-  };
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!c) return;
-    addArt({
-      clientId: c.id,
-      title: title.trim(),
-      status,
-      etapa: byStage ? etapa : undefined,
-      pilot: ctl?.kind === "pilotos" ? pilot || ctl.pilots[0]?.name : undefined,
-      extra: ctl?.kind === "etapas_extras" ? extra : undefined,
-      deadline: deadline || undefined,
-    });
-    setTitle("");
-    onClose();
-  };
-
-  if (!c)
-    return (
-      <div className={whiteCard}>
-        <p className="text-sm text-neutral-500">Cadastre um cliente primeiro (aba Clientes).</p>
-      </div>
-    );
-
+/** resumo financeiro do Shark (pagamentos que viram receita no Cofrinho) — fica só na aba Controle */
+function Financeiro({ store }: { store: SharkStore }) {
+  const { clients, arts, payments } = store;
+  const month = monthOf(todayIso());
+  const received = payments.reduce((s, p) => s + p.amount, 0);
+  const receivedMonth = payments.filter((p) => monthOf(p.date) === month).reduce((s, p) => s + p.amount, 0);
+  const toReceive = clients.reduce((s, c) => s + (clientNumbers(c, arts, payments).toReceive ?? 0), 0);
+  const doneMonth = arts.filter((a) => isDone(a) && a.doneAt && monthOf(a.doneAt) === month).length;
   return (
-    <form onSubmit={submit} noValidate className={cn(whiteCard, "animate-in fade-in slide-in-from-top-2")} aria-label="Nova arte">
-      <div className="flex items-center justify-between">
-        <p className="text-2xl font-light">
-          Nova arte <span className="text-neutral-400">· Arte {nextNo(c.id)}</span>
-        </p>
-        <Button type="button" variant="ghost" size="icon" className="rounded-full" onClick={onClose} aria-label="Fechar">
-          <X />
-        </Button>
+    <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
+      <div className="col-span-2 rounded-[26px] bg-ink p-5 text-white sm:p-6 xl:col-span-1" data-testid="shark-recebido">
+        <div className="flex items-start justify-between">
+          <p className="text-sm text-white/60">Recebido</p>
+          <SharkIcon className="h-7 w-7 text-acid" />
+        </div>
+        <p className="mt-2 whitespace-nowrap text-4xl font-light tracking-tight xl:text-[clamp(1.6rem,2.3vw,2.25rem)]">{brl.format(received)}</p>
+        <p className="mt-1 text-xs text-white/55">{brl.format(receivedMonth)} neste mês · entra no Cofrinho</p>
       </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="art-cliente">Cliente</Label>
-          <select id="art-cliente" value={clientId} onChange={(e) => pickClient(Number(e.target.value))} className={selectClass}>
-            {clients.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="art-titulo">Descrição (opcional)</Label>
-          <Input id="art-titulo" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: post do grid" className={field} />
-        </div>
-        {byStage && (
-          <div className="space-y-1.5">
-            <Label htmlFor="art-etapa">Etapa</Label>
-            <select id="art-etapa" value={etapa} onChange={(e) => setEtapa(Number(e.target.value))} className={selectClass}>
-              {Array.from({ length: (ctl as { stages: number }).stages }, (_, i) => (
-                <option key={i} value={i + 1}>
-                  Etapa {i + 1}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-        {ctl?.kind === "pilotos" && (
-          <div className="space-y-1.5">
-            <Label htmlFor="art-piloto">Piloto</Label>
-            <select id="art-piloto" value={pilot || ctl.pilots[0]?.name} onChange={(e) => setPilot(e.target.value)} className={selectClass}>
-              {ctl.pilots.map((p) => (
-                <option key={p.name}>{p.name}</option>
-              ))}
-            </select>
-          </div>
-        )}
-        {ctl?.kind === "etapas_extras" && (
-          <label className="flex h-11 items-center gap-2 self-end rounded-full bg-[#f2f2ee] px-4 text-sm">
-            <input type="checkbox" checked={extra} onChange={(e) => setExtra(e.target.checked)} className="accent-[rgb(var(--acid))]" /> Arte extra
-          </label>
-        )}
-        <div className="space-y-1.5">
-          <Label htmlFor="art-prazo">Prazo (opcional)</Label>
-          <Input id="art-prazo" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={field} />
-        </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="art-status">Começa em</Label>
-          <select id="art-status" value={status} onChange={(e) => setStatus(e.target.value as Stage)} className={selectClass}>
-            {STAGES.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </div>
+      <div className={cn(whiteCard, "p-4")}>
+        <p className="text-sm text-neutral-500">A receber</p>
+        <p className="mt-2 whitespace-nowrap text-2xl font-light sm:text-3xl">{brl.format(toReceive)}</p>
+        <p className="mt-1 text-xs text-neutral-500">artes entregues × valor − pagamentos</p>
       </div>
-      <div className="mt-4 flex justify-end">
-        <Button type="submit" variant="dark" className="h-11 px-5">
-          <Plus /> Criar Arte {nextNo(c.id)}
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-function Board({ store }: { store: SharkStore }) {
-  const { clients, arts, setStatus, removeArt } = store;
-  const [filter, setFilter] = useState<number | "all">("all");
-  const [query, setQuery] = useState("");
-  const [showForm, setShowForm] = useState(false);
-  const [dragId, setDragId] = useState<number | null>(null);
-  const [over, setOver] = useState<Stage | null>(null);
-  const [showAllDone, setShowAllDone] = useState(false);
-  const clientById = useMemo(() => new Map(clients.map((c) => [c.id, c])), [clients]);
-
-  const q = query.trim().toLowerCase();
-  const visible = arts.filter((a) => {
-    if (filter !== "all" && a.clientId !== filter) return false;
-    if (!q) return true;
-    const c = clientById.get(a.clientId);
-    return `${artName(a)} ${a.title} ${c?.name ?? ""} ${artTags(a).join(" ")}`.toLowerCase().includes(q);
-  });
-
-  const drop = (stage: Stage) => {
-    if (dragId != null) setStatus(dragId, stage);
-    setDragId(null);
-    setOver(null);
-  };
-
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex max-w-full gap-1.5 overflow-x-auto [scrollbar-width:none]">
-          <button onClick={() => setFilter("all")} className={cn("shrink-0 rounded-full px-3.5 py-1.5 text-sm", filter === "all" ? "bg-ink text-white" : "bg-white text-neutral-600")}>
-            Todos
-          </button>
-          {clients.map((c) => (
-            <button key={c.id} onClick={() => setFilter(c.id)} className={cn("flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm", filter === c.id ? "bg-ink text-white" : "bg-white text-neutral-600")}>
-              <i className="h-2 w-2 rounded-full" style={{ background: c.color }} /> {c.name}
-            </button>
-          ))}
-        </div>
-        <div className="relative min-w-[160px] flex-1 sm:max-w-xs">
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-          <Label htmlFor="shark-busca" className="sr-only">
-            Buscar arte
-          </Label>
-          <Input id="shark-busca" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar arte ou cliente" className={cn(field, "h-10 bg-white pl-10")} />
-        </div>
-        <Button variant="lime" className="ml-auto h-10 px-4" onClick={() => setShowForm((v) => !v)}>
-          <Plus /> Nova arte
-        </Button>
-      </div>
-
-      {showForm && <NewArtForm store={store} onClose={() => setShowForm(false)} defaultClient={filter === "all" ? undefined : filter} />}
-
-      <p className="hidden px-1 text-xs text-neutral-500 lg:block">
-        <GripVertical className="mr-1 inline h-3.5 w-3.5" />
-        Clique e arraste as artes entre as colunas.
-      </p>
-
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" data-testid="kanban">
-        {STAGES.map((s, si) => {
-          let list = visible.filter((a) => a.status === s.id);
-          if (s.id === "entregue") list = [...list].sort((a, b) => ((b.doneAt ?? "") + b.id > (a.doneAt ?? "") + a.id ? 1 : -1));
-          const hidden = s.id === "entregue" && !showAllDone ? Math.max(0, list.length - 6) : 0;
-          if (hidden) list = list.slice(0, 6);
-          return (
-            <section
-              key={s.id}
-              data-stage={s.id}
-              aria-label={s.label}
-              onDragOver={(e) => {
-                if (dragId == null) return;
-                e.preventDefault();
-                e.dataTransfer.dropEffect = "move";
-                if (over !== s.id) setOver(s.id);
-              }}
-              onDragLeave={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver((o) => (o === s.id ? null : o));
-              }}
-              onDrop={(e) => {
-                e.preventDefault();
-                drop(s.id);
-              }}
-              className={cn("rounded-[26px] bg-[#f6f6f3] p-3 transition-colors", over === s.id && "bg-acid-soft ring-2 ring-acid")}
-            >
-              <div className="flex items-center justify-between px-2 pb-3 pt-1">
-                <div>
-                  <p className="font-medium">{s.label}</p>
-                  <p className="text-xs text-neutral-500">{s.hint}</p>
-                </div>
-                <span className={cn("grid h-7 min-w-7 place-items-center rounded-full px-2 text-xs", s.id === "entregue" ? "bg-ink text-white" : "bg-white")}>{visible.filter((a) => a.status === s.id).length}</span>
-              </div>
-              <div className="space-y-2.5">
-                {list.length === 0 && <p className="rounded-2xl border border-dashed border-neutral-300 px-3 py-6 text-center text-xs text-neutral-400">{over === s.id ? "Solte aqui" : "Nada por aqui"}</p>}
-                {list.map((a) => {
-                  const c = clientById.get(a.clientId);
-                  return (
-                    <article
-                      key={a.id}
-                      draggable
-                      data-art={artName(a)}
-                      onDragStart={(e) => {
-                        setDragId(a.id);
-                        e.dataTransfer.effectAllowed = "move";
-                        e.dataTransfer.setData("text/plain", String(a.id));
-                      }}
-                      onDragEnd={() => {
-                        setDragId(null);
-                        setOver(null);
-                      }}
-                      className={cn("group rounded-2xl bg-white p-3.5 shadow-[0_1px_2px_rgba(0,0,0,0.05)] lg:cursor-grab lg:active:cursor-grabbing", dragId === a.id && "opacity-40")}
-                    >
-                      <div className="flex items-start gap-2">
-                        <i className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: c?.color }} />
-                        <div className="min-w-0 flex-1">
-                          <p className="font-medium leading-tight">
-                            {artName(a)}
-                            {a.title && <span className="font-normal text-neutral-500"> · {a.title}</span>}
-                          </p>
-                          <button onClick={() => c && store.goClient(c.id)} className="text-xs text-neutral-500 hover:text-ink hover:underline">
-                            {c?.name}
-                          </button>
-                        </div>
-                        <GripVertical className="hidden h-4 w-4 shrink-0 text-neutral-300 lg:block" />
-                        <button onClick={() => removeArt(a.id)} aria-label={`Excluir ${artName(a)}`} className="rounded-full p-1 text-neutral-300 hover:bg-red-50 hover:text-red-600 lg:opacity-0 lg:group-hover:opacity-100">
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                      {(artTags(a).length > 0 || a.deadline) && (
-                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                          {artTags(a).map((t) => (
-                            <span key={t} className={cn("rounded-full px-2 py-0.5 text-[11px]", t === "Extra" ? "bg-[#ece4ff] text-[#5b34b8]" : "bg-[#f2f2ee] text-neutral-600")}>
-                              {t}
-                            </span>
-                          ))}
-                          <DeadlineChip art={a} />
-                        </div>
-                      )}
-                      {/* setas: só no celular / tablet */}
-                      <div className="mt-3 flex items-center justify-between lg:hidden">
-                        <button aria-label="Voltar etapa" disabled={si === 0} onClick={() => setStatus(a.id, STAGES[si - 1].id)} className={roundBtn}>
-                          <ArrowLeft className="h-4 w-4" />
-                        </button>
-                        <span className="text-[11px] text-neutral-400">{s.label}</span>
-                        <button aria-label="Avançar etapa" disabled={si === STAGES.length - 1} onClick={() => setStatus(a.id, STAGES[si + 1].id)} className={roundBtn}>
-                          <ArrowRight className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </article>
-                  );
-                })}
-                {hidden > 0 && (
-                  <button onClick={() => setShowAllDone(true)} className="w-full rounded-full bg-white py-2 text-xs text-neutral-600 hover:text-ink">
-                    + {hidden} entregue(s) — ver todas
-                  </button>
-                )}
-                {s.id === "entregue" && showAllDone && list.length > 6 && (
-                  <button onClick={() => setShowAllDone(false)} className="w-full rounded-full bg-white py-2 text-xs text-neutral-600 hover:text-ink">
-                    Mostrar só as recentes
-                  </button>
-                )}
-              </div>
-            </section>
-          );
-        })}
+      <div className={cn(whiteCard, "p-4")}>
+        <p className="text-sm text-neutral-500">Entregues no mês</p>
+        <p className="mt-2 text-4xl font-light">{doneMonth}</p>
+        <p className="mt-1 text-xs text-neutral-500">{arts.filter(isDone).length} no total</p>
       </div>
     </div>
   );
@@ -518,11 +255,6 @@ function ClientsGrid({ store }: { store: SharkStore }) {
     setOpenClient(id);
     setEditingNew(id);
   };
-  useEffect(() => {
-    if (takeIntent("novo-projeto-shark")) create();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-3 px-1">
@@ -718,6 +450,8 @@ function ClientPage({ store, id }: { store: SharkStore; id: number }) {
         </div>
       </div>
 
+      <ClientProduction store={store} client={c} update={update} />
+
       <ControlWidget store={store} client={c} update={update} />
 
       <div className="grid gap-5 xl:grid-cols-2">
@@ -829,6 +563,26 @@ function ClientEditor({ client, onSave, onCancel, onDelete }: { client: SharkCli
           <Label htmlFor="cl-preco">Valor por arte</Label>
           <Input id="cl-preco" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="R$ 0,00" className={field} />
         </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="cl-ident">Identificação</Label>
+          <Input id="cl-ident" value={d.ident ?? ""} onChange={(e) => set({ ident: e.target.value })} placeholder="CNPJ, @perfil…" className={field} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="cl-redes">Redes sociais</Label>
+          <Input id="cl-redes" value={d.socials ?? ""} onChange={(e) => set({ socials: e.target.value })} placeholder="@instagram, site…" className={field} />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="cl-fontes">Fontes da marca</Label>
+          <Input id="cl-fontes" value={d.fonts ?? ""} onChange={(e) => set({ fonts: e.target.value })} placeholder="Ex.: Montserrat, Bebas" className={field} />
+        </div>
+        <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
+          <Label htmlFor="cl-cores">Cores da marca</Label>
+          <Input id="cl-cores" value={(d.brandColors ?? []).join(", ")} onChange={(e) => set({ brandColors: e.target.value.split(/[,\s]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="#ff4d17, #000000" className={field} />
+        </div>
+        <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
+          <Label htmlFor="cl-info">Informações adicionais</Label>
+          <textarea id="cl-info" value={d.info ?? ""} onChange={(e) => set({ info: e.target.value })} rows={2} className="w-full rounded-2xl bg-[#f2f2ee] px-4 py-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-acid" />
+        </div>
         <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
           <Label htmlFor="cl-notas">Observações</Label>
           <textarea id="cl-notas" value={d.notes} onChange={(e) => set({ notes: e.target.value })} rows={2} className="w-full rounded-2xl bg-[#f2f2ee] px-4 py-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-acid" />
@@ -908,6 +662,122 @@ function ClientEditor({ client, onSave, onCancel, onDelete }: { client: SharkCli
         </Button>
       </div>
     </form>
+  );
+}
+
+/* ======================= produção e identidade do cliente ======================= */
+function ClientProduction({ store, client: c, update }: { store: SharkStore; client: SharkClient; update: (p: Partial<SharkClient>) => void }) {
+  const mine = store.arts.filter((a) => a.clientId === c.id);
+  const active = store.projects.filter((p) => p.clientId === c.id && p.status === "ativo");
+  const delivered = mine.filter((a) => a.status === "entregue").sort((x, y) => (y.doneAt ?? "").localeCompare(x.doneAt ?? "") || y.no - x.no);
+  const pending = mine.filter((a) => a.status === "briefing" || a.status === "aguardando");
+  const inProgress = mine.filter((a) => a.status !== "entregue" && !pending.includes(a));
+  const [showAll, setShowAll] = useState(false);
+  const files = c.files ?? [];
+  return (
+    <div className="grid gap-5 xl:grid-cols-2">
+      <section className={kitPanel} aria-label="Produção do cliente">
+        <h3 className="text-lg font-extrabold">Produção</h3>
+        <div className="mt-3 grid grid-cols-4 gap-2 text-center">
+          {[
+            ["Total", mine.length],
+            ["Em andamento", inProgress.length],
+            ["Pendentes", pending.length],
+            ["Entregues", delivered.length],
+          ].map(([k, v]) => (
+            <div key={k as string} className="rounded-2xl border border-[#262626] bg-[#0b0b0b] p-2">
+              <p className="text-xl font-extrabold tabular-nums">{v}</p>
+              <p className="text-[10px] uppercase tracking-[0.06em] text-[#8a8a85]">{k}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-4 text-xs font-bold uppercase tracking-[0.08em] text-[#8a8a85]">Projetos ativos</p>
+        {active.length === 0 ? (
+          <p className="mt-1 text-sm text-[#5c5c58]">Nenhum projeto ativo.</p>
+        ) : (
+          <ul className="mt-1 space-y-1">
+            {active.map((p) => (
+              <li key={p.id}>
+                <button className="text-sm text-[#6aa8ff] hover:underline" onClick={() => (store.setTab("projetos"), store.setOpenProject(p.id))}>
+                  {p.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-4 text-xs font-bold uppercase tracking-[0.08em] text-[#8a8a85]">Demandas em aberto</p>
+        <ul className="mt-1 space-y-1">
+          {[...pending, ...inProgress].slice(0, 8).map((a) => (
+            <li key={a.id}>
+              <button className="text-sm hover:underline" onClick={() => store.setOpenArt(a.id)}>
+                {artName(a)}
+                {a.title ? ` · ${a.title}` : ""} <span className="text-xs text-[#8a8a85]">· {stageLabel(a.status)}</span>
+              </button>
+            </li>
+          ))}
+          {pending.length + inProgress.length === 0 && <li className="text-sm text-[#5c5c58]">Nada em aberto.</li>}
+        </ul>
+        <p className="mt-4 text-xs font-bold uppercase tracking-[0.08em] text-[#8a8a85]">Histórico de entregas · {delivered.length}</p>
+        <ul className="mt-1 space-y-1">
+          {(showAll ? delivered : delivered.slice(0, 8)).map((a) => (
+            <li key={a.id} className="flex items-center gap-2 text-sm">
+              <span className="w-14 shrink-0 text-xs tabular-nums text-[#8a8a85]">{a.doneAt ? shortDate(a.doneAt) : "—"}</span>
+              <button className="min-w-0 flex-1 truncate text-left hover:underline" onClick={() => store.setOpenArt(a.id)}>
+                {artName(a)}
+                {a.title ? ` · ${a.title}` : ""}
+              </button>
+              {!a.delivery && <span className="text-[10px] uppercase text-[#5c5c58]">antigo</span>}
+            </li>
+          ))}
+        </ul>
+        {delivered.length > 8 && (
+          <button className="mt-2 text-xs text-[#8a8a85] hover:text-[#f4f4f0]" onClick={() => setShowAll((v) => !v)}>
+            {showAll ? "Mostrar menos" : `Ver todas (${delivered.length})`}
+          </button>
+        )}
+      </section>
+      <section className={kitPanel} aria-label="Identidade visual do cliente">
+        <h3 className="text-lg font-extrabold">Identidade visual</h3>
+        <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div>
+            <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5c5c58]">Cores da marca</dt>
+            <dd className="mt-1 flex flex-wrap gap-1.5">
+              {(c.brandColors ?? []).length ? (
+                c.brandColors!.map((col) => (
+                  <span key={col} className="inline-flex items-center gap-1.5 rounded-full border border-[#2c2c2c] px-2 py-0.5 text-xs">
+                    <i className="h-3 w-3 rounded-full border border-[#3a3a3a]" style={{ background: col }} /> {col}
+                  </span>
+                ))
+              ) : (
+                <span className="text-sm text-[#5c5c58]">—</span>
+              )}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5c5c58]">Fontes</dt>
+            <dd className="mt-1 text-sm">{c.fonts || <span className="text-[#5c5c58]">—</span>}</dd>
+          </div>
+          <div>
+            <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5c5c58]">Identificação</dt>
+            <dd className="mt-1 text-sm">{c.ident || <span className="text-[#5c5c58]">—</span>}</dd>
+          </div>
+          <div>
+            <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5c5c58]">Redes sociais</dt>
+            <dd className="mt-1 break-words text-sm">{c.socials || <span className="text-[#5c5c58]">—</span>}</dd>
+          </div>
+          {c.info && (
+            <div className="sm:col-span-2">
+              <dt className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5c5c58]">Informações adicionais</dt>
+              <dd className="mt-1 whitespace-pre-line text-sm">{c.info}</dd>
+            </div>
+          )}
+        </dl>
+        <div className="mt-4 space-y-4">
+          <FileBox files={files.filter((f) => f.kind === "logo")} onChange={(l) => update({ files: [...files.filter((f) => f.kind !== "logo"), ...l] })} scope={`cliente-${c.id}`} kind="logo" label="Logotipos" accept="image/*,.svg,.pdf,.ai,.eps" />
+          <FileBox files={files.filter((f) => f.kind !== "logo")} onChange={(l) => update({ files: [...files.filter((f) => f.kind === "logo"), ...l.map((f) => ({ ...f, kind: f.kind ?? "referencia" }))] })} scope={`cliente-${c.id}`} kind="referencia" label="Arquivos de referência" />
+        </div>
+      </section>
+    </div>
   );
 }
 

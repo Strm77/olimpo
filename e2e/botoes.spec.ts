@@ -9,7 +9,7 @@ import { login, openMenu, trackErrors } from "./helpers";
 const SCREENS: [string, string?][] = [
   ["Home"],
   ["Cofrinho", "Painel"], ["Cofrinho", "Faturas"], ["Cofrinho", "Assinaturas"],
-  ["Shark", "Quadro"], ["Shark", "Clientes"], ["Shark", "Controle"], ["Shark", "Atividades"],
+  ["Shark", "Painel"], ["Shark", "Quadro"], ["Shark", "Clientes"], ["Shark", "Controle"], ["Shark", "Tarefas"],
   ["Stefanini", "Início"], ["Stefanini", "Clientes"], ["Stefanini", "Projetos"], ["Stefanini", "Contatos"],
   ["Stefanini", "Oportunidades"], ["Stefanini", "Planejamento"], ["Stefanini", "Fechamento"],
   ["Tarefas"],
@@ -57,7 +57,11 @@ for (const [menu, tab] of SCREENS) {
       // se o clique trocou de menu ou de aba, volta para a tela testada
       const title = await page.locator("header h1").first().innerText().catch(() => "");
       const selected = tab ? await page.locator("main [role=tab][aria-selected=true]").first().innerText().catch(() => "") : "";
-      if (!title.includes(menu) || (tab && !selected.includes(tab))) await open(page, menu, tab);
+      if (!title.includes(menu) || (tab && !selected.includes(tab))) {
+        // fichas (painéis laterais) cobrem a tela: fecha com Esc antes de voltar
+        for (let k = 0; k < 3 && (await page.locator('[role=dialog][aria-modal=true]').first().isVisible().catch(() => false)); k++) await page.keyboard.press("Escape");
+        await open(page, menu, tab);
+      }
     }
     expect(clicked).toBeGreaterThan(2);
     expect(errors).toEqual([]);

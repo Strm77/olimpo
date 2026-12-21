@@ -30,6 +30,7 @@ test("o que é cadastrado continua lá depois de atualizar a página", async ({ 
   await page.getByRole("button", { name: "Adicionar receita" }).click();
   // arte e pagamento no Shark
   await openMenu(page, "Shark");
+  await page.locator('[aria-label="Seções do Shark"] [role=tab]', { hasText: "Quadro" }).click();
   await page.getByRole("button", { name: "Nova arte" }).click();
   await page.locator('form[aria-label="Nova arte"] button[type=submit]').click();
   await expect(page.locator("article[data-art]")).toHaveCount(1);
@@ -41,6 +42,7 @@ test("o que é cadastrado continua lá depois de atualizar a página", async ({ 
   await openMenu(page, "Cofrinho");
   await expect(page.getByText("Receita gravada").first()).toBeVisible();
   await openMenu(page, "Shark");
+  await page.locator('[aria-label="Seções do Shark"] [role=tab]', { hasText: "Quadro" }).click();
   await expect(page.locator("article[data-art]")).toHaveCount(1);
   expect(errors).toEqual([]);
 });

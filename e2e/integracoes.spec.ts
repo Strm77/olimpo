@@ -1,19 +1,27 @@
 import { expect, test } from "@playwright/test";
 import { login, openMenu, trackErrors } from "./helpers";
 
-test("Shark: arrastar arte no quadro muda o status e aparece em Atividades", async ({ page }) => {
+test("Shark: arrastar arte no quadro muda a etapa e registra no histórico", async ({ page }) => {
   const errors = trackErrors(page);
   await login(page);
   await openMenu(page, "Shark");
+  await page.locator('[aria-label="Seções do Shark"] [role=tab]', { hasText: "Quadro" }).click();
   for (let i = 0; i < 2; i++) {
     await page.getByRole("button", { name: "Nova arte" }).click();
     await page.locator('form[aria-label="Nova arte"] button[type=submit]').click();
   }
-  await page.dragAndDrop('article[data-art="Arte 2"]', 'section[data-stage="revisao"]');
-  await expect(page.locator('section[data-stage="revisao"] article[data-art="Arte 2"]')).toBeVisible();
+  // arrasto com o mouse de verdade (o dragAndDrop do Playwright não dispara o dragstart)
+  const from = await page.locator('article[data-art="Arte 2"]').boundingBox();
+  const to = await page.locator('section[data-stage="aguardando"]').boundingBox();
+  await page.mouse.move(from!.x + from!.width / 2, from!.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(to!.x + to!.width / 2, to!.y + 60, { steps: 12 });
+  await page.mouse.up();
+  await expect(page.locator('section[data-stage="aguardando"] article[data-art="Arte 2"]')).toBeVisible();
   await expect(page.locator('button[aria-label="Avançar etapa"]').first()).toBeHidden(); // setas só no celular
-  await page.locator("main [role=tab]", { hasText: "Atividades" }).click();
-  await expect(page.locator("[data-testid=atividades-artes]")).toContainText("Arte 2 — Em revisão");
+  await page.getByRole("button", { name: "Abrir Arte 2" }).click();
+  await page.getByTestId("ficha-arte").getByRole("tab", { name: "Histórico" }).click();
+  await expect(page.getByTestId("ficha-arte")).toContainText("Aguardando início");
   expect(errors).toEqual([]);
 });
 
@@ -28,6 +36,7 @@ test("Shark: controle por piloto e pagamento que entra no Cofrinho", async ({ pa
   await page.fill('input[aria-label="Valor recebido"]', "1.500,00");
   await page.fill('input[aria-label="Observação"]', "Etapa 1");
   await page.locator('section[aria-label="Pagamentos"] button[type=submit]').click();
+  await page.locator('[aria-label="Seções do Shark"] [role=tab]', { hasText: "Controle" }).click();
   await expect(page.locator("[data-testid=shark-recebido]")).toContainText("R$ 1.500,00");
   await openMenu(page, "Cofrinho");
   await expect(page.locator("li", { hasText: "Shark · Senta o Pé" }).first()).toContainText("R$ 1.500,00");

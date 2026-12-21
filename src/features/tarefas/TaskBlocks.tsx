@@ -24,6 +24,16 @@ export interface Task {
   crmId?: string;
   /** só no menu Atividades: de onde veio (ex.: "CRM · Reunião · CAIXA") */
   fonte?: string;
+  /* tarefas do Shark (opcionais): vínculo, responsável, categoria, checklist */
+  sharkArtId?: number;
+  sharkProjectId?: number;
+  sharkClientId?: number;
+  owner?: string;
+  category?: string;
+  checklist?: { id: string; text: string; done: boolean }[];
+  notes?: string;
+  /** andamento enquanto não concluída */
+  progress?: "pendente" | "andamento";
 }
 
 /** Cores de cada grupo: pessoal = verde, Stefanini = azul, Shark = roxo */

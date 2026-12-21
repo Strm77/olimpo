@@ -6,22 +6,157 @@
  */
 import { useMemo, useState } from "react";
 import { usePersisted } from "@/lib/storage";
+import type { StoredFile } from "@/features/stefanini2/crm/model";
 
-/* ======================= quadro ======================= */
-export type Stage = "briefing" | "criacao" | "revisao" | "entregue";
-export const STAGES: { id: Stage; label: string; hint: string }[] = [
-  { id: "briefing", label: "Briefing", hint: "Entendendo o pedido" },
-  { id: "criacao", label: "Em criação", hint: "Mão na massa" },
-  { id: "revisao", label: "Em revisão", hint: "Com o cliente" },
-  { id: "entregue", label: "Entregue", hint: "Arte feita" },
+/* ======================= quadro: fluxo de produção ======================= */
+/**
+ * 8 etapas. Registros antigos usavam "revisao" (= com o cliente): são lidos como "cliente",
+ * sem regravar nada até a arte ser movida.
+ */
+export type Stage = "briefing" | "aguardando" | "criacao" | "revisao_interna" | "cliente" | "ajustes" | "aprovado" | "entregue";
+export const STAGES: { id: Stage; label: string; short: string; hint: string; color: string }[] = [
+  { id: "briefing", label: "Briefing recebido", short: "Briefing", hint: "Pedido chegou", color: "#8a8a85" },
+  { id: "aguardando", label: "Aguardando início", short: "Aguardando", hint: "Na fila", color: "#b39ddb" },
+  { id: "criacao", label: "Em criação", short: "Criação", hint: "Mão na massa", color: "#6aa8ff" },
+  { id: "revisao_interna", label: "Revisão interna", short: "Rev. interna", hint: "Conferindo antes de enviar", color: "#4fd1c5" },
+  { id: "cliente", label: "Aguardando aprovação do cliente", short: "Com o cliente", hint: "Enviada para aprovação", color: "#ffd84d" },
+  { id: "ajustes", label: "Ajustes solicitados", short: "Ajustes", hint: "Voltou com pedidos", color: "#ff9f43" },
+  { id: "aprovado", label: "Aprovado", short: "Aprovado", hint: "Liberado para entrega", color: "#4be38d" },
+  { id: "entregue", label: "Entregue", short: "Entregue", hint: "Entrega registrada", color: "#f4f4f0" },
 ];
-export const stageLabel = (s: Stage) => STAGES.find((x) => x.id === s)!.label;
+const LEGACY_STAGE: Record<string, Stage> = { revisao: "cliente" };
+export const normStage = (s: string): Stage => (STAGES.some((x) => x.id === s) ? (s as Stage) : LEGACY_STAGE[s] ?? "briefing");
+export const stageInfo = (s: Stage) => STAGES.find((x) => x.id === s) ?? STAGES[0];
+export const stageLabel = (s: Stage) => stageInfo(normStage(s)).label;
+export const stageIndex = (s: Stage) => STAGES.findIndex((x) => x.id === s);
 export const STAGE_CHIP: Record<Stage, string> = {
   briefing: "bg-[#f2f2ee] text-neutral-700",
-  criacao: "bg-[#ece4ff] text-[#5b34b8]",
-  revisao: "bg-amber-100 text-amber-800",
+  aguardando: "bg-[#efe9fb] text-[#5b34b8]",
+  criacao: "bg-[#e3eeff] text-[#1d4fb8]",
+  revisao_interna: "bg-[#ddf6f3] text-[#11695f]",
+  cliente: "bg-amber-100 text-amber-800",
+  ajustes: "bg-orange-100 text-orange-800",
+  aprovado: "bg-emerald-100 text-emerald-800",
   entregue: "bg-ink text-white",
 };
+
+/** passagens naturais do fluxo (as outras pedem confirmação) */
+export const NEXT_OK: Record<Stage, Stage[]> = {
+  briefing: ["aguardando", "criacao"],
+  aguardando: ["criacao", "briefing"],
+  criacao: ["revisao_interna", "cliente", "aguardando"],
+  revisao_interna: ["cliente", "ajustes", "criacao", "aprovado"],
+  cliente: ["aprovado", "ajustes", "revisao_interna"],
+  ajustes: ["criacao", "revisao_interna", "cliente"],
+  aprovado: ["entregue", "ajustes", "cliente"],
+  entregue: [],
+};
+export const isNaturalMove = (from: Stage, to: Stage) => from === to || NEXT_OK[from].includes(to);
+
+export type Prio = "critica" | "alta" | "media" | "baixa";
+export const PRIOS: { id: Prio; label: string; color: string }[] = [
+  { id: "critica", label: "Crítica", color: "#ff6b5a" },
+  { id: "alta", label: "Alta", color: "#ff9f43" },
+  { id: "media", label: "Média", color: "#ffd84d" },
+  { id: "baixa", label: "Baixa", color: "#8a8a85" },
+];
+export const prioInfo = (p?: Prio) => PRIOS.find((x) => x.id === (p ?? "media"))!;
+
+export const DEFAULT_TYPES = [
+  "Post para Instagram",
+  "Story",
+  "Carrossel",
+  "Banner",
+  "Capa",
+  "Thumbnail",
+  "Identidade visual",
+  "Logotipo",
+  "Material impresso",
+  "Apresentação",
+  "Peça publicitária",
+  "Edição de imagem",
+  "Outros",
+];
+
+/** arquivo guardado (nuvem/aparelho) ou só um link externo; thumb = miniatura pequena (data URL) */
+export interface SharkFile {
+  id: string;
+  name: string;
+  at: string;
+  file?: StoredFile;
+  url?: string;
+  thumb?: string;
+  kind?: string;
+}
+export interface Briefing {
+  objetivo: string;
+  publico: string;
+  texto: string;
+  referencias: string;
+  dimensoes: string;
+  formato: string;
+  cores: string;
+  identidade: string;
+  obsCliente: string;
+  files: SharkFile[];
+}
+export const emptyBriefing = (): Briefing => ({ objetivo: "", publico: "", texto: "", referencias: "", dimensoes: "", formato: "", cores: "", identidade: "", obsCliente: "", files: [] });
+export type VersionKind = "versao" | "revisao" | "final";
+export interface ArtVersion {
+  id: string;
+  n: number;
+  at: string;
+  by: string;
+  changes: string;
+  notes: string;
+  kind: VersionKind;
+  file?: StoredFile;
+  url?: string;
+  thumb?: string;
+}
+export interface Adjustment {
+  id: string;
+  text: string;
+  at: string;
+  origin: "cliente" | "interno";
+  owner: string;
+  prio: Prio;
+  due?: string;
+  done: boolean;
+  doneAt?: string;
+  versionN?: number;
+}
+export type ApprovalResult = "aguardando" | "aprovado" | "reprovado" | "ajustes";
+export interface Approval {
+  id: string;
+  at: string;
+  by: string;
+  versionN?: number;
+  result: ApprovalResult;
+  notes: string;
+}
+export interface Delivery {
+  at: string;
+  by: string;
+  versionN?: number;
+  files: SharkFile[];
+  formats: string;
+  link: string;
+  notes: string;
+}
+export interface ArtLog {
+  at: string; // ISO com horário
+  text: string;
+  from?: Stage;
+  to?: Stage;
+  by?: string;
+}
+export interface ArtComment {
+  id: string;
+  at: string;
+  by: string;
+  text: string;
+}
 
 /* ======================= clientes e controles ======================= */
 export type Control =
@@ -51,6 +186,36 @@ export interface SharkClient {
   price: number | null; // valor por arte
   control: Control;
   currentStage: number; // etapa atual (controles por etapa)
+  /* identidade e cadastro (opcionais: clientes antigos não têm) */
+  ident?: string; // CNPJ, @ ou como o cliente é identificado
+  socials?: string;
+  info?: string;
+  brandColors?: string[];
+  fonts?: string;
+  files?: SharkFile[]; // logotipos (kind "logo") e referências
+}
+
+export type ProjectStatus = "ativo" | "pausado" | "concluido" | "cancelado";
+export const PROJECT_STATUS: { id: ProjectStatus; label: string }[] = [
+  { id: "ativo", label: "Ativo" },
+  { id: "pausado", label: "Pausado" },
+  { id: "concluido", label: "Concluído" },
+  { id: "cancelado", label: "Cancelado" },
+];
+export interface SharkProject {
+  id: number;
+  clientId: number;
+  name: string;
+  description: string;
+  objective: string;
+  identity: string;
+  references: string;
+  start: string;
+  deadline: string;
+  owner: string;
+  status: ProjectStatus;
+  createdAt: string;
+  history: ArtLog[];
 }
 
 /** cada card do quadro é uma arte */
@@ -63,9 +228,31 @@ export interface Art {
   etapa?: number;
   pilot?: string;
   extra?: boolean;
-  deadline?: string;
-  createdAt: string;
-  doneAt?: string;
+  deadline?: string; // prazo de criação
+  createdAt: string; // data de entrada
+  doneAt?: string; // arte ENTREGUE (só com registro de entrega; registros antigos já vinham assim)
+  /* produção (opcionais: artes antigas não têm) */
+  projectId?: number;
+  type?: string;
+  description?: string;
+  owner?: string; // responsável pela criação
+  reviewer?: string; // responsável pela revisão
+  prio?: Prio;
+  deadlineApproval?: string; // prazo de aprovação
+  deliveryDue?: string; // data de entrega combinada
+  briefing?: Briefing;
+  versions?: ArtVersion[];
+  adjustments?: Adjustment[];
+  approvals?: Approval[];
+  delivery?: Delivery;
+  history?: ArtLog[];
+  comments?: ArtComment[];
+  statusAt?: string; // última mudança de etapa (ISO)
+  /* marcos separados: criada ≠ aprovada ≠ entregue */
+  producedAt?: string; // arte CRIADA: 1ª versão registrada ou saiu da criação
+  approvedAt?: string; // arte APROVADA
+  reviewAt?: string; // entrou em revisão interna
+  sentAt?: string; // enviada ao cliente
 }
 
 export interface SharkPayment {
@@ -218,25 +405,148 @@ export function controlSummary(c: SharkClient, arts: Art[]) {
 }
 
 /* ======================= estado ======================= */
-export type SharkTab = "quadro" | "clientes" | "controle" | "tarefas";
+export type SharkTab = "painel" | "quadro" | "projetos" | "clientes" | "entregas" | "calendario" | "tarefas" | "produtividade" | "controle";
 
-export function useSharkStore() {
+export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+export const nowIso = () => new Date().toISOString();
+const normArt = (a: Art): Art => (STAGES.some((x) => x.id === a.status) ? a : { ...a, status: normStage(a.status) });
+
+/** o que acompanha uma mudança de etapa */
+export interface MoveExtra {
+  approval?: Omit<Approval, "id" | "at"> & { at?: string };
+  adjustments?: Omit<Adjustment, "id" | "at" | "done">[];
+  delivery?: Delivery;
+  note?: string;
+}
+
+export function useSharkStore(me = "") {
   const [clients, setClients] = usePersisted<SharkClient[]>("shark:clientes", START_CLIENTS);
-  const [arts, setArts] = usePersisted<Art[]>("shark:artes", []);
+  const [rawArts, setArts] = usePersisted<Art[]>("shark:artes", []);
   const [payments, setPayments] = usePersisted<SharkPayment[]>("shark:pagamentos", []);
-  const [tab, setTab] = useState<SharkTab>("quadro");
+  const [projects, setProjects] = usePersisted<SharkProject[]>("shark:projetos", []);
+  const [types, setTypes] = usePersisted<string[]>("shark:tipos", DEFAULT_TYPES);
+  const [seenAlerts, setSeenAlerts] = usePersisted<string[]>("shark:alertas-vistos", []);
+  const [tab, setTab] = useState<SharkTab>("painel");
   const [openClient, setOpenClient] = useState<number | null>(null);
+  const [openArt, setOpenArt] = useState<number | null>(null);
+  const [openProject, setOpenProject] = useState<number | null>(null);
+  const arts = useMemo(() => rawArts.map(normArt), [rawArts]);
+  const by = me || "Eu";
 
   const nextNo = (clientId: number) => arts.filter((a) => a.clientId === clientId).reduce((m, a) => Math.max(m, a.no), 0) + 1;
+  const log = (text: string, extra?: Partial<ArtLog>): ArtLog => ({ at: nowIso(), text, by, ...extra });
+  const patchArt = (id: number, fn: (a: Art) => Art) => setArts((l) => l.map((a) => (a.id === id ? fn(normArt(a)) : a)));
 
-  const addArt = (a: Omit<Art, "id" | "no" | "createdAt"> & { no?: number }) => {
-    const art: Art = { ...a, id: Date.now() + Math.random(), no: a.no ?? nextNo(a.clientId), createdAt: todayIso(), doneAt: a.status === "entregue" ? todayIso() : undefined };
+  /** automação 1: toda arte cadastrada entra no fluxo com registro no histórico */
+  const addArt = (a: Omit<Art, "id" | "no" | "createdAt"> & { no?: number; createdAt?: string }) => {
+    const status = normStage(a.status);
+    const at = nowIso();
+    const art: Art = {
+      ...a,
+      status,
+      id: Date.now() + Math.random(),
+      no: a.no ?? nextNo(a.clientId),
+      createdAt: a.createdAt ?? todayIso(),
+      statusAt: at,
+      doneAt: status === "entregue" ? todayIso() : undefined,
+      history: [log(`Arte cadastrada em "${stageLabel(status)}"`, { to: status })],
+    };
     setArts((l) => [...l, art]);
     return art;
   };
-  const setStatus = (id: number, status: Stage) =>
-    setArts((l) => l.map((a) => (a.id === id ? { ...a, status, doneAt: status === "entregue" ? a.doneAt ?? todayIso() : undefined } : a)));
+
+  const updateArt = (id: number, patch: Partial<Art>, logText?: string) =>
+    patchArt(id, (a) => ({ ...a, ...patch, history: logText ? [...(a.history ?? []), log(logText)] : a.history }));
+
+  /** muda a etapa registrando data/hora, histórico e os marcos (criada / aprovada / entregue) */
+  const moveArt = (id: number, to: Stage, extra: MoveExtra = {}) =>
+    patchArt(id, (a) => {
+      const from = a.status;
+      const at = nowIso();
+      const day = at.slice(0, 10);
+      const h = [...(a.history ?? [])];
+      const out: Art = { ...a, status: to, statusAt: at };
+      if (from !== to) h.push(log(`${stageLabel(from)} → ${stageLabel(to)}${extra.note ? ` · ${extra.note}` : ""}`, { from, to }));
+      const after = (s: Stage) => stageIndex(to) >= stageIndex(s) && to !== "ajustes";
+      // arte criada: saiu da criação para frente
+      if (!out.producedAt && ["revisao_interna", "cliente", "aprovado", "entregue"].includes(to)) out.producedAt = day;
+      if (to === "revisao_interna") out.reviewAt = day; // automação 2
+      if (to === "cliente") out.sentAt = day;
+      if (extra.adjustments?.length) {
+        // automação 3: cada ajuste vira uma pendência da arte
+        const lastN = (a.versions ?? []).reduce((m, v) => Math.max(m, v.n), 0) || undefined;
+        out.adjustments = [...(a.adjustments ?? []), ...extra.adjustments.map((x) => ({ ...x, id: uid(), at: day, done: false, versionN: x.versionN ?? lastN }))];
+        h.push(log(`${extra.adjustments.length} ajuste(s) solicitado(s)`));
+      }
+      if (extra.approval) {
+        const ap: Approval = { ...extra.approval, id: uid(), at: extra.approval.at ?? day };
+        out.approvals = [...(a.approvals ?? []), ap];
+        h.push(log(`Aprovação: ${ap.result}${ap.versionN ? ` · versão ${String(ap.versionN).padStart(2, "0")}` : ""}${ap.by ? ` · por ${ap.by}` : ""}`));
+      }
+      if (to === "aprovado") out.approvedAt = extra.approval?.at ?? day; // automação 4: libera a entrega
+      if (to === "entregue") {
+        // automação 5: só conta como entregue com registro de entrega
+        if (extra.delivery) {
+          out.delivery = extra.delivery;
+          out.doneAt = extra.delivery.at;
+          if (!out.approvedAt) out.approvedAt = extra.delivery.at;
+          h.push(log(`Entrega registrada em ${fullDate(extra.delivery.at)}${extra.delivery.versionN ? ` · versão ${String(extra.delivery.versionN).padStart(2, "0")}` : ""}`));
+        } else out.doneAt = out.doneAt ?? day;
+      }
+      if (from === "entregue" && to !== "entregue") {
+        h.push(log(`Entrega desfeita${a.delivery ? ` (registro de ${fullDate(a.delivery.at)} ficou guardado aqui)` : ""}`));
+        out.doneAt = undefined;
+        out.delivery = undefined;
+      }
+      if (from === "aprovado" && !after("aprovado")) out.approvedAt = undefined;
+      out.history = h;
+      return out;
+    });
+  /** compatibilidade com telas antigas */
+  const setStatus = (id: number, status: Stage) => moveArt(id, status);
+
+  const addVersion = (id: number, v: Omit<ArtVersion, "id" | "n" | "at" | "by"> & { by?: string }) =>
+    patchArt(id, (a) => {
+      const n = (a.versions ?? []).reduce((m, x) => Math.max(m, x.n), 0) + 1;
+      const ver: ArtVersion = { ...v, by: v.by || by, id: uid(), n, at: todayIso() };
+      return { ...a, versions: [...(a.versions ?? []), ver], producedAt: a.producedAt ?? todayIso(), history: [...(a.history ?? []), log(`Versão ${String(n).padStart(2, "0")} registrada${v.changes ? ` · ${v.changes}` : ""}`)] };
+    });
+  const addAdjustments = (id: number, list: Omit<Adjustment, "id" | "at" | "done">[]) =>
+    patchArt(id, (a) => {
+      const lastN = (a.versions ?? []).reduce((m, v) => Math.max(m, v.n), 0) || undefined;
+      return { ...a, adjustments: [...(a.adjustments ?? []), ...list.map((x) => ({ ...x, id: uid(), at: todayIso(), done: false, versionN: x.versionN ?? lastN }))], history: [...(a.history ?? []), log(`${list.length} ajuste(s) solicitado(s)`)] };
+    });
+  const toggleAdjustment = (id: number, adjId: string) =>
+    patchArt(id, (a) => {
+      const adj = (a.adjustments ?? []).find((x) => x.id === adjId);
+      if (!adj) return a;
+      return {
+        ...a,
+        adjustments: (a.adjustments ?? []).map((x) => (x.id === adjId ? { ...x, done: !x.done, doneAt: x.done ? undefined : todayIso() } : x)),
+        history: [...(a.history ?? []), log(`Ajuste ${adj.done ? "reaberto" : "concluído"}: ${adj.text}`)],
+      };
+    });
+  const addApproval = (id: number, ap: Omit<Approval, "id" | "at"> & { at?: string }) =>
+    patchArt(id, (a) => ({ ...a, approvals: [...(a.approvals ?? []), { ...ap, id: uid(), at: ap.at ?? todayIso() }], history: [...(a.history ?? []), log(`Aprovação: ${ap.result}`)] }));
+  const addComment = (id: number, text: string) =>
+    patchArt(id, (a) => ({ ...a, comments: [...(a.comments ?? []), { id: uid(), at: nowIso(), by, text }] }));
   const removeArt = (id: number) => setArts((l) => l.filter((a) => a.id !== id));
+
+  /* projetos */
+  const saveProject = (p: Omit<SharkProject, "id" | "createdAt" | "history"> & { id?: number }) => {
+    if (p.id) {
+      setProjects((l) => l.map((x) => (x.id === p.id ? { ...x, ...p, history: [...x.history, log(x.status !== p.status ? `Status: ${p.status}` : "Projeto editado")] } : x)));
+      return p.id;
+    }
+    const id = Date.now();
+    setProjects((l) => [...l, { ...p, id, createdAt: todayIso(), history: [log("Projeto criado")] }]);
+    return id;
+  };
+  const removeProject = (id: number) => {
+    setProjects((l) => l.filter((x) => x.id !== id));
+    setArts((l) => l.map((a) => (a.projectId === id ? { ...a, projectId: undefined } : a)));
+  };
+
   const goClient = (id: number) => {
     setTab("clientes");
     setOpenClient(id);
@@ -252,6 +562,43 @@ export function useSharkStore() {
     [payments, clients]
   );
 
-  return { clients, setClients, arts, setArts, payments, setPayments, tab, setTab, openClient, setOpenClient, goClient, nextNo, addArt, setStatus, removeArt, incomes };
+  return {
+    me: by,
+    clients,
+    setClients,
+    arts,
+    setArts,
+    payments,
+    setPayments,
+    projects,
+    setProjects,
+    types,
+    setTypes,
+    seenAlerts,
+    setSeenAlerts,
+    tab,
+    setTab,
+    openClient,
+    setOpenClient,
+    openArt,
+    setOpenArt,
+    openProject,
+    setOpenProject,
+    goClient,
+    nextNo,
+    addArt,
+    updateArt,
+    moveArt,
+    setStatus,
+    addVersion,
+    addAdjustments,
+    toggleAdjustment,
+    addApproval,
+    addComment,
+    removeArt,
+    saveProject,
+    removeProject,
+    incomes,
+  };
 }
 export type SharkStore = ReturnType<typeof useSharkStore>;

@@ -38,7 +38,7 @@ export type QuickId = "tarefa" | "compromisso" | "projeto" | "cliente" | "lembre
 export const QUICK_ACTIONS: { id: QuickId; label: string; hint: string; icon: LucideIcon }[] = [
   { id: "tarefa", label: "Nova tarefa", hint: "Formulário do menu Tarefas", icon: ListPlus },
   { id: "compromisso", label: "Novo compromisso", hint: "Nova atividade no CRM do Stefanini", icon: CalendarPlus },
-  { id: "projeto", label: "Novo projeto", hint: "Novo cliente/projeto no Shark", icon: Palette },
+  { id: "projeto", label: "Novo projeto", hint: "Novo projeto no Shark", icon: Palette },
   { id: "cliente", label: "Novo cliente", hint: "Cadastro de cliente do Stefanini", icon: Briefcase },
   { id: "lembrete", label: "Novo lembrete", hint: "Vira uma tarefa com prazo", icon: BellIcon },
 ];
@@ -57,8 +57,8 @@ export function makeQuick(setActive: (m: MenuId) => void, shark: SharkStore) {
     if (id === "compromisso") save(CRM_NAV, { tab: "atividades", open: null, stack: [] });
     if (id === "cliente") save(CRM_NAV, { tab: "clientes", open: null, stack: [] });
     if (id === "compromisso" || id === "cliente") return setActive("stefanini3");
-    shark.setOpenClient(null);
-    shark.setTab("clientes");
+    shark.setOpenProject(null);
+    shark.setTab("projetos");
     setActive("shark");
   };
 }

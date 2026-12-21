@@ -22,8 +22,9 @@ test("todas as telas cabem na largura do celular", async ({ page }) => {
 test("no celular o quadro do Shark usa setas", async ({ page }) => {
   await login(page);
   await openMenu(page, "Shark");
+  await page.locator('[aria-label="Seções do Shark"] [role=tab]', { hasText: "Quadro" }).click();
   await page.getByRole("button", { name: "Nova arte" }).click();
   await page.locator('form[aria-label="Nova arte"] button[type=submit]').click();
   await page.locator('button[aria-label="Avançar etapa"]').first().click();
-  await expect(page.locator('section[data-stage="criacao"] article')).toHaveCount(1);
+  await expect(page.locator('section[data-stage="aguardando"] article')).toHaveCount(1);
 });
