@@ -341,8 +341,8 @@ export function balanceAt(l: Ledger, fl: Flow[], date: string) {
 export function monthSummary(l: Ledger, fl: Flow[], month: string, today = todayIso()) {
   const inMonth = fl.filter((f) => monthKey(f.date) === month);
   const receitas = sum(inMonth.filter((f) => f.amount > 0 && f.kind === "receita"), (f) => f.amount);
-  const despesas = -sum(inMonth.filter((f) => f.amount < 0 && f.kind !== "meta"), (f) => f.amount);
-  const guardado = -sum(inMonth.filter((f) => f.kind === "meta"), (f) => f.amount);
+  const despesas = -sum(inMonth.filter((f) => f.amount < 0 && f.kind !== "meta"), (f) => f.amount) || 0;
+  const guardado = -sum(inMonth.filter((f) => f.kind === "meta"), (f) => f.amount) || 0;
   const pend = l.bills.filter((b) => live(b) && !b.paidAt && monthKey(b.due) === month);
   const pendentes = sum(pend, (b) => b.amount);
   const vencidas = l.bills.filter((b) => live(b) && !b.paidAt && b.due < today);
@@ -350,7 +350,17 @@ export function monthSummary(l: Ledger, fl: Flow[], month: string, today = today
     l.expected.filter((i) => monthKey(i.date) === month),
     (i) => i.amount
   );
-  return { receitas, despesas, guardado, resultado: round2(receitas - despesas), pendentes, pendCount: pend.length, vencidas: sum(vencidas, (b) => b.amount), vencCount: vencidas.length, previstas };
+  /* do mês: contas com vencimento no mês (pagas, atrasadas) e atrasos de meses anteriores */
+  const doMes = l.bills.filter((b) => live(b) && monthKey(b.due) === month);
+  const pagasMes = doMes.filter((b) => b.paidAt);
+  const vencMes = pend.filter((b) => b.due < today);
+  const vencAntes = vencidas.filter((b) => monthKey(b.due) < month);
+  return {
+    receitas, despesas, guardado, resultado: round2(receitas - despesas), pendentes, pendCount: pend.length,
+    vencidas: sum(vencidas, (b) => b.amount), vencCount: vencidas.length, previstas,
+    contasMes: doMes.length, pagasMes: pagasMes.length, pagasMesValor: sum(pagasMes, (b) => b.amount), totalMesValor: sum(doMes, (b) => b.amount),
+    vencMes: sum(vencMes, (b) => b.amount), vencMesCount: vencMes.length, vencAntes: sum(vencAntes, (b) => b.amount), vencAntesCount: vencAntes.length,
+  };
 }
 
 /** série mensal (gráfico de evolução) */
