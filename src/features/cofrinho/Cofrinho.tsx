@@ -9,6 +9,7 @@
  *  - kit.tsx ....... peças visuais escuras
  */
 import { useRef, useState } from "react";
+import { useSubRoute } from "@/lib/route";
 import { CreditCard, Download, FileUp, HandCoins, LayoutDashboard, ListChecks, ArrowLeftRight, Repeat, RotateCcw, Target } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isCloud } from "@/lib/storage";
@@ -41,6 +42,12 @@ const WITH_MONTH: CofrinhoTab[] = ["painel", "movimentacoes", "contas"];
 
 export function Cofrinho({ store }: { store: CofrinhoStore }) {
   const { tab, setTab, month, setMonth, bills, hasData, clearAll, counts, exportData, importData } = store;
+  /* URL: #/cofrinho/<aba>[/<mês AAAA-MM>] */
+  useSubRoute("cofrinho", [tab, WITH_MONTH.includes(tab) ? month : null], (parts) => {
+    const t = parts[0] as CofrinhoTab;
+    if (TABS.some((x) => x.id === t)) setTab(t);
+    if (parts[1] && /^\d{4}-\d{2}$/.test(parts[1])) setMonth(parts[1]);
+  });
   const fileRef = useRef<HTMLInputElement>(null);
   const { toast, node: toastNode } = useToast();
   const [busy, setBusy] = useState(false);

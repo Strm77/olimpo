@@ -5,6 +5,7 @@ import { LogoIcon } from "@/components/LogoIcon";
  */
 import { useEffect, useState, type Dispatch, type FormEvent, type SetStateAction } from "react";
 import type { Task } from "@/features/tarefas/TaskBlocks";
+import { useSubRoute } from "@/lib/route";
 import { Painel } from "./Painel";
 import { Quadro } from "./Quadro";
 import { Projetos } from "./Projetos";
@@ -144,6 +145,20 @@ const SHARK_TABS: { id: SharkTab; label: string }[] = [
 
 export function Shark({ store, tasks = [], setTasks = () => undefined }: { store: SharkStore; tasks?: Task[]; setTasks?: Dispatch<SetStateAction<Task[]>> }) {
   const { clients, arts, payments, projects, tab, setTab, openClient, setOpenClient, openArt, setOpenArt } = store;
+  /* URL: #/shark/<aba>[/<projeto ou cliente>][/arte/<id>] */
+  const routeId = tab === "projetos" ? store.openProject : tab === "clientes" ? openClient : null;
+  useSubRoute("shark", [tab, routeId, openArt != null ? "arte" : null, openArt], (parts) => {
+    const t = parts[0] as SharkTab;
+    if (!SHARK_TABS.some((x) => x.id === t)) return;
+    const rest = parts.slice(1);
+    const ai = rest.indexOf("arte");
+    const id = ai === 0 ? null : rest[0] != null && rest[0] !== "arte" ? Number(rest[0]) : null;
+    const art = ai >= 0 && rest[ai + 1] != null ? Number(rest[ai + 1]) : null;
+    setTab(t);
+    store.setOpenProject(t === "projetos" && id != null && !Number.isNaN(id) ? id : null);
+    if (t === "clientes") setOpenClient(id != null && !Number.isNaN(id) ? id : null);
+    setOpenArt(art != null && !Number.isNaN(art) ? art : null);
+  });
   const open = arts.filter((a) => !isDone(a));
   const counts: Record<SharkTab, number | undefined> = {
     painel: undefined,

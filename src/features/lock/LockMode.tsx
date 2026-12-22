@@ -11,11 +11,11 @@ export const PIN_MAX = 8;
  * Os nomes "Chill" e "Lock" continuam acessíveis em qualquer tamanho.
  */
 export function ModeToggle({ locked, onChill, onLock, adaptive = false }: { locked: boolean; onChill: () => void; onLock: () => void; adaptive?: boolean }) {
-  const idle = adaptive ? "text-white/60 md:text-neutral-500 md:hover:text-ink" : "text-neutral-500 hover:text-ink";
+  const idle = adaptive ? "text-white/60 md:text-[#8a8a85] md:hover:text-[#f4f4f0]" : "text-neutral-500 hover:text-ink";
   const pad = adaptive ? "px-2.5 md:px-3" : "px-3 sm:px-4";
   const text = adaptive ? "max-md:sr-only" : undefined;
   return (
-    <div role="radiogroup" aria-label="Modo de acesso" className={cn("flex items-center rounded-full p-1 md:p-[3px]", adaptive ? "bg-white/10 md:bg-white" : "bg-white")}>
+    <div role="radiogroup" aria-label="Modo de acesso" className={cn("flex items-center rounded-full p-1 md:p-[3px]", adaptive ? "bg-white/10 md:border md:border-[#262626] md:bg-[#121212]" : "bg-white")}>
       <button
         role="radio"
         aria-checked={!locked}
@@ -28,7 +28,7 @@ export function ModeToggle({ locked, onChill, onLock, adaptive = false }: { lock
         role="radio"
         aria-checked={locked}
         onClick={() => !locked && onLock()}
-        className={cn("flex h-9 items-center gap-1.5 rounded-full text-sm transition-colors", adaptive && "md:h-7 md:gap-1 md:text-xs", pad, locked ? (adaptive ? "bg-white text-ink md:bg-ink md:text-acid" : "bg-ink text-acid") : idle)}
+        className={cn("flex h-9 items-center gap-1.5 rounded-full text-sm transition-colors", adaptive && "md:h-7 md:gap-1 md:text-xs", pad, locked ? (adaptive ? "bg-[#2a2a2a] text-acid" : "bg-ink text-acid") : idle)}
       >
         <Lock className={cn("h-4 w-4", adaptive && "md:h-3.5 md:w-3.5")} /> <span className={text}>Lock</span>
       </button>

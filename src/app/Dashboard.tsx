@@ -3,7 +3,8 @@
  * detalhado), cabeçalho, navegação do celular, modo Lock e o conteúdo de cada menu.
  * Os estados dos menus ficam aqui para não se perderem ao trocar de menu.
  */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { readRoute, useRouteChange, writeRoute } from "@/lib/route";
 import { ArrowLeft, ArrowUpRight, Bell, ChevronDown, LogOut, PanelLeftOpen, Search, WifiOff, X } from "lucide-react";
 import logoCoelho from "@/assets/logo-coelho.png";
 import { BgSwitch, type Fundo } from "@/components/BgSwitch";
@@ -48,7 +49,21 @@ export function Dashboard({
 }) {
   /* nome como o usuário prefere ser chamado (preferência do perfil) */
   const user = account.greet === "primeiro" ? { ...account, name: account.name.trim().split(/\s+/)[0] } : account;
-  const [active, setActive] = useState<MenuId>(() => (MENUS.some((m) => m.id === account.startMenu) ? (account.startMenu as MenuId) : "home"));
+  const [active, setActive] = useState<MenuId>(() => {
+    const r = readRoute().menu; // a URL (#/shark/...) manda: atualizar a página volta para a mesma tela
+    if (r && (MENUS.some((m) => m.id === r) || r === "perfil")) return r as MenuId;
+    return MENUS.some((m) => m.id === account.startMenu) ? (account.startMenu as MenuId) : "home";
+  });
+  /* menu na URL: trocar de menu empilha no histórico (voltar do navegador funciona); a primeira vez só substitui */
+  const firstRoute = useRef(true);
+  useLayoutEffect(() => {
+    if (readRoute().menu !== active) writeRoute(active, [], firstRoute.current);
+    firstRoute.current = false;
+  }, [active]);
+  useRouteChange(() => {
+    const r = readRoute().menu;
+    if (r && (MENUS.some((m) => m.id === r) || r === "perfil")) setActive(r as MenuId);
+  });
   const [since] = useState(() => new Date());
   const [tasks, setTasks] = usePersisted<Task[]>("tarefas", []);
   const [fundo, setFundo] = usePersisted<Fundo>("ui:fundo", "escuro");

@@ -9,6 +9,7 @@ import { useState, type Dispatch, type ReactNode, type SetStateAction } from "re
 import { Ban, Building2, CalendarCheck, CalendarRange, Cpu, FileStack, Home, LayoutDashboard, Lightbulb, ListChecks, Settings2, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePersisted } from "@/lib/storage";
+import { useSubRoute } from "@/lib/route";
 import type { Task } from "@/features/tarefas/TaskBlocks";
 import { Fechamento } from "@/features/stefanini/Fechamento";
 import { useFechamentoStore } from "@/features/stefanini/fechamentoStore";
@@ -38,6 +39,19 @@ export function Stefanini3({ store, tasks, setTasks }: { store: CrmStore; tasks:
   const [config, setConfig] = useState(false);
   const fechamento = useFechamentoStore("stefanini3:fechamento");
   const safe: Nav = nav && TABS.includes(nav.tab) ? { ...START, ...nav } : START;
+  /* URL: #/stefanini/<aba>[/cliente|negocio/<id>[/<aba da ficha>]] */
+  useSubRoute("stefanini3", [safe.tab, safe.open?.k, safe.open?.id, safe.open?.sub], (parts) => {
+    const tab = parts[0] as CrmTab;
+    if (!TABS.includes(tab)) return;
+    const k = parts[1];
+    const open: Open | null = (k === "cliente" || k === "negocio") && parts[2] ? { k, id: parts[2], ...(parts[3] ? { sub: parts[3] } : {}) } : null;
+    setNav((n) => {
+      const cur = { ...START, ...n };
+      const same = cur.tab === tab && cur.open?.k === open?.k && cur.open?.id === open?.id && cur.open?.sub === open?.sub;
+      return same ? cur : { tab, open, stack: [] };
+    });
+    setPersonId(null);
+  });
 
   const ctx = {
     store,
