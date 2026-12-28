@@ -31,12 +31,12 @@ export { useCofrinhoStore } from "@/features/cofrinho/store";
 
 const TABS: { id: CofrinhoTab; label: string; icon: JSX.Element }[] = [
   { id: "painel", label: "Painel", icon: <LayoutDashboard /> },
-  { id: "movimentacoes", label: "Movimentações", icon: <ArrowLeftRight /> },
   { id: "contas", label: "Contas", icon: <ListChecks /> },
   { id: "faturas", label: "Cartões e faturas", icon: <CreditCard /> },
   { id: "dividas", label: "Dívidas", icon: <HandCoins /> },
-  { id: "metas", label: "Metas", icon: <Target /> },
   { id: "assinaturas", label: "Assinaturas", icon: <Repeat /> },
+  { id: "metas", label: "Metas", icon: <Target /> },
+  { id: "movimentacoes", label: "Movimentações", icon: <ArrowLeftRight /> },
 ];
 const WITH_MONTH: CofrinhoTab[] = ["painel", "movimentacoes", "contas"];
 
