@@ -734,16 +734,32 @@ const impDlg=document.createElement('dialog');impDlg.id='dImp';
 impDlg.innerHTML=`<form class="dlg" method="dialog"><h2>Trazer análise do Claude</h2>
   <p>1. Abra o <a href="${ANALISTA_URL}" target="_blank" rel="noopener" style="color:var(--lime);text-decoration:underline">Analista de editais</a> no claude.ai e envie o edital com os anexos. A análise usa o seu plano do Claude, sem chave de API.</p>
   <p>2. Com a análise pronta, clique em <b>Copiar para o Olimpo</b>.</p>
-  <p>3. Cole aqui e importe. Ela entra no histórico do Olimpo com as páginas, o score, os riscos e a decisão, pronta para vincular a um projeto.</p>
+  <p>3. Cole aqui, ou envie o arquivo <b>.json</b> / <b>.txt</b> baixado no Analista, e importe. Ela entra no histórico do Olimpo com as páginas, o score, os riscos e a decisão, pronta para vincular a um projeto.</p>
   <textarea class="fx" id="impTxt" rows="6" placeholder="Cole aqui o que o Analista copiou" style="font:13px ui-monospace,monospace"></textarea>
+  <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0 2px">
+    <label class="pbtn" for="impFile" style="cursor:pointer">Enviar arquivo (.json ou .txt)</label>
+    <input type="file" id="impFile" accept=".json,.txt,application/json,text/plain" style="position:absolute;width:1px;height:1px;opacity:0">
+    <span class="note" id="impFileNome" style="padding:0" hidden></span>
+  </div>
   <p class="note" id="impErr" style="padding:0;color:var(--bad)" hidden></p>
   <div class="row-end"><button class="pbtn" value="cancel">Fechar</button><button class="pbtn lime" id="impGo" type="button">Importar</button></div></form>`;
 document.body.append(impDlg);
 const nb=$('#newBtn');const ib=document.createElement('button');ib.className='pbtn';ib.id='impBtn';ib.type='button';ib.textContent='Trazer do Claude';nb.parentNode.insertBefore(ib,nb);
-ib.onclick=()=>{if(!SB){toast('Disponível só para contas na nuvem do Olimpo');return}$('#impTxt').value='';$('#impErr').hidden=true;impDlg.showModal()};
-async function importarAnalise(txt){let j;try{j=JSON.parse(String(txt||'').trim())}catch(e){throw new Error('O texto colado não é uma análise do Analista de editais. Use o botão "Copiar para o Olimpo" de lá.')}
-  if(!j||j.olimpo!=='leitor-edital'||!j.edital||!j.edital.id||!Array.isArray(j.paginas))throw new Error('O texto colado não é uma análise do Analista de editais.');
+ib.onclick=()=>{if(!SB){toast('Disponível só para contas na nuvem do Olimpo');return}$('#impTxt').value='';$('#impErr').hidden=true;$('#impFile').value='';$('#impFileNome').hidden=true;impDlg.showModal()};
+/* arquivo baixado no Analista (.json ou .txt): lido como texto e importado pelo MESMO caminho da colagem */
+const IMP_EXT=/\.(json|txt)$/i,IMP_MAX=60*1024*1024;
+async function lerArquivoAnalise(f){if(!f)throw new Error('Nenhum arquivo escolhido.');
+  if(!IMP_EXT.test(f.name||''))throw new Error('Formato não suportado ('+(f.name||'arquivo')+'). Envie o arquivo .json ou .txt baixado no Analista de editais.');
+  if(!f.size)throw new Error('O arquivo '+f.name+' está vazio.');
+  if(f.size>IMP_MAX)throw new Error('O arquivo '+f.name+' é grande demais para ser uma análise.');
+  const t=await f.text();if(!t.trim())throw new Error('O arquivo '+f.name+' está vazio.');return t}
+$('#impFile').onchange=async ev=>{const f=ev.target.files&&ev.target.files[0],er=$('#impErr'),nm=$('#impFileNome'),b=$('#impGo');er.hidden=true;nm.hidden=true;if(!f)return;b.disabled=true;
+  try{const t=await lerArquivoAnalise(f);await importarAnalise(t,true);$('#impTxt').value=t;nm.textContent='Arquivo pronto: '+f.name+'. Clique em Importar.';nm.hidden=false}
+  catch(err){$('#impTxt').value='';er.textContent=err.message||'Não foi possível ler o arquivo';er.hidden=false}finally{b.disabled=false;ev.target.value=''}};
+async function importarAnalise(txt,soValidar){let j;try{j=JSON.parse(String(txt||'').replace(/^\uFEFF/,'').trim())}catch(e){throw new Error('O conteúdo não é uma análise do Analista de editais. Use o botão "Copiar para o Olimpo" (ou baixe o arquivo) de lá.')}
+  if(!j||j.olimpo!=='leitor-edital'||!j.edital||!j.edital.id||!Array.isArray(j.paginas))throw new Error('O conteúdo não é uma análise do Analista de editais.');
   const e=j.edital;if(!e.analysis||!e.analysis.a)throw new Error('Essa análise ainda não terminou no Claude: espere ficar pronta e copie de novo.');
+  if(soValidar)return null;
   const P=j.paginas.map((p,i)=>({n:+p.n||i+1,file:String(p.file||''),text:String(p.text||'').replace(/\u0000/g,'')}));
   const ja=listing.find(x=>x.id===e.id);
   const E={id:String(e.id).slice(0,64),type:'edital',nome:String(e.nome||'Edital').slice(0,200),nota:e.nota||'',status:'pronto',nPages:P.length,partial:!!e.partial,

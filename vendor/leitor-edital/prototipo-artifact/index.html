@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Analista de editais</title>
-<meta name="claude:search" content="Agente especialista em leitura e análise de editais de licitação pela Lei 14.133/2021, em um painel escuro com destaque verde-limão. Envie o PDF, veja score, prazos calculados por regra, habilitação, riscos e checklist em abas com a página de origem, converse com o documento e gerencie o histórico: renomeie, refaça ou exclua análises, uma a uma ou em lote. Cada análise pronta pode ser copiada para o Leitor de Edital do Olimpo.">
+<meta name="claude:search" content="Agente especialista em leitura e análise de editais de licitação pela Lei 14.133/2021, em um painel escuro com destaque verde-limão. Envie o PDF, veja score, prazos calculados por regra, habilitação, riscos e checklist em abas com a página de origem, converse com o documento e gerencie o histórico: renomeie, refaça ou exclua análises, uma a uma ou em lote. Cada análise pronta pode ser copiada ou baixada como arquivo para o Leitor de Edital do Olimpo.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -630,12 +630,25 @@ async function boot(){F.sort=LS.get('edx-sort','sessao');$('#fsort').value=F.sor
   open(LS.get('edx-cur','exemplo'))}
 /* ===== Levar para o Olimpo: copia a análise pronta, com as páginas lidas, para colar em
    "Trazer do Claude" no Leitor de Edital do Olimpo. A análise roda aqui, no seu plano do Claude. ===== */
-const olDlg=document.createElement('dialog');olDlg.innerHTML=`<form class="dlg" method="dialog"><h2>Copiar para o Olimpo</h2><p>Seu navegador não deixou copiar sozinho. O texto abaixo já está selecionado: copie (Ctrl+C ou Cmd+C) e cole em “Trazer do Claude” no Leitor de Edital do Olimpo.</p><textarea class="fx" id="olTxt" rows="8" readonly style="font:12px ui-monospace,monospace"></textarea><div class="row-end"><button class="pbtn" value="cancel">Fechar</button></div></form>`;document.body.append(olDlg);
+const olDlg=document.createElement('dialog');olDlg.id='olDlg';olDlg.innerHTML=`<form class="dlg" method="dialog" style="max-width:min(860px,94vw)"><h2>Copiar para o Olimpo</h2><p id="olMsg"></p><p style="margin:6px 0 4px;color:var(--mute)">Conteúdo completo (<span id="olTam"></span>), igual ao copiado. Cole em “Trazer do Claude” no Leitor de Edital do Olimpo, ou baixe o arquivo e envie lá.</p><textarea class="fx" id="olTxt" rows="12" readonly aria-label="Conteúdo para o Olimpo" style="font:12px ui-monospace,monospace;width:100%"></textarea><p class="note" id="olNote" style="padding:0" hidden></p><div class="row-end" style="flex-wrap:wrap"><button class="pbtn" type="button" id="olSel">Selecionar tudo</button><button class="pbtn" type="button" id="olCp">Copiar de novo</button><button class="pbtn lime" type="button" id="olDl">Baixar arquivo .json</button><button class="pbtn" value="cancel" id="olFechar">Fechar</button></div></form>`;document.body.append(olDlg);
+const olNome=E=>'analise-edital-'+(String(E.nome||'edital').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)||'edital')+'-olimpo.json';
+let olDown=null;(async()=>{try{olDown=await window.claude?.use?.('downloads')}catch(e){olDown=null}const b=olDlg.querySelector('#olDl');if(b)b.hidden=!olDown})();
+olDlg.querySelector('#olDl').hidden=true;
 async function paraOlimpo(E){if(!E)return;const P=await store.pages(E);if(!P){toast('Texto do edital indisponível nesta análise');return}
   const pacote={olimpo:'leitor-edital',v:1,edital:{id:E.id,nome:E.nome,nota:E.nota||'',status:E.status,partial:!!E.partial,files:(E.files||[]).map(f=>({name:f.name,pages:f.pages})),analysis:E.analysis,marks:E.marks||{},check:E.check||{},decisao:E.decisao||null,log:E.log||[],createdAt:E.createdAt},paginas:P.map(p=>({n:p.n,file:p.file,text:p.text}))};
-  const txt=JSON.stringify(pacote);
-  try{await navigator.clipboard.writeText(txt);toast('Copiado: cole em “Trazer do Claude” no Leitor de Edital do Olimpo')}
-  catch(err){const t=olDlg.querySelector('#olTxt');t.value=txt;olDlg.showModal();t.focus();t.select()}}
+  const txt=JSON.stringify(pacote);let copiou=false;
+  try{await navigator.clipboard.writeText(txt);copiou=true}catch(err){}
+  const t=olDlg.querySelector('#olTxt'),msg=olDlg.querySelector('#olMsg'),note=olDlg.querySelector('#olNote'),nome=olNome(E);
+  t.value=txt;note.hidden=true;
+  msg.textContent=copiou?'Copiado para a área de transferência.':'Seu navegador não deixou copiar sozinho: use “Selecionar tudo” e copie (Ctrl+C ou Cmd+C), ou baixe o arquivo.';
+  olDlg.querySelector('#olTam').textContent=P.length+' página(s), '+(txt.length/1024).toLocaleString('pt-BR',{maximumFractionDigits:0})+' KB';
+  olDlg.querySelector('#olSel').onclick=()=>{t.focus();t.select();t.setSelectionRange(0,t.value.length)};
+  olDlg.querySelector('#olCp').onclick=async()=>{try{await navigator.clipboard.writeText(t.value);note.textContent='Copiado de novo.'}catch(e){t.focus();t.select();note.textContent='Não deu para copiar sozinho: o texto está selecionado, use Ctrl+C ou Cmd+C.'}note.hidden=false};
+  olDlg.querySelector('#olDl').onclick=async()=>{note.hidden=false;if(!olDown){note.textContent='Baixar não está disponível aqui: copie o texto.';return}
+    try{await olDown.save({filename:nome,data:t.value});note.textContent='Arquivo salvo: '+nome+'. No Olimpo, abra “Trazer do Claude” e envie esse arquivo.'}
+    catch(e){note.textContent=e&&e.code==='declined'?'Download cancelado.':'Não foi possível baixar ('+((e&&e.code)||'erro')+'). Copie o texto.'}};
+  if(!olDlg.open)olDlg.showModal();t.scrollTop=0;
+  if(copiou)toast('Copiado: cole em “Trazer do Claude” no Leitor de Edital do Olimpo')}
 function olBarra(){const A=$('#analysis');if(!A)return;let b=document.getElementById('olBar');const E=cur;
   if(!E||E.example||!E.analysis||!E.analysis.a){if(b)b.remove();return}
   if(!b){b=document.createElement('div');b.id='olBar';b.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px;padding:10px 12px 10px 16px;border-radius:18px;background:var(--s2);border:1px solid var(--line)';A.parentNode.insertBefore(b,A)}
