@@ -45,7 +45,7 @@ export function InstallHint() {
           onClick={() => void promptInstall().then((ok) => ok && setHidden(true))}
           className="flex flex-1 items-center gap-2 text-left text-sm font-medium text-white"
         >
-          <Download className="h-4 w-4 text-[#d6f35b]" /> Instalar o Olimpo como app
+          <Download className="h-4 w-4 text-[#ff4fa3]" /> Instalar o Olimpo como app
         </button>
       )}
       <button onClick={dismiss} aria-label="Dispensar" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white/60 hover:bg-white/10">

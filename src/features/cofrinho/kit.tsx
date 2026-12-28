@@ -7,10 +7,10 @@ import { cn } from "@/lib/utils";
 export const C = {
   verde: "#4be38d",
   vermelho: "#ff4fa3",
-  amarelo: "#ffd84d",
+  amarelo: "#ff9ccf",
   azul: "#9b8cff",
   cinza: "#8a8a85",
-  laranja: "#ff4d17",
+  laranja: "#ff4fa3",
   texto: "#f4f4f0",
   linha: "#262626",
 } as const;
@@ -20,7 +20,7 @@ export const panel = "rounded-[24px] border border-[#262626] bg-[#121212] p-4 sm
 export const h2 = "bn-title text-[22px] text-[#f4f4f0] sm:text-[26px]";
 export const sub = "mt-0.5 text-sm text-[#8a8a85]";
 export const inp =
-  "h-10 w-full min-w-0 rounded-xl border border-[#2c2c2c] bg-[#0b0b0b] px-3 text-sm text-[#f4f4f0] placeholder:text-[#5c5c58] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4d17] [color-scheme:dark]";
+  "h-10 w-full min-w-0 rounded-xl border border-[#2c2c2c] bg-[#0b0b0b] px-3 text-sm text-[#f4f4f0] placeholder:text-[#5c5c58] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ff4fa3] [color-scheme:dark]";
 export const lbl = "mb-1 block text-xs font-semibold uppercase tracking-[0.08em] text-[#8a8a85]";
 export const num = "tabular-nums";
 

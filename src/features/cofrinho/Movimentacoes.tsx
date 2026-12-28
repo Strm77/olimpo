@@ -300,7 +300,7 @@ function MoveForm({ store, kind, item, dup, onDone }: { store: CofrinhoStore; ki
             <div className="flex items-center gap-2">
               <input value={reps} onChange={(e) => setReps(e.target.value)} disabled={forever} inputMode="numeric" className={inp} aria-label="Repetições" />
               <label className="flex shrink-0 items-center gap-1 text-xs text-[#bdbdb8]">
-                <input type="checkbox" checked={forever} onChange={(e) => setForever(e.target.checked)} className="accent-[#ff4d17]" /> sem fim
+                <input type="checkbox" checked={forever} onChange={(e) => setForever(e.target.checked)} className="accent-[#ff4fa3]" /> sem fim
               </label>
             </div>
           </div>

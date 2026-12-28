@@ -28,7 +28,7 @@ export function Cartoes({ store }: { store: CofrinhoStore }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className={cn(h2, "flex items-center gap-2")}>
-            <CreditCard className="h-5 w-5 text-[#ff4d17]" /> Cartões
+            <CreditCard className="h-5 w-5 text-[#ff4fa3]" /> Cartões
           </h2>
           <p className={sub}>Lance as compras no cartão; a fatura de cada mês se monta sozinha. Só o pagamento da fatura sai do saldo.</p>
         </div>

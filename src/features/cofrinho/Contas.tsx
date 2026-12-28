@@ -238,7 +238,7 @@ export function Contas({ store }: { store: CofrinhoStore }) {
           })}
         </ul>
         <label className="mt-3 flex items-center gap-2 text-xs text-[#8a8a85]">
-          <input type="checkbox" checked={showCanceled} onChange={(e) => setShowCanceled(e.target.checked)} className="accent-[#ff4d17]" /> Mostrar ocorrências canceladas
+          <input type="checkbox" checked={showCanceled} onChange={(e) => setShowCanceled(e.target.checked)} className="accent-[#ff4fa3]" /> Mostrar ocorrências canceladas
         </label>
       </section>
 
@@ -342,7 +342,7 @@ function BillForm({ store, bill, onDone }: { store: CofrinhoStore; bill?: Bill; 
               <input value={reps} onChange={(e) => setReps(e.target.value)} inputMode="numeric" disabled={rec !== "parcelada" && forever} className={inp} aria-label="Repetições" />
               {rec !== "parcelada" && (
                 <label className="flex shrink-0 items-center gap-1 text-xs text-[#bdbdb8]">
-                  <input type="checkbox" checked={forever} onChange={(e) => setForever(e.target.checked)} className="accent-[#ff4d17]" /> sem fim
+                  <input type="checkbox" checked={forever} onChange={(e) => setForever(e.target.checked)} className="accent-[#ff4fa3]" /> sem fim
                 </label>
               )}
             </div>

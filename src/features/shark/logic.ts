@@ -273,7 +273,7 @@ export interface CalItem {
 }
 export const CAL_KIND: Record<CalKind, { label: string; color: string }> = {
   criacao: { label: "Prazo de criação", color: "#6aa8ff" },
-  aprovacao: { label: "Prazo de aprovação", color: "#ffd84d" },
+  aprovacao: { label: "Prazo de aprovação", color: "#ff9ccf" },
   entrega: { label: "Entrega combinada", color: "#ff9f43" },
   entregue: { label: "Entrega realizada", color: "#4be38d" },
   ajuste: { label: "Prazo de ajuste", color: "#ff6b5a" },

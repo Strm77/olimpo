@@ -32,11 +32,13 @@ import { useUnifiedTasks } from "@/features/tarefas/crmBridge";
 import { Tarefas } from "@/features/tarefas/Tarefas";
 import { Atividades } from "@/features/tarefas/Atividades";
 import { Diario } from "@/features/diario/Diario";
+import { Jornada, LembreteAgua, useJornadaStore } from "@/features/jornada/Jornada";
+import { nivel as nivelJornada } from "@/features/jornada/logic";
 import { load, save, usePersisted, STORAGE_PROBLEM } from "@/lib/storage";
 
 /* ======================= Estrutura (painel preto + conteúdo claro) ======================= */
 /** cor do quadradinho do título, a mesma das áreas da aba Tarefas */
-const PAGE_DOT: Partial<Record<string, string>> = { home: "#ff4fa3", cofrinho: "#ffd84d", shark: "#4be38d", stefanini3: "#9b8cff", stefanini: "#9b8cff", stefanini2: "#9b8cff", bordo: "#ff4fa3", orbital: "#9b8cff" };
+const PAGE_DOT: Partial<Record<string, string>> = { home: "#ff4fa3", cofrinho: "#ff9ccf", shark: "#4be38d", stefanini3: "#9b8cff", stefanini: "#9b8cff", stefanini2: "#9b8cff", bordo: "#ff4fa3", orbital: "#9b8cff", jornada: "#ff4fa3" };
 
 export function Dashboard({
   user: account,
@@ -74,6 +76,7 @@ export function Dashboard({
   const stefanini = useStefaniniStore();
   const stefanini2 = useCrmStore(user.name);
   const stefanini3 = useCrmStore(user.name, "stefanini3");
+  const jornada = useJornadaStore();
   /* tarefas + atividades do CRM numa lista só (mesma ponte do menu Tarefas) — usada pela Home, busca e notificações */
   const unified = useUnifiedTasks(tasks, setTasks, stefanini3.activities, stefanini3.clients, (changed) => changed.forEach((a) => stefanini3.saveActivity(a)));
   const [searchOpen, setSearchOpen] = useState(false);
@@ -183,6 +186,7 @@ export function Dashboard({
     atividades: { text: `${pending} tarefas pendentes`, chip: "Antigo" },
     bordo: { text: "Protegido por senha", chip: "Cofre" },
     orbital: { text: "Leitor de Edital · Lei 14.133", chip: "Claude" },
+    jornada: { text: `Nível ${nivelJornada(jornada.xp.total).n} · ${jornada.xp.total} XP`, chip: "XP" },
     perfil: { text: "Conta e preferências", chip: "Perfil" },
   };
 
@@ -206,6 +210,7 @@ export function Dashboard({
     diario: <Atividades tasks={tasks} setTasks={setTasks} crm={stefanini3} />,
     atividades: <Tarefas tasks={tasks} setTasks={setTasks} />,
     bordo: <Diario cloud={!!account.cloud} email={account.cloud ? account.login : undefined} />,
+    jornada: <Jornada store={jornada} />,
     orbital: <LeitorEdital cloud={!!account.cloud} stefanini={stefanini} goStefanini={() => setActive("stefanini")} />,
     perfil: (
       <Perfil
@@ -451,7 +456,7 @@ export function Dashboard({
               </button>
               <button onClick={() => setNotifOpen(true)} aria-label={`Notificações${unread ? ` (${unread} não lidas)` : ""}`} className="relative hidden h-11 w-11 place-items-center rounded-full border border-[#262626] bg-[#121212] text-[#c9c9c4] hover:text-white md:grid">
                 <Bell className="h-4 w-4" />
-                {unread > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#ff4d17] px-1 text-[10px] font-black text-black ring-2 ring-[#080808]">{unread > 9 ? "9+" : unread}</span>}
+                {unread > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#ff4fa3] px-1 text-[10px] font-black text-black ring-2 ring-[#080808]">{unread > 9 ? "9+" : unread}</span>}
               </button>
               <button
                 onClick={() => setActive("perfil")}
@@ -584,6 +589,7 @@ export function Dashboard({
           setDrawer(false);
         }}
       />
+      <LembreteAgua store={jornada} />
       <NotificationCenter open={notifOpen} onClose={() => setNotifOpen(false)} items={notifs} read={notifRead} setRead={markRead} go={goTo} />
 
       {/* celular/tablet pequeno: o painel detalhado abre como gaveta (fecha com toque fora, Esc ou deslizando para a esquerda) */}

@@ -27,7 +27,8 @@ import {
 import { cn } from "@/lib/utils";
 import { usePersisted } from "@/lib/storage";
 import type { UserAccount } from "@/features/auth/AuthCard";
-import { RobotStage, isChristmasSeason, type RobotMessage } from "@/features/lola/RobotStage";
+import type { RobotMessage } from "@/features/lola/RobotStage";
+import { LolaMaga } from "@/features/lola/LolaMaga";
 import type { SharkStore } from "@/features/shark/Shark";
 import type { CrmStore } from "@/features/stefanini2/crm/store";
 import { money } from "@/features/stefanini2/crm/model";
@@ -58,7 +59,7 @@ import { BN, BentoTitle, GRADIENTE, PillTabs, ProgressCard, Stat } from "@/compo
 const AREA: Record<TaskGroup, { label: string; main: string; light: string }> = {
   stefanini: { label: "Stefanini", main: "#9b8cff", light: "#c6bdff" },
   shark: { label: "Shark", main: "#4be38d", light: "#a6f4c6" },
-  pessoal: { label: "Pessoal", main: "#ffd84d", light: "#ffe99a" },
+  pessoal: { label: "Pessoal", main: "#ff9ccf", light: "#ffc6e3" },
 };
 
 const card = "rounded-[24px] border border-[#262626] bg-[#121212] text-[#f4f4f0]";
@@ -227,7 +228,7 @@ function QuickMenu({ quick }: { quick: (id: QuickId) => void }) {
                 }}
                 className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:bg-[#1f1f1f]"
               >
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#1f1f1f] text-[#ff6a2b]">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#1f1f1f] text-[#ff4fa3]">
                   <a.icon className="h-4 w-4" />
                 </span>
                 <span className="min-w-0">
@@ -301,7 +302,6 @@ function Personalize({ prefs, setPrefs, onClose }: { prefs: Prefs; setPrefs: (p:
 /* =============================== Lola =============================== */
 function LolaSection({
   lola,
-  messages,
   compact,
   go,
   tasks,
@@ -333,9 +333,7 @@ function LolaSection({
       {/* a Lola em destaque, com uma frase só */}
       <div className="bn-card flex min-h-[340px] flex-col bg-[radial-gradient(circle_at_50%_62%,rgba(155,140,255,0.28),transparent_62%)]">
         {!compact && (
-          <div className="relative min-h-[230px] flex-1">
-            <RobotStage variant="home" messages={messages} christmas={isChristmasSeason(new Date())} stageClassName="absolute inset-0 h-full w-full" />
-          </div>
+          <LolaMaga className="m-2 mb-3 aspect-[3/2] rounded-[20px] ring-2 ring-[#ff4fa3]/40 sm:m-3" />
         )}
         <div className="relative p-4 pt-0 sm:p-5 sm:pt-0">
           <p className="bn-label flex items-center gap-1.5 text-[#c6bdff]">
@@ -718,7 +716,7 @@ function Indicadores({ tasks, compact }: { tasks: Task[]; compact: boolean }) {
           <p className="mt-1 text-[13px] font-bold text-[#c9c9c4]">feitas no mês</p>
         </div>
         <div>
-          <p className="bn-big text-[#ffd84d]" style={{ fontSize: "clamp(36px,3.6vw,52px)" }}>{p.rate === null ? "—" : `${p.rate}%`}</p>
+          <p className="bn-big text-[#ff9ccf]" style={{ fontSize: "clamp(36px,3.6vw,52px)" }}>{p.rate === null ? "—" : `${p.rate}%`}</p>
           <p className="mt-1 text-[13px] font-bold text-[#c9c9c4]">conclusão</p>
         </div>
         {p.late > 0 && (

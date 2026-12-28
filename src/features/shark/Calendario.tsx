@@ -104,7 +104,7 @@ export function Calendario({ store, tasks }: { store: SharkStore; tasks: Task[] 
         <span className="ml-auto text-xs text-[#8a8a85]">
           {late > 0 && <b className="text-[#ff6b5a]">{late} atrasado(s)</b>}
           {late > 0 && soon > 0 && " · "}
-          {soon > 0 && <b className="text-[#ffd84d]">{soon} nos próximos 3 dias</b>}
+          {soon > 0 && <b className="text-[#ff9ccf]">{soon} nos próximos 3 dias</b>}
         </span>
       </div>
       <div className="grid gap-2 sm:grid-cols-4">
@@ -176,9 +176,9 @@ export function Calendario({ store, tasks }: { store: SharkStore; tasks: Task[] 
                   onClick={() => setDay(d)}
                   onKeyDown={(e) => e.key === "Enter" && setDay(d)}
                   aria-label={`${new Date(d + "T12:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}: ${list.length} item(ns)`}
-                  className={cn("min-w-0 cursor-pointer rounded-xl border p-1 text-left", view === "semana" ? "min-h-[160px]" : "min-h-[64px] sm:min-h-[92px]", d === today ? "border-[#ff4d17]" : "border-[#1f1f1f]", out && "opacity-40", hasLate && "bg-[#1a0d0b]", day === d && "ring-1 ring-[#ffffff]")}
+                  className={cn("min-w-0 cursor-pointer rounded-xl border p-1 text-left", view === "semana" ? "min-h-[160px]" : "min-h-[64px] sm:min-h-[92px]", d === today ? "border-[#ff4fa3]" : "border-[#1f1f1f]", out && "opacity-40", hasLate && "bg-[#1a0d0b]", day === d && "ring-1 ring-[#ffffff]")}
                 >
-                  <span className={cn("block text-[11px] font-bold tabular-nums", d === today ? "text-[#ff4d17]" : "text-[#8a8a85]")}>{Number(d.slice(8))}</span>
+                  <span className={cn("block text-[11px] font-bold tabular-nums", d === today ? "text-[#ff4fa3]" : "text-[#8a8a85]")}>{Number(d.slice(8))}</span>
                   <div className="mt-0.5 space-y-0.5">
                     <div className="hidden space-y-0.5 sm:block">
                       {list.slice(0, view === "semana" ? 6 : 3).map((i) => (

@@ -44,11 +44,11 @@ export const TASK_GROUPS: Record<
   pessoal: {
     label: "Pessoal",
     hint: "Suas tarefas do dia a dia",
-    block: "bg-[#ffd84d] !text-[#000000]",
+    block: "bg-[#ff9ccf] !text-[#000000]",
     soft: "!bg-[#000000]/10 hover:!bg-[#000000]/[0.16]",
-    check: "border-[#000000] !bg-[#000000] !text-[#ffd84d]",
+    check: "border-[#000000] !bg-[#000000] !text-[#ff9ccf]",
     button: "!bg-[#000000] !text-[#ffffff] hover:!bg-[#1a1a1a]",
-    dot: "bg-[#ffd84d]",
+    dot: "bg-[#ff9ccf]",
     ring: "focus-visible:ring-black/40",
   },
   stefanini: {

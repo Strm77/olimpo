@@ -33,7 +33,7 @@ export function DueTag({ art }: { art: Art }) {
   if (!due) return art.doneAt ? <span className="text-[11px] text-[#8a8a85]">Entregue {shortDate(art.doneAt)}</span> : null;
   const d = daysUntil(due.date);
   const text = d < 0 ? `Atrasada ${-d}d` : d === 0 ? "Hoje" : d === 1 ? "Amanhã" : shortDate(due.date);
-  const tone = d < 0 ? { bg: "#ff6b5a", fg: "#000000" } : d <= 2 ? { bg: "#ffd84d", fg: "#000000" } : { bg: "#1c1c1c", fg: "#d6d6d0" };
+  const tone = d < 0 ? { bg: "#ff6b5a", fg: "#000000" } : d <= 2 ? { bg: "#ff9ccf", fg: "#000000" } : { bg: "#1c1c1c", fg: "#d6d6d0" };
   return (
     <span title={due.label} className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: tone.bg, color: tone.fg }}>
       <CalendarDays className="h-3 w-3" /> {text}
@@ -188,7 +188,7 @@ export function InnerTabs<T extends string>({ tabs, value, onChange, label }: { 
           className={cn("shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.06em] transition-colors", value === t.id ? "bg-[#ffffff] text-[#000000]" : "bg-[#151515] text-[#8a8a85] hover:text-[#f4f4f0]")}
         >
           {t.label}
-          {t.count != null && t.count > 0 && <span className={cn("ml-1.5 tabular-nums", value === t.id ? "text-[#ff4d17]" : "text-[#5c5c58]")}>{t.count}</span>}
+          {t.count != null && t.count > 0 && <span className={cn("ml-1.5 tabular-nums", value === t.id ? "text-[#ff4fa3]" : "text-[#5c5c58]")}>{t.count}</span>}
         </button>
       ))}
     </div>

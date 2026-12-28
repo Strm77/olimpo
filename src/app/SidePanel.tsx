@@ -14,7 +14,7 @@ import { Donut } from "@/features/cofrinho/ui";
 import { artName, daysUntil, isDone, stageLabel, type SharkStore } from "@/features/shark/Shark";
 import { STAGES as OPP_STAGES, activityDays, activityOrder, brlShort, digits, fmtDate, isActivityLate, isOpen, stageOf, type StefaniniStore } from "@/features/stefanini/data";
 
-export type PanelMenu = "home" | "cofrinho" | "shark" | "stefanini" | "stefanini2" | "stefanini3" | "diario" | "atividades" | "bordo" | "orbital" | "perfil";
+export type PanelMenu = "home" | "cofrinho" | "shark" | "stefanini" | "stefanini2" | "stefanini3" | "diario" | "atividades" | "bordo" | "orbital" | "jornada" | "perfil";
 
 type Props = {
   active: PanelMenu;
@@ -143,7 +143,7 @@ function CofrinhoPanel({ store }: { store: CofrinhoStore }) {
         <Donut
           size={84}
           data={[
-            { label: "Pagas", value: sum(paid), color: "#d6f35b" },
+            { label: "Pagas", value: sum(paid), color: "#ff4fa3" },
             { label: "A vencer", value: sum(pending) - sum(late) - sum(soon), color: "#6b6b6b" },
             { label: "Vencendo", value: sum(soon), color: "#fcd34d" },
             { label: "Atrasadas", value: sum(late), color: "#ef4444" },

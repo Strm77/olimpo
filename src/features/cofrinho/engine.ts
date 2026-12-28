@@ -53,7 +53,7 @@ export const EXPENSE_CATS = ["Moradia", "Alimentação", "Transporte", "Saúde",
 export const INCOME_CATS = ["Salário", "Freelance", "Serviços", "Rendimentos", "Outras receitas"] as const;
 export const CAT_COLOR: Record<string, string> = {
   Moradia: "#6aa8ff",
-  Alimentação: "#ffd84d",
+  Alimentação: "#ff9ccf",
   Transporte: "#4fd1c5",
   Saúde: "#4be38d",
   Educação: "#9b8cff",
@@ -64,7 +64,7 @@ export const CAT_COLOR: Record<string, string> = {
   Assinaturas: "#b18cff",
   Impostos: "#e6b35a",
   Outros: "#8a8a85",
-  Mercado: "#ffd84d",
+  Mercado: "#ff9ccf",
   Viagem: "#f5b301",
 };
 const BILL_CAT: Record<BillType, string> = {

@@ -187,7 +187,7 @@ export function Shark({ store, tasks = [], setTasks = () => undefined }: { store
             className={cn("shrink-0 rounded-full px-3.5 py-2 text-xs font-bold uppercase tracking-[0.06em] transition-colors sm:px-4", tab === t.id ? "bg-[#ffffff] text-[#000000]" : "text-[#8a8a85] hover:text-[#f4f4f0]")}
           >
             {t.label}
-            {counts[t.id] != null && counts[t.id]! > 0 && <span className={cn("ml-1.5 tabular-nums", tab === t.id ? "text-[#ff4d17]" : "text-[#5c5c58]")}>{counts[t.id]}</span>}
+            {counts[t.id] != null && counts[t.id]! > 0 && <span className={cn("ml-1.5 tabular-nums", tab === t.id ? "text-[#ff4fa3]" : "text-[#5c5c58]")}>{counts[t.id]}</span>}
           </button>
         ))}
       </div>
@@ -592,7 +592,7 @@ function ClientEditor({ client, onSave, onCancel, onDelete }: { client: SharkCli
         </div>
         <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
           <Label htmlFor="cl-cores">Cores da marca</Label>
-          <Input id="cl-cores" value={(d.brandColors ?? []).join(", ")} onChange={(e) => set({ brandColors: e.target.value.split(/[,\s]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="#ff4d17, #000000" className={field} />
+          <Input id="cl-cores" value={(d.brandColors ?? []).join(", ")} onChange={(e) => set({ brandColors: e.target.value.split(/[,\s]+/).map((x) => x.trim()).filter(Boolean) })} placeholder="#ff4fa3, #000000" className={field} />
         </div>
         <div className="space-y-1.5 sm:col-span-2 lg:col-span-3">
           <Label htmlFor="cl-info">Informações adicionais</Label>

@@ -164,9 +164,9 @@ html[data-keyboard] .mobile-tabbar { transform: translateY(calc(100% + 40px)); p
    Padrão: verde-limão. Na Stefanini vira azul e no Shark vira roxo
    (tons claros para o texto preto continuar legível em cima). */
 :root {
-  --acid: 214 243 91;
-  --acid-600: 195 227 63;
-  --acid-soft: 238 248 200;
+  --acid: 255 79 163; /* destaque do Olimpo: rosa */
+  --acid-600: 236 56 143;
+  --acid-soft: 255 214 234;
 }
 .accent-stefanini {
   --acid: 155 140 255;
@@ -254,9 +254,9 @@ html[data-keyboard] .mobile-tabbar { transform: translateY(calc(100% + 40px)); p
   color-scheme: dark;
 }
 .theme-lime:not(.accent-stefanini):not(.accent-shark):not(.accent-orbital):not(.accent-bordo) .conteudo-escuro {
-  --acid: 255 106 43;
-  --acid-600: 255 77 23;
-  --acid-soft: 74 36 22;
+  --acid: 255 79 163;
+  --acid-600: 236 56 143;
+  --acid-soft: 74 22 48;
 }
 
 /* tipografia: títulos e números pesados e apertados, como na aba Tarefas */

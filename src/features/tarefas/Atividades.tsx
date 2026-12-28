@@ -41,7 +41,7 @@ import {
 export const AREAS: { id: TaskGroup; label: string; tag: string; main: string; light: string }[] = [
   { id: "stefanini", label: "Stefanini", tag: "Clientes e propostas", main: "#9b8cff", light: "#c6bdff" },
   { id: "shark", label: "Shark", tag: "Projetos de design", main: "#4be38d", light: "#a6f4c6" },
-  { id: "pessoal", label: "Pessoal", tag: "Casa, saúde e contas", main: "#ffd84d", light: "#ffe99a" },
+  { id: "pessoal", label: "Pessoal", tag: "Casa, saúde e contas", main: "#ff9ccf", light: "#ffc6e3" },
 ];
 const areaOf = (g: TaskGroup) => AREAS.find((a) => a.id === g) ?? AREAS[0];
 const MAGENTA = "#ff4fa3";
@@ -69,7 +69,7 @@ function confetti(x: number, y: number, base: string) {
   const ctx = c.getContext("2d");
   if (!ctx) return c.remove();
   ctx.scale(dpr, dpr);
-  const cores = [base, "#ffffff", MAGENTA, "#ffd84d", DONE_GREEN, "#9b8cff"];
+  const cores = [base, "#ffffff", MAGENTA, "#ff9ccf", DONE_GREEN, "#9b8cff"];
   const P = Array.from({ length: 110 }, () => {
     const a = Math.random() * Math.PI * 2;
     const v = 4 + Math.random() * 9;

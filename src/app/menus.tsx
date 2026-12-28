@@ -1,6 +1,6 @@
 /** Menus do app: ordem da lateral, ícones e o "Meu perfil" (aberto pelo avatar). */
 import type { ReactNode } from "react";
-import { BookLock, Bot, House, LayoutGrid, NotebookPen, PiggyBank, UserRound, Workflow } from "lucide-react";
+import { BookLock, Bot, House, LayoutGrid, NotebookPen, PiggyBank, Swords, UserRound, Workflow } from "lucide-react";
 import { SharkIcon } from "@/features/shark/Shark";
 import { StefaniniIcon } from "@/features/stefanini/StefaniniIcon";
 import artHome from "@/assets/menus/menu-home.webp";
@@ -10,7 +10,7 @@ import artStefanini from "@/assets/menus/menu-stefanini.webp";
 import artTarefas from "@/assets/menus/menu-tarefas.webp";
 import artDiario from "@/assets/menus/menu-diario.webp";
 
-export type MenuId = "home" | "cofrinho" | "shark" | "stefanini" | "stefanini2" | "stefanini3" | "diario" | "atividades" | "bordo" | "orbital" | "perfil";
+export type MenuId = "home" | "cofrinho" | "shark" | "stefanini" | "stefanini2" | "stefanini3" | "diario" | "atividades" | "bordo" | "orbital" | "jornada" | "perfil";
 
 /* "Meu perfil" não é um menu da lista: abre pelo avatar da lateral */
 export const PROFILE_MENU = { id: "perfil" as MenuId, label: "Meu perfil", description: "Conta, senhas e preferências", icon: <UserRound /> };
@@ -32,6 +32,8 @@ export const MENUS: { id: MenuId; label: string; description: string; icon: Reac
   { id: "atividades", label: "Atividades 2", description: "Tela antiga de tarefas", icon: <LayoutGrid />, hidden: true },
   /* "diario" já é o id das Tarefas: o Diário de bordo usa "bordo" */
   { id: "bordo", label: "Diário", description: "Diário de bordo e Máquina do Tempo", icon: <BookLock />, art: artDiario },
+  /* água e treinos gamificados (XP, níveis, herói 16-bit) */
+  { id: "jornada", label: "Jornada", description: "Água e treinos que viram XP", icon: <Swords /> },
   /* menu do robô: Leitor de Edital (o id "orbital" mantém o visual do robô na lateral) */
   { id: "orbital", label: "Editais", description: "Leitor de Edital: análise com o agente", icon: <Bot /> },
 ];

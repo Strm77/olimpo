@@ -275,7 +275,7 @@ function Evolucao({ store }: { store: CofrinhoStore }) {
           ] as const
         ).map(([k, l, c]) => (
           <label key={k} className="flex cursor-pointer items-center gap-1.5 text-[#bdbdb8]">
-            <input type="checkbox" checked={show[k]} onChange={(e) => setShow((s) => ({ ...s, [k]: e.target.checked }))} className="accent-[#ff4d17]" />
+            <input type="checkbox" checked={show[k]} onChange={(e) => setShow((s) => ({ ...s, [k]: e.target.checked }))} className="accent-[#ff4fa3]" />
             <span className="h-2.5 w-2.5 rounded-sm" style={{ background: c }} /> {l}
           </label>
         ))}
@@ -364,7 +364,7 @@ function Previsao({ store }: { store: CofrinhoStore }) {
         />
       </div>
       {partial && (
-        <p className="mt-3 flex items-start gap-2 rounded-xl border border-[#3d3a1c] bg-[#1c1a0d] p-3 text-xs text-[#ffd84d]">
+        <p className="mt-3 flex items-start gap-2 rounded-xl border border-[#3d3a1c] bg-[#1c1a0d] p-3 text-xs text-[#ff9ccf]">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           Projeção parcial: há meses sem receitas previstas. Cadastre receitas recorrentes (ex.: salário) em Movimentações para uma previsão completa. Nada é inventado.
         </p>
@@ -479,7 +479,7 @@ function Conferencia({ store }: { store: CofrinhoStore }) {
   if (!list.length) return null;
   return (
     <section className="rounded-[22px] border border-[#3d3a1c] bg-[#14120a] p-4" aria-label="Conferência dos dados">
-      <p className="flex items-center gap-2 text-sm font-bold text-[#ffd84d]">
+      <p className="flex items-center gap-2 text-sm font-bold text-[#ff9ccf]">
         <AlertTriangle className="h-4 w-4" /> Conferência dos dados · nada foi alterado
       </p>
       <ul className="mt-2 space-y-1.5">

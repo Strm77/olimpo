@@ -75,7 +75,7 @@ export function Quadro({ store, preset }: { store: SharkStore; preset?: { attent
           <input id="shark-busca" value={f.q} onChange={(e) => set({ q: e.target.value })} placeholder="Buscar arte, cliente ou projeto" aria-label="Buscar arte" className={cn(inp, "pl-9")} />
         </div>
         <Btn onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
-          <SlidersHorizontal /> Filtros {activeFilters > 0 && <span className="rounded-full bg-[#ff4d17] px-1.5 text-[10px] text-[#000000]">{activeFilters}</span>}
+          <SlidersHorizontal /> Filtros {activeFilters > 0 && <span className="rounded-full bg-[#ff4fa3] px-1.5 text-[10px] text-[#000000]">{activeFilters}</span>}
         </Btn>
         <Btn kind={f.attention ? "solid" : "ghost"} aria-pressed={f.attention} onClick={() => set({ attention: !f.attention })}>
           <AlertTriangle /> Precisa de atenção
@@ -192,7 +192,7 @@ export function Quadro({ store, preset }: { store: SharkStore; preset?: { attent
               className={cn(
                 "shrink-0 rounded-[20px] border border-[#262626] bg-[#0f0f0f] p-2.5 transition-colors lg:flex lg:max-h-[calc(100dvh-220px)] lg:flex-col",
                 isCol ? "lg:w-[64px]" : "lg:w-[272px]",
-                over === s.id && "border-[#ff4d17] bg-[#1a0f0a]"
+                over === s.id && "border-[#ff4fa3] bg-[#1a0f0a]"
               )}
             >
               <button onClick={() => toggleCol(s.id)} aria-expanded={!isCol} aria-label={`${isCol ? "Abrir" : "Recolher"} coluna ${s.label}`} className={cn("flex w-full items-center gap-2 rounded-xl px-1.5 pb-2 pt-1 text-left", isCol && "lg:flex-col lg:items-center")}>
@@ -277,7 +277,7 @@ function Card({ art: a, store, dragging, onDragStart, onDragEnd, onPrev, onNext 
         tabIndex={0}
         onClick={() => store.setOpenArt(a.id)}
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), store.setOpenArt(a.id))}
-        className="flex w-full cursor-pointer gap-2.5 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ff4d17]"
+        className="flex w-full cursor-pointer gap-2.5 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#ff4fa3]"
         aria-label={`Abrir ${artName(a)}`}
       >
         <Thumb art={a} color={c?.color} className="pointer-events-none h-14 w-14 shrink-0" />

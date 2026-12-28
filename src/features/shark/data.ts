@@ -19,7 +19,7 @@ export const STAGES: { id: Stage; label: string; short: string; hint: string; co
   { id: "aguardando", label: "Aguardando início", short: "Aguardando", hint: "Na fila", color: "#b39ddb" },
   { id: "criacao", label: "Em criação", short: "Criação", hint: "Mão na massa", color: "#6aa8ff" },
   { id: "revisao_interna", label: "Revisão interna", short: "Rev. interna", hint: "Conferindo antes de enviar", color: "#4fd1c5" },
-  { id: "cliente", label: "Aguardando aprovação do cliente", short: "Com o cliente", hint: "Enviada para aprovação", color: "#ffd84d" },
+  { id: "cliente", label: "Aguardando aprovação do cliente", short: "Com o cliente", hint: "Enviada para aprovação", color: "#ff9ccf" },
   { id: "ajustes", label: "Ajustes solicitados", short: "Ajustes", hint: "Voltou com pedidos", color: "#ff9f43" },
   { id: "aprovado", label: "Aprovado", short: "Aprovado", hint: "Liberado para entrega", color: "#4be38d" },
   { id: "entregue", label: "Entregue", short: "Entregue", hint: "Entrega registrada", color: "#f4f4f0" },
@@ -57,7 +57,7 @@ export type Prio = "critica" | "alta" | "media" | "baixa";
 export const PRIOS: { id: Prio; label: string; color: string }[] = [
   { id: "critica", label: "Crítica", color: "#ff6b5a" },
   { id: "alta", label: "Alta", color: "#ff9f43" },
-  { id: "media", label: "Média", color: "#ffd84d" },
+  { id: "media", label: "Média", color: "#ff9ccf" },
   { id: "baixa", label: "Baixa", color: "#8a8a85" },
 ];
 export const prioInfo = (p?: Prio) => PRIOS.find((x) => x.id === (p ?? "media"))!;

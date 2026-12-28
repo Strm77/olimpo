@@ -14,7 +14,7 @@ export const TASK_CATS = ["Criar arte", "Ajustar layout", "Revisar texto", "Busc
 type Status = "pendente" | "andamento" | "concluida";
 const statusOf = (t: Task): Status => (t.done ? "concluida" : t.progress === "andamento" ? "andamento" : "pendente");
 const STATUS_LABEL: Record<Status, string> = { pendente: "Pendente", andamento: "Em andamento", concluida: "Concluída" };
-const PRIO_COLOR = { alta: "#ff6b5a", media: "#ffd84d", baixa: "#8a8a85" } as const;
+const PRIO_COLOR = { alta: "#ff6b5a", media: "#ff9ccf", baixa: "#8a8a85" } as const;
 
 export function Tarefas({ store, tasks, setTasks }: { store: SharkStore; tasks: Task[]; setTasks: Dispatch<SetStateAction<Task[]>> }) {
   const mine = tasks.filter((t) => t.group === "shark");

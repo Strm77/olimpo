@@ -14,7 +14,7 @@ import { openOpps, probOf, soldIn, wonIn } from "./vendas";
 
 const COLS = [
   { id: "atrasadas", label: "Atrasadas", icon: <AlertTriangle />, color: "#ff4fa3" },
-  { id: "hoje", label: "Hoje", icon: <Clock />, color: "#ffd84d" },
+  { id: "hoje", label: "Hoje", icon: <Clock />, color: "#ff9ccf" },
   { id: "semana", label: "Próximos 7 dias", icon: <CalendarRange />, color: "#9b8cff" },
   { id: "depois", label: "Mais para frente", icon: <Inbox />, color: "" },
 ] as const;

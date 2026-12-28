@@ -11,12 +11,12 @@ import type { UserAccount } from "@/features/auth/AuthCard";
 
 /* ---------- avatar (foto ou inicial na cor escolhida) ---------- */
 export const AVATAR_COLORS: { id: string; bg: string; fg: string; label: string }[] = [
-  { id: "lima", bg: "#d6f35b", fg: "#0d0d0d", label: "Verde-limão" },
+  { id: "lima", bg: "#ff4fa3", fg: "#0d0d0d", label: "Verde-limão" },
   { id: "azul", bg: "#3b6cf6", fg: "#ffffff", label: "Azul" },
   { id: "roxo", bg: "#7c4ddb", fg: "#ffffff", label: "Roxo" },
   { id: "laranja", bg: "#f97316", fg: "#ffffff", label: "Laranja" },
   { id: "rosa", bg: "#ec4899", fg: "#ffffff", label: "Rosa" },
-  { id: "grafite", bg: "#2b2b2b", fg: "#d6f35b", label: "Grafite" },
+  { id: "grafite", bg: "#2b2b2b", fg: "#ff4fa3", label: "Grafite" },
 ];
 
 export function Avatar({ user, className }: { user: UserAccount; className?: string }) {

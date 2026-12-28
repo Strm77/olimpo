@@ -200,7 +200,7 @@ export function ArtForm({ store, art, defaultClient, defaultProject, onClose, on
         )}
         {ctl?.kind === "etapas_extras" && (
           <label className="flex h-10 items-center gap-2 self-end rounded-xl border border-[#2c2c2c] px-3 text-sm">
-            <input type="checkbox" checked={f.extra} onChange={(e) => set({ extra: e.target.checked })} className="accent-[#ff4d17]" /> Arte extra
+            <input type="checkbox" checked={f.extra} onChange={(e) => set({ extra: e.target.checked })} className="accent-[#ff4fa3]" /> Arte extra
           </label>
         )}
         <Field label="Descrição" className="sm:col-span-2">{(id) => <textarea id={id} value={f.description} onChange={(e) => set({ description: e.target.value })} className={area} />}</Field>

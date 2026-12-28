@@ -178,8 +178,8 @@ export function DeliverSheet({ store, art, onClose, onDone }: { store: SharkStor
       <form onSubmit={submit} aria-label="Registrar entrega" className="space-y-4">
         <p className="text-sm text-[#8a8a85]">A arte só passa a contar como entregue com este registro.</p>
         {!approved && (
-          <label className="flex items-start gap-2 rounded-2xl border border-[#5a4a1a] bg-[#1d1808] p-3 text-sm text-[#ffd84d]">
-            <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} className="mt-0.5 accent-[#ffd84d]" />
+          <label className="flex items-start gap-2 rounded-2xl border border-[#5a4a1a] bg-[#1d1808] p-3 text-sm text-[#ff9ccf]">
+            <input type="checkbox" checked={ok} onChange={(e) => setOk(e.target.checked)} className="mt-0.5 accent-[#ff9ccf]" />
             Esta arte ainda não tem aprovação registrada. Entregar assim mesmo.
           </label>
         )}
