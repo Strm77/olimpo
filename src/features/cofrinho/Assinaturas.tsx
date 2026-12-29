@@ -295,7 +295,7 @@ function SubEditor({
           </select>
         </label>
       </div>
-      {card === "debito" && <p className="mt-2 text-xs text-neutral-500">No débito, cada cobrança aparece em Contas para marcar como paga (e só então sai do saldo).</p>}
+      {card === "debito" && <p className="mt-2 text-xs text-neutral-500">Assinaturas não aparecem em Contas a pagar: elas já vêm dentro das faturas dos cartões.</p>}
       {error && (
         <p role="alert" className="mt-3 text-sm text-red-600">
           {error}

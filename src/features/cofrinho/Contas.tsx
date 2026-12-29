@@ -46,7 +46,7 @@ export function Contas({ store }: { store: CofrinhoStore }) {
     if (quick === "7dias") return !b.paidAt && b.due >= today && b.due <= week;
     return true;
   };
-  const base = bills.filter((b) => (showCanceled ? true : !b.canceledAt) && (scope === "todos" ? b.due <= addDays(today, 400) : true));
+  const base = bills.filter((b) => !b.subId && (showCanceled ? true : !b.canceledAt) && (scope === "todos" ? b.due <= addDays(today, 400) : true));
   const filtered = base
     .filter((b) => inScope(b) && matchQuick(b) && (cat === "todas" || billCat(b) === cat) && (!q || b.name.toLowerCase().includes(q.toLowerCase())))
     .sort((a, b) => (a.due === b.due ? a.name.localeCompare(b.name) : a.due < b.due ? -1 : 1));

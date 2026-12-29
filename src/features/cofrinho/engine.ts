@@ -306,6 +306,9 @@ export interface Flow {
   ref: { tab: "movimentacoes" | "contas" | "dividas" | "metas"; id?: number };
 }
 const live = (b: Bill) => !b.canceledAt;
+/** assinaturas já vêm dentro das faturas dos cartões: não contam como conta a pagar (evita duplicidade) */
+export const isSubBill = (b: Pick<Bill, "subId">) => !!b.subId;
+const conta = (b: Bill) => live(b) && !isSubBill(b);
 
 /** todos os movimentos de dinheiro realizados (sem duplicar nada) */
 export function flows(l: Ledger): Flow[] {
@@ -343,15 +346,15 @@ export function monthSummary(l: Ledger, fl: Flow[], month: string, today = today
   const receitas = sum(inMonth.filter((f) => f.amount > 0 && f.kind === "receita"), (f) => f.amount);
   const despesas = -sum(inMonth.filter((f) => f.amount < 0 && f.kind !== "meta"), (f) => f.amount) || 0;
   const guardado = -sum(inMonth.filter((f) => f.kind === "meta"), (f) => f.amount) || 0;
-  const pend = l.bills.filter((b) => live(b) && !b.paidAt && monthKey(b.due) === month);
+  const pend = l.bills.filter((b) => conta(b) && !b.paidAt && monthKey(b.due) === month);
   const pendentes = sum(pend, (b) => b.amount);
-  const vencidas = l.bills.filter((b) => live(b) && !b.paidAt && b.due < today);
+  const vencidas = l.bills.filter((b) => conta(b) && !b.paidAt && b.due < today);
   const previstas = sum(
     l.expected.filter((i) => monthKey(i.date) === month),
     (i) => i.amount
   );
   /* do mês: contas com vencimento no mês (pagas, atrasadas) e atrasos de meses anteriores */
-  const doMes = l.bills.filter((b) => live(b) && monthKey(b.due) === month);
+  const doMes = l.bills.filter((b) => conta(b) && monthKey(b.due) === month);
   const pagasMes = doMes.filter((b) => b.paidAt);
   const vencMes = pend.filter((b) => b.due < today);
   const vencAntes = vencidas.filter((b) => monthKey(b.due) < month);
@@ -517,11 +520,12 @@ export function goalInfo(g: Goal, deposits: Deposit[], today = todayIso()) {
 
 /* ======================= monta tudo ======================= */
 export function buildBills(opts: { manual: Bill[]; invoices: Invoice[]; debts: Debt[]; series: Series[]; subs: Subscription[]; cardInvs: CardInvoice[]; horizon: string }) {
-  const { manual, invoices, debts, series, subs, cardInvs, horizon } = opts;
+  const { manual, invoices, debts, series, cardInvs, horizon } = opts;
   return [
-    ...manual,
+    /* pagamentos antigos de assinatura ficam no histórico; só os pendentes saem da lista */
+    ...manual.filter((b) => !b.subId || b.paidAt),
     ...seriesBills(series, manual, horizon),
-    ...subBills(subs, manual, horizon),
+    /* assinaturas não viram contas a pagar: já estão embutidas nas faturas dos cartões (aba Assinaturas) */
     ...invoices.map(invoiceBill),
     ...debts.flatMap(debtBills),
     ...cardInvs.filter((i) => i.amount > 0).map(cardInvoiceBill),
