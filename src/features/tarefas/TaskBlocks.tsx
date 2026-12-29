@@ -22,6 +22,10 @@ export interface Task {
   createdAt?: string;
   /** só no menu Atividades: atividade do CRM do Stefanini exibida como tarefa (nunca gravada na lista de tarefas) */
   crmId?: string;
+  /** arte do Shark exibida como tarefa (a arte é o registro; nunca gravada na lista de tarefas) */
+  artId?: number;
+  /** conta do Cofrinho exibida como tarefa (a conta é o registro; nunca gravada na lista de tarefas) */
+  billKey?: string;
   /** só no menu Atividades: de onde veio (ex.: "CRM · Reunião · CAIXA") */
   fonte?: string;
   /* tarefas do Shark (opcionais): vínculo, responsável, categoria, checklist */

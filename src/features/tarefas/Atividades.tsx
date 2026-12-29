@@ -7,7 +7,7 @@
  * - prazo obrigatório só em tarefa nova ou editada; tarefa antiga sem prazo aparece com "Definir prazo".
  * A tela é sempre escura, mesmo no tema claro do app.
  */
-import { useUnifiedTasks } from "./crmBridge";
+import { useUnifiedTasks, type CofrinhoBridge, type SharkBridge } from "./crmBridge";
 import type { CrmStore } from "@/features/stefanini2/crm/store";
 import { takeIntent } from "@/lib/intent";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Dispatch, type FormEvent, type SetStateAction } from "react";
@@ -243,13 +243,13 @@ type Draft = { text: string; desc: string; due: string; prio: Prio; group: TaskG
 /** a próxima sexta (se hoje é sexta, a da semana que vem) */
 const nextFriday = (t: Date) => addDays(t, ((5 - t.getDay() + 7) % 7) || 7);
 
-export function Atividades({ tasks: realTasks, setTasks: setRealTasks, crm }: { tasks: Task[]; setTasks: Dispatch<SetStateAction<Task[]>>; crm: CrmStore }) {
+export function Atividades({ tasks: realTasks, setTasks: setRealTasks, crm, shark, cofrinho }: { tasks: Task[]; setTasks: Dispatch<SetStateAction<Task[]>>; crm: CrmStore; shark?: SharkBridge; cofrinho?: CofrinhoBridge }) {
   useArchivo();
   /* mesma instância do CRM que o Dashboard usa: Home, Tarefas e Stefanini nunca ficam com cópias diferentes */
   const crmActs = crm.activities;
   const crmClients = crm.clients;
   /* uma lista só na tela: tarefas + atividades abertas ou concluídas do CRM (canceladas ficam de fora) */
-  const { tasks, setTasks } = useUnifiedTasks(realTasks, setRealTasks, crmActs, crmClients, (changed) => changed.forEach((a) => crm.saveActivity(a)));
+  const { tasks, setTasks } = useUnifiedTasks(realTasks, setRealTasks, crmActs, crmClients, (changed) => changed.forEach((a) => crm.saveActivity(a)), { shark, cofrinho });
   const [areaId, setArea] = usePersisted<TaskGroup>("tarefas:area", "stefanini");
   const [sort, setSort] = usePersisted<SortMode>("tarefas:ordem", "urgencia");
   const area = areaOf(areaId);
@@ -444,7 +444,7 @@ export function Atividades({ tasks: realTasks, setTasks: setRealTasks, crm }: { 
           ativas.map((t) =>
             t.id === editId ? (
               <div key={t.id} data-flip={t.id} role="listitem" style={{ gridColumn: `span ${SPAN.edit[0]}`, gridRow: `span ${SPAN.edit[1]}` }}>
-                <TaskForm mode="edit" initial={{ text: t.text, desc: t.desc ?? "", due: t.due ?? "", prio: t.prio, group: t.group }} today={today} onCancel={() => setEditId(null)} onSave={(d) => salvar(t, d)} onDelete={() => apagar(t)} />
+                <TaskForm mode="edit" initial={{ text: t.text, desc: t.desc ?? "", due: t.due ?? "", prio: t.prio, group: t.group }} today={today} onCancel={() => setEditId(null)} onSave={(d) => salvar(t, d)} onDelete={t.artId != null || t.billKey ? undefined : () => apagar(t)} />
               </div>
             ) : (
               <Block

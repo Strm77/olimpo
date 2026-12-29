@@ -78,7 +78,11 @@ export function Dashboard({
   const stefanini3 = useCrmStore(user.name, "stefanini3");
   const jornada = useJornadaStore();
   /* tarefas + atividades do CRM numa lista só (mesma ponte do menu Tarefas) — usada pela Home, busca e notificações */
-  const unified = useUnifiedTasks(tasks, setTasks, stefanini3.activities, stefanini3.clients, (changed) => changed.forEach((a) => stefanini3.saveActivity(a)));
+  /* artes do Shark e contas do Cofrinho entram nas Tarefas lendo e gravando no próprio registro (sem cópia) */
+  const sharkBridge = { arts: shark.arts, clients: shark.clients, me: user.name, moveArt: shark.moveArt, updateArt: shark.updateArt };
+  const cofrinhoBridge = { bills: cofrinho.bills, payBill: cofrinho.payBill, unpayBill: cofrinho.unpayBill, saveBill: cofrinho.saveBill };
+  /* a Home não mostra finanças: lá entram só as artes, não as contas */
+  const unified = useUnifiedTasks(tasks, setTasks, stefanini3.activities, stefanini3.clients, (changed) => changed.forEach((a) => stefanini3.saveActivity(a)), { shark: sharkBridge });
   const [searchOpen, setSearchOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifRead, setNotifRead] = usePersisted<string[]>("home:notificacoes-lidas", []);
@@ -163,7 +167,7 @@ export function Dashboard({
   }, [pin, locked, account.autoLock]);
   const current = active === "perfil" ? PROFILE_MENU : MENUS.find((m) => m.id === active)!;
 
-  const pending = tasks.filter((t) => !t.done).length;
+  const pending = unified.tasks.filter((t) => !t.done).length; // tarefas + CRM + artes do Shark
   const done = tasks.length - pending;
   const artsOpen = shark.arts.filter((a) => a.status !== "entregue").length;
 
@@ -207,7 +211,7 @@ export function Dashboard({
     stefanini2: <Stefanini2 store={stefanini2} />,
     stefanini3: <Stefanini3 store={stefanini3} tasks={tasks} setTasks={setTasks} />,
     /* "Tarefas" mostra a tela em blocos; a tela antiga fica no menu oculto "Atividades 2" */
-    diario: <Atividades tasks={tasks} setTasks={setTasks} crm={stefanini3} />,
+    diario: <Atividades tasks={tasks} setTasks={setTasks} crm={stefanini3} shark={sharkBridge} cofrinho={cofrinhoBridge} />,
     atividades: <Tarefas tasks={tasks} setTasks={setTasks} />,
     bordo: <Diario cloud={!!account.cloud} email={account.cloud ? account.login : undefined} />,
     jornada: <Jornada store={jornada} />,

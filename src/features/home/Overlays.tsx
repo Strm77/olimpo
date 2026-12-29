@@ -49,7 +49,7 @@ export function CommandPalette({
     const cName = (id?: string) => crm.clients.find((c) => c.id === id)?.fantasia || crm.clients.find((c) => c.id === id)?.nome || "";
     return [
       ...menus.map((m) => ({ id: `m${m.id}`, group: "Menus", title: m.label, sub: "Abrir menu", go: { t: "menu" as const, id: m.id } })),
-      ...tasks.filter((t) => !t.done).map((t) => ({ id: `t${t.crmId ?? t.id}`, group: "Tarefas", title: t.text, sub: [t.fonte ?? "Tarefa", t.due ? relDue(t.due) : "sem prazo"].join(" · "), go: taskTarget(t, crm) })),
+      ...tasks.filter((t) => !t.done && t.artId == null).map((t) => ({ id: `t${t.crmId ?? t.id}`, group: "Tarefas", title: t.text, sub: [t.fonte ?? "Tarefa", t.due ? relDue(t.due) : "sem prazo"].join(" · "), go: taskTarget(t, crm) })),
       ...shark.clients.map((c) => ({ id: `s${c.id}`, group: "Projetos Shark", title: c.name, sub: c.notes || "Projeto Shark", go: { t: "shark" as const, id: c.id } })),
       ...shark.arts.filter((a) => !isDone(a)).map((a) => ({ id: `a${a.id}`, group: "Projetos Shark", title: `${artName(a)}${a.title ? ` · ${a.title}` : ""}`, sub: shark.clients.find((c) => c.id === a.clientId)?.name ?? "Shark", go: { t: "shark" as const, id: a.clientId } })),
       ...crm.clients.map((c) => ({ id: `c${c.id}`, group: "Clientes Stefanini", title: c.fantasia || c.nome, sub: [c.nome !== c.fantasia ? c.nome : "", c.cnpj].filter(Boolean).join(" · ") || "Cliente", go: { t: "crm-cliente" as const, id: c.id } })),

@@ -23,7 +23,8 @@ export type GoTarget =
   | { t: "crm" };
 
 /** módulo de origem de uma tarefa (tarefa normal → Tarefas; atividade do CRM → ficha no Stefanini) */
-export function taskTarget(t: Task, crm: CrmStore): GoTarget {
+export function taskTarget(t: Task, crm: CrmStore, shark?: Pick<SharkStore, "arts">): GoTarget {
+  if (t.artId != null) return { t: "shark", id: shark?.arts.find((a) => a.id === t.artId)?.clientId };
   if (!t.crmId) return { t: "tarefas" };
   const a = crm.activities.find((x) => x.id === t.crmId);
   if (a?.dealId) return { t: "crm-negocio", id: a.dealId };
@@ -104,7 +105,7 @@ export function buildAgenda(tasks: Task[], crm: CrmStore, shark: SharkStore, hor
   };
   const late = (date: string) => (daysUntil(date, now) ?? 0) < 0;
   for (const t of tasks) {
-    if (t.done || !t.due || t.crmId || !within(t.due)) continue;
+    if (t.done || !t.due || t.crmId || t.artId != null || !within(t.due)) continue; // CRM e artes entram abaixo, pelo próprio registro
     out.push({ id: `t${t.id}`, date: t.due, title: t.text, sub: "Tarefa", kind: "tarefa", area: t.group, late: late(t.due), go: { t: "tarefas" } });
   }
   for (const a of crm.activities) {
@@ -293,9 +294,9 @@ export function buildNotifications(tasks: Task[], crm: CrmStore, shark: SharkSto
   const out: Notif[] = [];
   const ymd = toYmd(now);
   for (const t of tasks) {
-    if (t.done || !t.due) continue;
+    if (t.done || !t.due || t.artId != null) continue; // artes já avisam pelo próprio prazo, abaixo
     const d = daysUntil(t.due, now)!;
-    const target = taskTarget(t, crm);
+    const target = taskTarget(t, crm, shark);
     if (d < 0) out.push({ id: `late:${t.crmId ?? t.id}:${t.due}`, title: t.text, detail: `Atrasada desde ${fmtShort(t.due)}${t.fonte ? ` · ${t.fonte}` : ""}`, tone: "late", go: target });
     else if (d <= 1) out.push({ id: `soon:${t.crmId ?? t.id}:${t.due}`, title: t.text, detail: `${d === 0 ? "Vence hoje" : "Vence amanhã"}${t.fonte ? ` · ${t.fonte}` : ""}`, tone: "soon", go: target });
   }

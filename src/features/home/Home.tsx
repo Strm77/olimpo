@@ -134,7 +134,7 @@ export function Home({
   const visible = prefs.order.filter((id) => !prefs.hidden.includes(id));
   const sectionNode: Record<SectionId, ReactNode> = {
     lola: <LolaSection key="lola" lola={lola} messages={messages} compact={prefs.compact} user={user} go={go} tasks={tasks} complete={complete} filter={filter} setFilter={setFilter} />,
-    dia: <MeuDia key="dia" tasks={tasks} crm={crm} patch={patch} complete={complete} go={go} compact={prefs.compact} quick={quick} filter={filter} setFilter={setFilter} />,
+    dia: <MeuDia key="dia" tasks={tasks} crm={crm} shark={shark} patch={patch} complete={complete} go={go} compact={prefs.compact} quick={quick} filter={filter} setFilter={setFilter} />,
     agenda: <Agenda key="agenda" items={agenda} go={go} compact={prefs.compact} />,
     stefanini: <Stefanini key="stefanini" crm={crm} go={go} compact={prefs.compact} />,
     shark: <Shark key="shark" shark={shark} go={go} compact={prefs.compact} />,
@@ -408,6 +408,7 @@ const weekMonth = (ymd: string) => {
 function MeuDia({
   tasks,
   crm,
+  shark,
   patch,
   complete,
   go,
@@ -418,6 +419,7 @@ function MeuDia({
 }: {
   tasks: Task[];
   crm: CrmStore;
+  shark: SharkStore;
   patch: (t: Task, p: Partial<Task>, msg?: string) => void;
   complete: (t: Task) => void;
   go: (g: GoTarget) => void;
@@ -496,7 +498,7 @@ function MeuDia({
       {opened && (
         <div className="rounded-[24px] border border-[#262626] bg-[#121212] p-1">
           <p className="bn-title px-4 pt-3 text-xl">{opened.text}</p>
-          <TaskDetail t={opened} crm={crm} patch={patch} complete={complete} go={go} />
+          <TaskDetail t={opened} crm={crm} shark={shark} patch={patch} complete={complete} go={go} />
         </div>
       )}
       {list.length > max && (
@@ -509,8 +511,8 @@ function MeuDia({
 }
 
 
-function TaskDetail({ t, crm, patch, complete, go }: { t: Task; crm: CrmStore; patch: (t: Task, p: Partial<Task>, msg?: string) => void; complete: (t: Task) => void; go: (g: GoTarget) => void }) {
-  const target = taskTarget(t, crm);
+function TaskDetail({ t, crm, shark, patch, complete, go }: { t: Task; crm: CrmStore; shark: SharkStore; patch: (t: Task, p: Partial<Task>, msg?: string) => void; complete: (t: Task) => void; go: (g: GoTarget) => void }) {
+  const target = taskTarget(t, crm, shark);
   const area = AREA[t.group];
   const today = new Date();
   return (
@@ -529,7 +531,7 @@ function TaskDetail({ t, crm, patch, complete, go }: { t: Task; crm: CrmStore; p
         </div>
         <div>
           <dt className="text-[#6f6f6a]">Origem</dt>
-          <dd className="truncate font-semibold">{t.crmId ? "CRM Stefanini" : "Tarefas"}</dd>
+          <dd className="truncate font-semibold">{t.crmId ? "CRM Stefanini" : t.artId != null ? "Quadro do Shark" : "Tarefas"}</dd>
         </div>
         <div>
           <dt className="text-[#6f6f6a]">Criada</dt>
@@ -563,7 +565,7 @@ function TaskDetail({ t, crm, patch, complete, go }: { t: Task; crm: CrmStore; p
         </button>
         <div className="flex flex-1 justify-end gap-2">
           <button onClick={() => go(target)} className="inline-flex h-9 items-center gap-1 rounded-full border border-[#262626] px-3 text-xs font-bold text-[#c9c9c4] hover:text-white">
-            Abrir no {t.crmId ? "Stefanini" : "Tarefas"} <ArrowUpRight className="h-3.5 w-3.5" />
+            Abrir no {t.crmId ? "Stefanini" : t.artId != null ? "Shark" : "Tarefas"} <ArrowUpRight className="h-3.5 w-3.5" />
           </button>
           <button onClick={() => complete(t)} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#ffffff] px-4 text-xs font-extrabold text-[#000000]">
             <Check className="h-3.5 w-3.5" /> Concluir
