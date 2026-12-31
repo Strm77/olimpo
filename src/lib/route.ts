@@ -15,6 +15,7 @@ const SLUG: Record<string, string> = {
   bordo: "diario",
   orbital: "editais",
   jornada: "jornada",
+  metas: "metas",
   perfil: "perfil",
   stefanini: "stefanini-antigo",
   stefanini2: "stefanini2",

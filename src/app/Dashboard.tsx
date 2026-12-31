@@ -33,12 +33,14 @@ import { Tarefas } from "@/features/tarefas/Tarefas";
 import { Atividades } from "@/features/tarefas/Atividades";
 import { Diario } from "@/features/diario/Diario";
 import { Jornada, LembreteAgua, useJornadaStore } from "@/features/jornada/Jornada";
+import { Metas } from "@/features/metas/Metas";
+import { useMetasStore } from "@/features/metas/data";
 import { nivel as nivelJornada } from "@/features/jornada/logic";
 import { load, save, usePersisted, STORAGE_PROBLEM } from "@/lib/storage";
 
 /* ======================= Estrutura (painel preto + conteúdo claro) ======================= */
 /** cor do quadradinho do título, a mesma das áreas da aba Tarefas */
-const PAGE_DOT: Partial<Record<string, string>> = { home: "#ff4fa3", cofrinho: "#ff9ccf", shark: "#4be38d", stefanini3: "#9b8cff", stefanini: "#9b8cff", stefanini2: "#9b8cff", bordo: "#ff4fa3", orbital: "#9b8cff", jornada: "#ff4fa3" };
+const PAGE_DOT: Partial<Record<string, string>> = { home: "#ff4fa3", cofrinho: "#ff9ccf", shark: "#4be38d", stefanini3: "#9b8cff", stefanini: "#9b8cff", stefanini2: "#9b8cff", bordo: "#ff4fa3", orbital: "#9b8cff", jornada: "#ff4fa3", metas: "#ff4fa3" };
 
 export function Dashboard({
   user: account,
@@ -77,6 +79,7 @@ export function Dashboard({
   const stefanini2 = useCrmStore(user.name);
   const stefanini3 = useCrmStore(user.name, "stefanini3");
   const jornada = useJornadaStore();
+  const metas = useMetasStore();
   /* tarefas + atividades do CRM numa lista só (mesma ponte do menu Tarefas) — usada pela Home, busca e notificações */
   /* artes do Shark e contas do Cofrinho entram nas Tarefas lendo e gravando no próprio registro (sem cópia) */
   const sharkBridge = { arts: shark.arts, clients: shark.clients, me: user.name, moveArt: shark.moveArt, updateArt: shark.updateArt };
@@ -191,6 +194,7 @@ export function Dashboard({
     bordo: { text: "Protegido por senha", chip: "Cofre" },
     orbital: { text: "Leitor de Edital · Lei 14.133", chip: "Claude" },
     jornada: { text: `Nível ${nivelJornada(jornada.xp.total).n} · ${jornada.xp.total} XP`, chip: "XP" },
+    metas: { text: "Metas, hábitos e check-ins do ano", chip: "2027" },
     perfil: { text: "Conta e preferências", chip: "Perfil" },
   };
 
@@ -215,6 +219,7 @@ export function Dashboard({
     atividades: <Tarefas tasks={tasks} setTasks={setTasks} />,
     bordo: <Diario cloud={!!account.cloud} email={account.cloud ? account.login : undefined} />,
     jornada: <Jornada store={jornada} />,
+    metas: <Metas store={metas} crm={stefanini3} cofrinho={cofrinho} jornada={jornada} tasks={tasks} setTasks={setTasks} go={setActive} />,
     orbital: <LeitorEdital cloud={!!account.cloud} stefanini={stefanini} goStefanini={() => setActive("stefanini")} />,
     perfil: (
       <Perfil
@@ -410,7 +415,7 @@ export function Dashboard({
             )}
           >
             {/* título da tela (no computador fica na segunda linha, como na referência) */}
-            <div className={cn("flex min-w-0 flex-1 items-center gap-2.5 md:order-3 md:gap-4", active === "diario" ? "md:sr-only" : "md:w-full md:flex-none md:basis-full")}>
+            <div className={cn("flex min-w-0 flex-1 items-center gap-2.5 md:order-3 md:gap-4", active === "diario" || active === "metas" ? "md:sr-only" : "md:w-full md:flex-none md:basis-full")}>
               <img src={logoCoelho} alt="" aria-hidden className="h-9 w-9 shrink-0 object-contain max-[379px]:hidden md:hidden" draggable={false} />
               {!isHome && (
                 <button
