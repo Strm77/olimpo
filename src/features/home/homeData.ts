@@ -33,10 +33,11 @@ export function taskTarget(t: Task, crm: CrmStore, shark?: Pick<SharkStore, "art
 }
 
 /* ---------------- Meu Dia ---------------- */
-export type DayFilter = "todas" | "hoje" | "proximas" | "atrasadas" | "semprazo";
+export type DayFilter = "todas" | "hoje" | "amanha" | "proximas" | "atrasadas" | "semprazo";
 export const DAY_FILTERS: { id: DayFilter; label: string }[] = [
   { id: "todas", label: "Todas" },
   { id: "hoje", label: "Hoje" },
+  { id: "amanha", label: "Amanhã" },
   { id: "proximas", label: "Próximas" },
   { id: "atrasadas", label: "Atrasadas" },
   { id: "semprazo", label: "Sem prazo" },
@@ -44,6 +45,7 @@ export const DAY_FILTERS: { id: DayFilter; label: string }[] = [
 export function matchesDay(t: Task, f: DayFilter, now = new Date()) {
   const d = daysUntil(t.due, now);
   if (f === "hoje") return d === 0;
+  if (f === "amanha") return d === 1;
   if (f === "proximas") return d !== null && d > 0 && d <= 14;
   if (f === "atrasadas") return d !== null && d < 0;
   if (f === "semprazo") return d === null;
@@ -70,6 +72,7 @@ export function dayStats(tasks: Task[], now = new Date()) {
     concluidasHoje: tasks.filter((t) => t.done && t.doneAt && toYmd(new Date(t.doneAt)) === ymd).length,
     atrasadas: open.filter((t) => isLate(t, now)).length,
     hoje: open.filter((t) => daysUntil(t.due, now) === 0).length,
+    amanha: open.filter((t) => daysUntil(t.due, now) === 1).length,
     semPrazo: open.filter((t) => !t.due).length,
   };
 }

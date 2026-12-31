@@ -203,6 +203,8 @@ export interface Subscription {
   chargeDay?: number; // dia da cobrança
   start?: string; // 1ª cobrança (AAAA-MM-DD)
   category?: string;
+  /** marcada como "dá pra cancelar" no medidor de assinaturas */
+  podeCancelar?: boolean;
 }
 
 /* ======================= datas e dinheiro ======================= */

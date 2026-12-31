@@ -32,7 +32,8 @@ test("visão geral mostra as 4 áreas e abre cada uma", async ({ page }) => {
   await expect(m.getByText("sai no kickoff", { exact: true })).toBeVisible();
   // meta oficial editável e separada da pessoal
   await m.getByLabel("Meta oficial (R$)").fill("12000000");
-  await expect(m.getByText("R$ 12 mi")).toBeVisible();
+  await expect(m.getByText("R$ 12 mi").first()).toBeVisible();
+  await expect(m.getByText("Meta oficial", { exact: true })).toBeVisible();
   await expect(m.getByText("R$ 50 mi").first()).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -99,5 +100,21 @@ test("hábito marca o dia e check-in grava peso", async ({ page }) => {
   await expect(m.getByText("88,5 kg")).toBeVisible();
   await m.getByRole("tab", { name: "Visão geral" }).click();
   await expect(m.getByText("88,5 kg").first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("meta oficial usa o Planejamento do CRM quando ele está em 2027", async ({ page }) => {
+  const errors = trackErrors(page);
+  await abrir(page, {
+    "stefanini3:planejamento": { year: 2027, goal: 8000000, monthly: Array(12).fill(8000000 / 12), actions: [] },
+    "stefanini3:negocios": [],
+  });
+  const m = page.getByTestId("metas-2027");
+  await m.getByRole("tab", { name: "Stefanini" }).click();
+  await expect(m.getByLabel("Meta oficial (R$)")).toHaveValue("8000000");
+  await m.getByLabel("Meta oficial (R$)").fill("9000000");
+  await page.waitForTimeout(400);
+  const plan = await page.evaluate(() => JSON.parse(localStorage.getItem("olimpo:stefanini3:planejamento") || "{}"));
+  expect(plan.goal).toBe(9000000);
   expect(errors).toEqual([]);
 });

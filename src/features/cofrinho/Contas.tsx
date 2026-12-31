@@ -123,7 +123,8 @@ export function Contas({ store }: { store: CofrinhoStore }) {
   );
 
   return (
-    <div className="space-y-4">
+    /* só esta visão é clara (tons de papel, como planilha/Notion), com os destaques roxo e rosa do Olimpo */
+    <div className="contas-claro space-y-4" data-testid="contas-claro">
       <section className={panel} aria-label="Controle de pagamento">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">

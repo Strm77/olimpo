@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Check, Pause, Pencil, Play, Plus, Repeat, Trash2, X, Ban } from "lucide-react";
+import { Check, Pause, Pencil, Play, Plus, Repeat, Scissors, Trash2, X, Ban } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SUB_CATALOG, brl, cardKey, cardLabel, money, parseBRL, shortDate, subColor, type BankId, type Subscription } from "./data";
@@ -29,6 +29,10 @@ export function Assinaturas({ store }: { store: CofrinhoStore }) {
     .filter((x): x is { s: Row; d: string } => !!x.d)
     .sort((a, b) => (a.d < b.d ? -1 : 1))
     .slice(0, 4);
+  /* "dá pra cancelar": quanto sobraria se cortasse */
+  const cortar = activeRows.filter((s) => !s.auto && s.podeCancelar);
+  const cortarMes = cortar.reduce((a, s) => a + perMonth(s), 0);
+  const toggleCortar = (id: number) => setSubscriptions((l) => l.map((s) => (s.id === id ? { ...s, podeCancelar: !s.podeCancelar } : s)));
   const setStatus = (id: number, status: NonNullable<Subscription["status"]>) =>
     setSubscriptions((l) => l.map((s) => (s.id === id ? { ...s, status, statusAt: todayIso() } : s)));
 
@@ -80,6 +84,32 @@ export function Assinaturas({ store }: { store: CofrinhoStore }) {
         </div>
       </div>
 
+      <p className="rounded-2xl bg-[#f6f6f3] px-4 py-3 text-xs text-neutral-600">
+        Esta aba é só um medidor: mostra quanto vai em assinaturas e em qual cartão. Elas não entram em Contas a pagar nem somam nas faturas, porque já vêm dentro da fatura do cartão.
+      </p>
+
+      <section className={whiteCard} aria-label="Dá pra cancelar">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className={tableTitle}>Dá pra cancelar</h2>
+            <p className={tableSub}>Marque na lista com a tesoura o que dá pra cortar.</p>
+          </div>
+          <div className="text-right">
+            <p className="text-3xl font-light tabular-nums" data-testid="subs-cortar">{brl.format(cortarMes)}<span className="text-sm text-neutral-500">/mês</span></p>
+            <p className="text-xs text-neutral-500">{brl.format(cortarMes * 12)} por ano · {cortar.length} de {activeRows.length} ativas</p>
+          </div>
+        </div>
+        {cortar.length > 0 && (
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {cortar.map((s) => (
+              <li key={s.id} className="rounded-full bg-[#ffe1ef] px-3 py-1.5 text-sm font-medium text-[#a3135a]">
+                {s.name} · {brl.format(perMonth(s))}/mês
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       {upcoming.length > 0 && (
         <section className={whiteCard} aria-label="Próximas cobranças">
           <p className="text-sm text-neutral-500">Próximas cobranças</p>
@@ -109,7 +139,7 @@ export function Assinaturas({ store }: { store: CofrinhoStore }) {
 
         {editing === "new" && <SubEditor cards={cards} onCancel={() => setEditing(null)} onSave={(d) => save("new", d)} />}
 
-        <div className="mt-5 hidden lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_90px_110px_110px_110px_150px] gap-3 px-3 text-xs font-medium text-neutral-500 lg:grid">
+        <div className="mt-5 hidden lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_90px_110px_110px_110px_190px] gap-3 px-3 text-xs font-medium text-neutral-500 lg:grid">
           <span>Assinatura</span>
           <span>Cartão</span>
           <span>Ciclo</span>
@@ -137,7 +167,7 @@ export function Assinaturas({ store }: { store: CofrinhoStore }) {
             ) : (
               <li
                 key={s.key ?? s.id}
-                className={cn("grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-2xl bg-[#f6f6f3] p-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_90px_110px_110px_110px_150px]", !subActive(s) && "opacity-55")}
+                className={cn("grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-2xl bg-[#f6f6f3] p-3 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.2fr)_90px_110px_110px_110px_190px]", !subActive(s) && "opacity-55")}
               >
                 <div className="col-span-2 flex min-w-0 items-center gap-3 lg:col-span-1">
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-sm font-semibold text-white" style={{ background: subColor(s.name) }}>
@@ -185,6 +215,17 @@ export function Assinaturas({ store }: { store: CofrinhoStore }) {
                     </button>
                   ) : (
                     <>
+                      {subActive(s) && (
+                        <button
+                          onClick={() => toggleCortar(s.id)}
+                          aria-pressed={!!s.podeCancelar}
+                          aria-label={`${s.podeCancelar ? "Desmarcar" : "Marcar"} ${s.name} como dá pra cancelar`}
+                          title="Dá pra cancelar?"
+                          className={cn("grid h-9 w-9 place-items-center rounded-full", s.podeCancelar ? "bg-[#ff4fa3] text-white" : "bg-white hover:bg-neutral-200")}
+                        >
+                          <Scissors className="h-4 w-4" />
+                        </button>
+                      )}
                       {(s.status ?? "ativa") === "ativa" ? (
                         <button onClick={() => setStatus(s.id, "pausada")} aria-label={`Pausar ${s.name}`} title="Pausar" className="grid h-9 w-9 place-items-center rounded-full bg-white hover:bg-neutral-200">
                           <Pause className="h-4 w-4" />
@@ -196,7 +237,7 @@ export function Assinaturas({ store }: { store: CofrinhoStore }) {
                       )}
                       {s.status !== "cancelada" && (
                         <button
-                          onClick={() => window.confirm(`Cancelar ${s.name}? Ela para de gerar cobranças; o que já foi pago continua no histórico.`) && setStatus(s.id, "cancelada")}
+                          onClick={() => window.confirm(`Cancelar ${s.name}? Ela sai do total do medidor.`) && setStatus(s.id, "cancelada")}
                           aria-label={`Cancelar ${s.name}`}
                           title="Cancelar assinatura"
                           className="grid h-9 w-9 place-items-center rounded-full bg-white hover:bg-neutral-200"
@@ -295,7 +336,7 @@ function SubEditor({
           </select>
         </label>
       </div>
-      {card === "debito" && <p className="mt-2 text-xs text-neutral-500">Assinaturas não aparecem em Contas a pagar: elas já vêm dentro das faturas dos cartões.</p>}
+      {card === "debito" && <p className="mt-2 text-xs text-neutral-500">Assinaturas são só medidas aqui: não entram em Contas a pagar nem nas faturas.</p>}
       {error && (
         <p role="alert" className="mt-3 text-sm text-red-600">
           {error}

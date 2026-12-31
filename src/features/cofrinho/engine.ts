@@ -392,7 +392,8 @@ export function forecast(l: Ledger, fl: Flow[], months: number, today = todayIso
     /* assinaturas no cartão só entram em meses sem fatura lançada para não contar duas vezes */
     const hasInvoice = (key: string) =>
       l.invoices.some((iv) => `${iv.bank}:${iv.last4}` === key && monthKey(iv.due) === m) || l.cardInvs.some((ci) => ci.month === m && ci.amount > 0);
-    const subsCard = i === 0 ? 0 : sum(l.subscriptions.filter((s) => s.card !== "debito" && subActive(s) && !hasInvoice(s.card)), (s) => subCharges(s, `${m}-01`, end).length * s.amount);
+    void hasInvoice; void end;
+    const subsCard = 0; // assinaturas são só um medidor (aba Assinaturas): não entram em compromissos nem faturas
     const receitas = round2(
       sum(l.incomes.filter((x) => monthKey(x.date) === m && x.date > today), (x) => x.amount) + sum(l.expected.filter((x) => monthKey(x.date) === m), (x) => x.amount)
     );
@@ -420,8 +421,6 @@ export function calendarItems(l: Ledger, month: string): CalItem[] {
   }
   for (const i of l.incomes.filter((x) => monthKey(x.date) === month)) items.push({ date: i.date, label: i.description, amount: i.amount, kind: i.date > todayIso() ? "receita" : "recebido", tab: "movimentacoes" });
   for (const i of l.expected.filter((x) => monthKey(x.date) === month)) items.push({ date: i.date, label: `${i.description} (prevista)`, amount: i.amount, kind: "receita", tab: "movimentacoes" });
-  for (const s of l.subscriptions.filter((x) => x.card !== "debito"))
-    for (const d of subCharges(s, `${month}-01`, endOfMonth(month))) items.push({ date: d, label: `${s.name} (no cartão)`, amount: s.amount, kind: d < todayIso() ? "pago" : "pendente", tab: "contas" });
   return items.sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
@@ -522,8 +521,9 @@ export function goalInfo(g: Goal, deposits: Deposit[], today = todayIso()) {
 export function buildBills(opts: { manual: Bill[]; invoices: Invoice[]; debts: Debt[]; series: Series[]; subs: Subscription[]; cardInvs: CardInvoice[]; horizon: string }) {
   const { manual, invoices, debts, series, cardInvs, horizon } = opts;
   return [
-    /* pagamentos antigos de assinatura ficam no histórico; só os pendentes saem da lista */
-    ...manual.filter((b) => !b.subId || b.paidAt),
+    /* assinatura não é conta: já vem dentro da fatura do cartão. Pagamentos antigos marcados como
+       conta de assinatura continuam guardados, mas não somam (senão a fatura contaria duas vezes) */
+    ...manual.filter((b) => !b.subId),
     ...seriesBills(series, manual, horizon),
     /* assinaturas não viram contas a pagar: já estão embutidas nas faturas dos cartões (aba Assinaturas) */
     ...invoices.map(invoiceBill),

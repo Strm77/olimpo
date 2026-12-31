@@ -43,6 +43,30 @@ export interface MetasProps {
 }
 
 /* ======================= números conectados (lidos dos outros menus) ======================= */
+/** meta oficial: é a do Planejamento do CRM Stefanini quando ele estiver em 2027 (a mesma fonte);
+ *  antes disso (o Planejamento ainda em 2026) fica guardada aqui até o kickoff */
+export function metaOficial(store: MetasStore, crm: CrmStore) {
+  if (crm.plan.year === ANO) return { valor: crm.plan.goal > 0 ? crm.plan.goal : null, fonte: "crm" as const };
+  return { valor: store.config.stefaniniOficial, fonte: "local" as const };
+}
+function salvarOficial(store: MetasStore, crm: CrmStore, v: number | null) {
+  if (crm.plan.year === ANO) crm.setPlan((p) => ({ ...p, goal: v ?? 0, monthly: p.monthly.some((x) => x > 0) ? p.monthly : Array(12).fill((v ?? 0) / 12) }));
+  else store.setConfig({ ...store.config, stefaniniOficial: v });
+}
+
+/** vendido / meta / falta lado a lado, sempre calculados dos dados de origem */
+function Trio({ cor, itens }: { cor: string; itens: [string, string][] }) {
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {itens.map(([l, v], i) => (
+        <div key={l} className={cn("rounded-2xl p-3", i === 2 ? "text-[#000]" : "border border-[#262626] bg-[#0d0d0d]")} style={i === 2 ? { background: cor } : undefined}>
+          <p className={cn("text-[10px] font-extrabold uppercase tracking-[0.12em]", i === 2 ? "text-[#000]/70" : "text-[#8a8a85]")}>{l}</p>
+          <p className="bn-title mt-1 truncate text-[clamp(16px,2vw,24px)]">{v}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
 function useConexoes({ store, crm, cofrinho, jornada }: MetasProps) {
   const hoje = ymd();
   return useMemo(() => {
@@ -115,7 +139,11 @@ function Geral(p: MetasProps & { cx: Conexoes; abrir: (t: Tab) => void }) {
   const titulo = (id: AreaId) => store.areas.find((a) => a.id === id)!;
   const pesoPerdido = Math.max(0, c.pesoInicial - cx.pesoAtual);
   const tiles: { id: AreaId; big: string; sub: string; pct: number }[] = [
-    { id: "stefanini", big: curto(cx.vendido), sub: `de ${curto(c.stefaniniPessoal)} (meta pessoal)`, pct: pct(cx.vendido, c.stefaniniPessoal) },
+    (() => {
+      const of = metaOficial(store, p.crm).valor;
+      const alvo = of ?? c.stefaniniPessoal;
+      return { id: "stefanini" as AreaId, big: curto(cx.vendido), sub: `de ${curto(alvo)} (${of ? "meta oficial" : "meta pessoal"}) · falta ${curto(Math.max(0, alvo - cx.vendido))}`, pct: pct(cx.vendido, alvo) };
+    })(),
     { id: "dinheiro", big: cx.cons ? `${cx.cons.settledN}/${c.consignadoMeta}` : "—", sub: cx.cons ? "parcelas do consignado pagas" : "consignado ainda não cadastrado no Cofrinho", pct: cx.cons ? pct(cx.cons.settledN, c.consignadoMeta) : 0 },
     { id: "corpo", big: `${cx.pesoAtual.toLocaleString("pt-BR")} kg`, sub: `meta ${c.pesoMeta} kg · ${pesoPerdido.toLocaleString("pt-BR")} kg a menos`, pct: pct(pesoPerdido, c.pesoInicial - c.pesoMeta) },
     { id: "voce", big: `${cx.expFeitas}/12`, sub: "experiências novas no ano", pct: pct(cx.expFeitas, 12) },
@@ -234,9 +262,13 @@ function NumInput({ label, value, onChange, step = 1, prefix }: { label: string;
 }
 
 function Stefanini(p: MetasProps & { cx: Conexoes }) {
-  const { cx, store } = p;
-  const c = store.config;
-  const set = (patch: Partial<typeof c>) => store.setConfig({ ...c, ...patch });
+  const { cx, store, crm } = p;
+  const c = { ...store.config, stefaniniOficial: metaOficial(store, crm).valor };
+  const fonte = metaOficial(store, crm).fonte;
+  const set = (patch: Partial<typeof c>) => {
+    if ("stefaniniOficial" in patch) salvarOficial(store, crm, patch.stefaniniOficial ?? null);
+    else store.setConfig({ ...store.config, ...patch });
+  };
   return (
     <section className="space-y-3">
       <BentoTitle color={BN.lilas} action={<Conectado de="CRM Stefanini" onAbrir={() => p.go("stefanini3")} />}>
@@ -252,6 +284,13 @@ function Stefanini(p: MetasProps & { cx: Conexoes }) {
           footer={c.stefaniniOficial ? `Falta ${moeda.format(Math.max(0, c.stefaniniOficial - cx.vendido))}` : "Registre abaixo quando souber (2026 foi R$ 8 mi)"}
         />
       </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        <Trio cor={BN.lilas} itens={[["Vendido", curto(cx.vendido)], ["Meta pessoal", curto(c.stefaniniPessoal)], ["Falta", curto(Math.max(0, c.stefaniniPessoal - cx.vendido))]]} />
+        <Trio cor={BN.rosa} itens={[["Vendido", curto(cx.vendido)], ["Meta oficial", c.stefaniniOficial ? curto(c.stefaniniOficial) : "—"], ["Falta", c.stefaniniOficial ? curto(Math.max(0, c.stefaniniOficial - cx.vendido)) : "—"]]} />
+      </div>
+      <p className="text-xs font-semibold text-[#8a8a85]">
+        {fonte === "crm" ? "A meta oficial é a mesma do Planejamento do CRM Stefanini: mudar aqui muda lá." : "O Planejamento do CRM ainda está em 2026; a meta oficial fica aqui e você pode lançá-la no Planejamento quando virar para 2027."}
+      </p>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Oportunidades abertas" value={cx.abertas.length} color={BN.lilas} minH={140} />
         <Stat label="Pipeline aberto" value={curto(cx.pipeline)} money color={BN.lilas} minH={140} />
@@ -296,6 +335,7 @@ function Dinheiro(p: MetasProps & { cx: Conexoes }) {
         )}
         <Stat label="Devendo fora o consignado" value={curto(cx.devendoFora)} money color={cx.devendoFora > 0 ? BN.rosa : BN.verde} hint={cx.outras.map((x) => x.d.name).join(" · ") || "meta: chegar a zero até dez/2027"} />
       </div>
+      {cx.cons && <Trio cor={BN.amarelo} itens={[["Parcelas pagas", String(cx.cons.settledN)], ["Meta na virada", String(c.consignadoMeta)], ["Faltam", String(Math.max(0, c.consignadoMeta - cx.cons.settledN))]]} />}
       <div className="grid grid-cols-2 gap-3">
         <Stat label="Contas pendentes (até este mês)" value={cx.pendentes.length} color={cx.pendentes.length ? BN.rosa : BN.verde} minH={140} hint={cx.pendentes.length ? curto(cx.pendentes.reduce((s, b) => s + b.amount, 0)) : "tudo pago"} onClick={ir} />
         <Stat label="Assinaturas por mês" value={curto(cx.subsMes)} money color={BN.amarelo} minH={140} hint={`${cx.subsAtivas.length} ativas · ${curto(cx.subsMes * 12)}/ano`} onClick={ir} />
@@ -333,6 +373,8 @@ function Corpo(p: MetasProps & { cx: Conexoes }) {
         <Stat label="Treinos no ano" value={cx.treinosAno.length} color={BN.verde} hint={`${cx.treinosAno.filter((t) => t.tipo === "jiujitsu").length} de jiu-jitsu`} />
         <Stat label="Água hoje" value={`${(jornada.aguaHoje / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} L`} color={BN.lilas} hint={`meta ${(jornada.cfg.metaMl / 1000).toLocaleString("pt-BR")} L`} />
       </div>
+      <Trio cor={BN.verde} itens={[["Peso atual", `${cx.pesoAtual.toLocaleString("pt-BR")} kg`], ["Meta", `${c.pesoMeta} kg`], ["Falta", `${Math.max(0, cx.pesoAtual - c.pesoMeta).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} kg`]]} />
+      <Trio cor={BN.verde} itens={[["Provas feitas", String(cx.provasFeitas.length)], ["Meta", String(c.provasJiu + c.provasCorrida)], ["Faltam", String(Math.max(0, c.provasJiu + c.provasCorrida - cx.provasFeitas.length))]]} />
       <BentoTitle color={BN.verde} action={<span className="text-[13px] font-bold text-[#8a8a85]">{proxima ? `Próxima: ${proxima.nome} · ${fmtData(proxima.data)}` : "Nenhuma prova com data"}</span>}>
         Calendário de provas
       </BentoTitle>
@@ -369,6 +411,7 @@ function Voce(p: MetasProps & { cx: Conexoes }) {
         <Stat label="Cartinha neste mês" value={moeda.format(cartasMes)} money color={cartasMes > store.config.cartasTeto ? BN.rosa : BN.verde} hint={`teto ${moeda.format(store.config.cartasTeto)} em avulsas (some nos check-ins)`} />
         <Stat label="Família: fui menos abusado?" value={fam.filter((c) => c.familia === "menos").length + "/" + fam.length} color={BN.rosa} hint="últimos check-ins respondidos" />
       </div>
+      <Trio cor={BN.rosa} itens={[["Feitas", String(store.experiencias.filter((e) => e.feita).length)], ["Meta", "12"], ["Faltam", String(12 - store.experiencias.filter((e) => e.feita).length)]]} />
       <BentoTitle color={BN.rosa} action={<span className="text-[13px] font-bold text-[#8a8a85]">{store.experiencias.filter((e) => e.feita).length}/12 feitas</span>}>
         Uma experiência por mês
       </BentoTitle>
