@@ -29,17 +29,6 @@ const midnight = (iso: string) => {
 };
 const longDate = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
 
-function countdown(target: string, now: number) {
-  const ms = new Date(target).getTime() - now;
-  if (ms <= 0) return "chegou";
-  const days = Math.ceil(ms / 86_400_000);
-  if (days > 730) return `faltam ${Math.floor(days / 365)} anos`;
-  if (days > 60) return `faltam ${Math.round(days / 30)} meses`;
-  if (days > 1) return `faltam ${days} dias`;
-  const hours = Math.ceil(ms / 3_600_000);
-  return hours > 1 ? `faltam ${hours} horas` : "falta menos de 1 hora";
-}
-
 const QUICK = [
   { label: "1 mês", date: () => addMonthsDate(1) },
   { label: "6 meses", date: () => addMonthsDate(6) },
@@ -49,12 +38,11 @@ const QUICK = [
 
 export function MaquinaDoTempo({ cloud, email, vaultKey }: { cloud: boolean; email?: string; vaultKey: CryptoKey }) {
   const store = useCartas({ cloud, vaultKey });
-  const [now, setNow] = useState(() => Date.now());
+  const [, setNow] = useState(() => Date.now()); // re-render a cada minuto: a carta libera sozinha na data
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 60_000);
     return () => window.clearInterval(t);
   }, []);
-  const serverNow = now + store.offset;
   const sealed = store.cartas.filter((c) => !c.liberada);
   const arrived = store.cartas.filter((c) => c.liberada);
 
@@ -119,7 +107,7 @@ export function MaquinaDoTempo({ cloud, email, vaultKey }: { cloud: boolean; ema
                 {sealed.length === 0 ? (
                   <p className={cn(whiteCard, "text-sm text-neutral-500")}>Nenhuma carta viajando no tempo ainda.</p>
                 ) : (
-                  sealed.map((c) => <Lacrada key={c.id} carta={c} now={serverNow} email={email} store={store} />)
+                  sealed.map((c) => <Lacrada key={c.id} carta={c} store={store} />)
                 )}
               </section>
             </>
@@ -246,7 +234,7 @@ function Escrever({ store, cloud, email }: { store: CartasStore; cloud: boolean;
 }
 
 /* ---------- carta lacrada ---------- */
-function Lacrada({ carta, now, email, store }: { carta: Carta; now: number; email?: string; store: CartasStore }) {
+function Lacrada({ carta, store }: { carta: Carta; store: CartasStore }) {
   const [confirm, setConfirm] = useState(false);
   return (
     <article className="relative overflow-hidden rounded-[26px] bg-gradient-to-br from-[#1f1f1f] to-[#0d0d0d] p-5 text-white" data-testid="carta-lacrada">
@@ -256,16 +244,8 @@ function Lacrada({ carta, now, email, store }: { carta: Carta; now: number; emai
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-lg font-light">{carta.titulo || "Carta sem título"}</p>
+          {/* lacrada: só título e data (o conteúdo nem chega ao navegador antes da data) */}
           <p className="text-sm text-white/60">Abre em {longDate(carta.abrirEm)}</p>
-          <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-acid px-2.5 py-1 text-xs font-medium text-ink">
-            <Hourglass className="h-3.5 w-3.5" /> {countdown(carta.abrirEm, now)}
-          </p>
-          {carta.enviarEmail && (
-            <p className="mt-2 flex items-center gap-1.5 text-xs text-white/50">
-              <Mail className="h-3.5 w-3.5" /> chega por e-mail{email ? ` em ${email}` : ""}
-            </p>
-          )}
-          <p className="mt-1 text-xs text-white/35">Escrita em {longDate(carta.criadaEm)}</p>
         </div>
         <button onClick={() => setConfirm(true)} aria-label="Apagar carta" className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-white/50 hover:bg-white/10 hover:text-red-300">
           <Trash2 className="h-4 w-4" />

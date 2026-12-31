@@ -35,7 +35,8 @@ import { Diario } from "@/features/diario/Diario";
 import { Jornada, LembreteAgua, useJornadaStore } from "@/features/jornada/Jornada";
 import { Metas } from "@/features/metas/Metas";
 import { useMetasStore } from "@/features/metas/data";
-import { nivel as nivelJornada } from "@/features/jornada/logic";
+import { useXpOlimpo, usePersonagem } from "@/features/rpg/data";
+import { PersonagemMini } from "@/features/rpg/Personagem";
 import { load, save, usePersisted, STORAGE_PROBLEM } from "@/lib/storage";
 
 /* ======================= Estrutura (painel preto + conteúdo claro) ======================= */
@@ -79,7 +80,9 @@ export function Dashboard({
   const stefanini2 = useCrmStore(user.name);
   const stefanini3 = useCrmStore(user.name, "stefanini3");
   const jornada = useJornadaStore();
+  const personagem = usePersonagem();
   const metas = useMetasStore();
+  const xpOlimpo = useXpOlimpo(jornada.xp.total, metas, tasks, personagem);
   /* tarefas + atividades do CRM numa lista só (mesma ponte do menu Tarefas) — usada pela Home, busca e notificações */
   /* artes do Shark e contas do Cofrinho entram nas Tarefas lendo e gravando no próprio registro (sem cópia) */
   const sharkBridge = { arts: shark.arts, clients: shark.clients, me: user.name, moveArt: shark.moveArt, updateArt: shark.updateArt };
@@ -193,7 +196,7 @@ export function Dashboard({
     atividades: { text: `${pending} tarefas pendentes`, chip: "Antigo" },
     bordo: { text: "Protegido por senha", chip: "Cofre" },
     orbital: { text: "Leitor de Edital · Lei 14.133", chip: "Claude" },
-    jornada: { text: `Nível ${nivelJornada(jornada.xp.total).n} · ${jornada.xp.total} XP`, chip: "XP" },
+    jornada: { text: `Nível ${xpOlimpo.lv.n} · ${xpOlimpo.total} XP`, chip: "XP" },
     metas: { text: "Metas, hábitos e check-ins do ano", chip: "2027" },
     perfil: { text: "Conta e preferências", chip: "Perfil" },
   };
@@ -202,7 +205,7 @@ export function Dashboard({
   const quick = makeQuick(setActive, shark);
 
   const content: Record<MenuId, ReactNode> = {
-    home: <Home user={user} tasks={unified.tasks} setTasks={unified.setTasks} crm={stefanini3} shark={shark} go={goTo} quick={quick} onSearch={openSearch} onNotifs={() => setNotifOpen(true)} unread={unread} />,
+    home: <Home user={user} tasks={unified.tasks} setTasks={unified.setTasks} crm={stefanini3} shark={shark} go={goTo} quick={quick} onSearch={openSearch} onNotifs={() => setNotifOpen(true)} unread={unread} personagem={<PersonagemMini xp={xpOlimpo} onAbrir={() => (window.location.hash = "#/metas/personagem")} />} />,
     cofrinho: <Cofrinho store={cofrinho} />,
     shark: (
       <Shark
@@ -218,8 +221,8 @@ export function Dashboard({
     diario: <Atividades tasks={tasks} setTasks={setTasks} crm={stefanini3} shark={sharkBridge} cofrinho={cofrinhoBridge} />,
     atividades: <Tarefas tasks={tasks} setTasks={setTasks} />,
     bordo: <Diario cloud={!!account.cloud} email={account.cloud ? account.login : undefined} />,
-    jornada: <Jornada store={jornada} />,
-    metas: <Metas store={metas} crm={stefanini3} cofrinho={cofrinho} jornada={jornada} tasks={tasks} setTasks={setTasks} go={setActive} />,
+    jornada: <Jornada store={jornada} xp={xpOlimpo} />,
+    metas: <Metas store={metas} crm={stefanini3} cofrinho={cofrinho} jornada={jornada} tasks={tasks} setTasks={setTasks} go={setActive} xp={xpOlimpo} />,
     orbital: <LeitorEdital cloud={!!account.cloud} stefanini={stefanini} goStefanini={() => setActive("stefanini")} />,
     perfil: (
       <Perfil

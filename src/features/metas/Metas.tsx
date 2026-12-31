@@ -18,10 +18,12 @@ import { debtInfo, goalInfo, subPerMonth } from "@/features/cofrinho/engine";
 import type { JornadaStore } from "@/features/jornada/Jornada";
 import type { Task, TaskGroup } from "@/features/tarefas/TaskBlocks";
 import { nextTaskId } from "@/features/tarefas/logic";
-import { ANO, MESES, semana, uid, ymd, type Acao, type Area, type AreaId, type Checkin, type MetasStore, type Numero } from "./data";
+import type { XpOlimpo } from "@/features/rpg/data";
+import { PersonagemMini, PersonagemPainel } from "@/features/rpg/Personagem";
+import { ANO, MESES, semana, uid, ymd, type Acao, type Area, type AreaId, type Checkin, type Idioma, type MetasStore, type Numero, type Racao, type Submeta } from "./data";
 
-type Tab = "geral" | AreaId | "mes" | "checkins" | "porque";
-const TABS: Tab[] = ["geral", "stefanini", "dinheiro", "corpo", "voce", "mes", "checkins", "porque"];
+type Tab = "geral" | "personagem" | AreaId | "mes" | "checkins" | "porque";
+const TABS: Tab[] = ["geral", "personagem", "stefanini", "dinheiro", "corpo", "voce", "mes", "checkins", "porque"];
 
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const moeda2 = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
@@ -40,6 +42,7 @@ export interface MetasProps {
   tasks: Task[];
   setTasks: Dispatch<SetStateAction<Task[]>>;
   go: (m: MenuId) => void;
+  xp: XpOlimpo;
 }
 
 /* ======================= números conectados (lidos dos outros menus) ======================= */
@@ -117,6 +120,7 @@ export function Metas(props: MetasProps) {
         onChange={setTab}
         options={[
           { value: "geral", label: "Visão geral" },
+          { value: "personagem", label: `Personagem · Nv. ${props.xp.lv.n}` },
           ...store.areas.map((a) => ({ value: a.id as Tab, label: a.nome })),
           { value: "mes", label: "Mês" },
           { value: "checkins", label: "Check-ins", count: store.checkins.length },
@@ -124,6 +128,7 @@ export function Metas(props: MetasProps) {
         ]}
       />
       {tab === "geral" && <Geral {...props} cx={cx} abrir={setTab} />}
+      {tab === "personagem" && <PersonagemPainel xp={props.xp} />}
       {(tab === "stefanini" || tab === "dinheiro" || tab === "corpo" || tab === "voce") && <AreaView {...props} cx={cx} area={areaOf(tab)} />}
       {tab === "mes" && <Mes store={store} />}
       {tab === "checkins" && <Checkins store={store} />}
@@ -148,9 +153,10 @@ function Geral(p: MetasProps & { cx: Conexoes; abrir: (t: Tab) => void }) {
     { id: "corpo", big: `${cx.pesoAtual.toLocaleString("pt-BR")} kg`, sub: `meta ${c.pesoMeta} kg · ${pesoPerdido.toLocaleString("pt-BR")} kg a menos`, pct: pct(pesoPerdido, c.pesoInicial - c.pesoMeta) },
     { id: "voce", big: `${cx.expFeitas}/12`, sub: "experiências novas no ano", pct: pct(cx.expFeitas, 12) },
   ];
-  const acoes = store.areas.flatMap((a) => a.acoes.map((ac) => ({ a, ac }))).filter(({ ac }) => !acaoView(ac, p.tasks).done);
+  const acoes = todasAcoes(store).filter(({ ac }) => !acaoView(ac, p.tasks).done);
   return (
     <div className="space-y-5">
+      <PersonagemMini xp={p.xp} onAbrir={() => p.abrir("personagem")} />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {tiles.map((t) => {
           const a = titulo(t.id);
@@ -185,8 +191,8 @@ function Geral(p: MetasProps & { cx: Conexoes; abrir: (t: Tab) => void }) {
         <Vazio>Nenhuma ação pendente. Abra uma área para criar as próximas.</Vazio>
       ) : (
         <div className="grid gap-2 md:grid-cols-2">
-          {acoes.slice(0, 10).map(({ a, ac }) => (
-            <AcaoLinha key={ac.id} area={a} acao={ac} p={p} compacta />
+          {acoes.slice(0, 10).map(({ a, ac, patch }) => (
+            <AcaoLinha key={ac.id} area={a} acao={ac} p={p} patch={patch} compacta />
           ))}
         </div>
       )}
@@ -229,6 +235,178 @@ function AreaView(p: MetasProps & { cx: Conexoes; area: Area }) {
       <Habitos area={area} patch={patch} />
       <Acoes area={area} patch={patch} p={p} />
       <Numeros area={area} patch={patch} />
+      {(area.extras ?? []).map((sub) => (
+        <Extra key={sub.id} area={area} sub={sub} p={p} />
+      ))}
+    </div>
+  );
+}
+
+/* ---------- metas extras dentro da área (pets, idiomas): mesmo 3x3, na mesma fonte de hábitos e tarefas ---------- */
+type AreaPatch = (fn: (a: Area) => Area) => void;
+/** patch de uma meta extra no formato de área, para reaproveitar hábitos e ações */
+export function subPatch(store: MetasStore, area: Area, subId: string): AreaPatch {
+  return (fn) =>
+    store.patchExtra(area.id, subId, (sub) => {
+      const r = fn({ ...area, nome: sub.nome, meta: sub.meta, habitos: sub.habitos, acoes: sub.acoes });
+      return { ...sub, meta: r.meta, habitos: r.habitos, acoes: r.acoes };
+    });
+}
+export function todasAcoes(store: MetasStore) {
+  return store.areas.flatMap((a) => [
+    ...a.acoes.map((ac) => ({ a, ac, patch: ((fn) => store.patchArea(a.id, fn)) as AreaPatch })),
+    ...(a.extras ?? []).flatMap((sub) => sub.acoes.map((ac) => ({ a, ac, patch: subPatch(store, a, sub.id) }))),
+  ]);
+}
+
+function Extra({ area, sub, p }: { area: Area; sub: Submeta; p: MetasProps }) {
+  const patch = subPatch(p.store, area, sub.id);
+  const pseudo: Area = { ...area, nome: sub.nome, meta: sub.meta, habitos: sub.habitos, acoes: sub.acoes };
+  const [edit, setEdit] = useState(false);
+  return (
+    <section className="space-y-4 rounded-[28px] border border-[#262626] p-3 sm:p-4" aria-label={`Meta ${sub.nome}`}>
+      <div className="bn-card p-5" style={{ background: `linear-gradient(135deg, ${area.cor}33, #121212 70%)` }}>
+        <div className="flex items-start justify-between gap-3">
+          <span className="inline-flex items-center rounded-full px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-[0.12em] text-[#000]" style={{ background: area.cor }}>
+            Meta · {sub.nome}
+          </span>
+          <button type="button" onClick={() => setEdit((v) => !v)} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#262626] text-[#c9c9c4]" aria-label={`Editar meta ${sub.nome}`}>
+            {edit ? <X size={16} /> : <Pencil size={16} />}
+          </button>
+        </div>
+        {edit ? (
+          <textarea aria-label={`Texto da meta ${sub.nome}`} rows={3} className="mt-3 w-full rounded-2xl border border-[#262626] bg-[#0d0d0d] p-3 text-base font-bold text-[#f4f4f0] outline-none" value={sub.meta} onChange={(e) => p.store.patchExtra(area.id, sub.id, (x) => ({ ...x, meta: e.target.value }))} />
+        ) : (
+          <p className="bn-title mt-3 text-[clamp(20px,2.4vw,30px)] text-[#f4f4f0]">{sub.meta}</p>
+        )}
+      </div>
+      {sub.idiomas && <Idiomas area={area} sub={sub} store={p.store} />}
+      {sub.racao && <RacaoView area={area} sub={sub} p={p} />}
+      <Habitos area={pseudo} patch={patch} />
+      <Acoes area={pseudo} patch={patch} p={p} />
+    </section>
+  );
+}
+
+/* ---------- ração: estoque que diminui sozinho pelo consumo diário ---------- */
+const diasEntre = (a: string, b: string) => Math.round((Date.parse(b + "T12:00:00") - Date.parse(a + "T12:00:00")) / 864e5);
+export function racaoHoje(r: Racao, hoje = ymd()) {
+  const resta = Math.max(0, r.estoqueG - r.consumoDiaG * Math.max(0, diasEntre(r.em, hoje)));
+  const dias = r.consumoDiaG > 0 ? Math.floor(resta / r.consumoDiaG) : null;
+  const acaba = dias != null ? ymd(new Date(Date.now() + dias * 864e5)) : null;
+  return { resta, dias, acaba };
+}
+function RacaoView({ area, sub, p }: { area: Area; sub: Submeta; p: MetasProps }) {
+  const hoje = ymd();
+  const set = (i: number, patch: Partial<Racao>) => p.store.patchExtra(area.id, sub.id, (x) => ({ ...x, racao: (x.racao ?? []).map((r, k) => (k === i ? { ...r, ...patch } : r)) }));
+  const [compra, setCompra] = useState<Record<number, string>>({});
+  const tarefaCompra = (r: Racao, acaba: string | null) => {
+    const texto = `Comprar ração do ${r.pet}`;
+    const ja = p.tasks.find((t) => !t.done && t.text === texto);
+    if (ja) return;
+    const due = acaba ? ymd(new Date(Math.max(Date.now(), Date.parse(acaba + "T12:00:00") - 2 * 864e5))) : hoje;
+    p.setTasks((l) => [...l, { id: nextTaskId(l), text: texto, done: false, group: "pessoal", due, prio: "alta", createdAt: new Date().toISOString(), desc: `Metas 2027 · ${sub.nome}` }]);
+  };
+  return (
+    <div className="grid gap-3 md:grid-cols-2">
+      {(sub.racao ?? []).map((r, i) => {
+        const h = racaoHoje(r, hoje);
+        const baixo = h.dias != null && h.dias <= r.avisoDias;
+        const temTarefa = p.tasks.some((t) => !t.done && t.text === `Comprar ração do ${r.pet}`);
+        return (
+          <div key={r.pet + i} className={cn("bn-card space-y-3 p-4", baixo && "ring-2 ring-[#ff4fa3]")} data-testid="racao">
+            <div className="flex items-end justify-between gap-2">
+              <div>
+                <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#8a8a85]">Ração · {r.pet}</p>
+                <p className="bn-big mt-1" style={{ fontSize: 48 }}>
+                  {h.dias ?? "—"}
+                  <span className="ml-1 text-base tracking-normal text-[#8a8a85]">dias</span>
+                </p>
+              </div>
+              <p className="text-right text-xs font-bold text-[#8a8a85]">
+                {(h.resta / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} kg restantes
+                <br />
+                {h.acaba && h.dias ? `acaba ~${fmtData(h.acaba)}` : "sem estoque registrado"}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <NumInput label="Consumo por dia (g)" value={r.consumoDiaG} onChange={(v) => set(i, { consumoDiaG: v ?? 0 })} />
+              <NumInput label="Avisar com (dias)" value={r.avisoDias} onChange={(v) => set(i, { avisoDias: v ?? 0 })} />
+            </div>
+            <form
+              className="flex gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const kg = Number(String(compra[i] ?? "").replace(",", "."));
+                if (!kg) return;
+                set(i, { estoqueG: Math.round(h.resta + kg * 1000), em: hoje });
+                setCompra((c) => ({ ...c, [i]: "" }));
+              }}
+            >
+              <input aria-label={`Comprei ração do ${r.pet} (kg)`} inputMode="decimal" placeholder="Comprei … kg" className="h-10 min-w-0 flex-1 rounded-2xl border border-[#262626] bg-[#0d0d0d] px-3 text-sm font-bold text-[#f4f4f0] outline-none placeholder:text-[#5a5a56]" value={compra[i] ?? ""} onChange={(e) => setCompra((c) => ({ ...c, [i]: e.target.value }))} />
+              <button type="submit" className="rounded-full px-4 text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#000]" style={{ background: area.cor }}>
+                Registrar
+              </button>
+            </form>
+            <button type="button" disabled={temTarefa} onClick={() => tarefaCompra(r, h.acaba)} className="inline-flex items-center gap-1 rounded-full border border-[#262626] px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#c9c9c4] hover:text-[#f4f4f0] disabled:opacity-60">
+              <ListTodo size={12} /> {temTarefa ? "Compra já está nas Tarefas" : "Criar tarefa de compra"}
+            </button>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ---------- idiomas: baseline, alvo e nota mensal com histórico ---------- */
+function Idiomas({ area, sub, store }: { area: Area; sub: Submeta; store: MetasStore }) {
+  const mesAtual = ymd().slice(0, 7);
+  const setIdioma = (id: string, fn: (i: Idioma) => Idioma) => store.patchExtra(area.id, sub.id, (x) => ({ ...x, idiomas: (x.idiomas ?? []).map((i) => (i.id === id ? fn(i) : i)) }));
+  return (
+    <div className="grid gap-3 md:grid-cols-2">
+      {(sub.idiomas ?? []).map((idi) => {
+        const ultima = [...idi.notas].sort((a, b) => b.mes.localeCompare(a.mes))[0];
+        const atual = ultima?.nota ?? idi.baseline;
+        const doMes = idi.notas.find((n) => n.mes === mesAtual);
+        const prog = idi.alvo > idi.baseline ? pct(atual - idi.baseline, idi.alvo - idi.baseline) : 0;
+        return (
+          <div key={idi.id} className="bn-card space-y-3 p-4" data-testid={`idioma-${idi.id}`}>
+            <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#8a8a85]">{idi.nome}</p>
+            <Trio cor={area.cor} itens={[["Baseline", String(idi.baseline).replace(".", ",")], ["Nota atual", String(atual).replace(".", ",")], ["Meta dez/27", String(idi.alvo).replace(".", ",")]]} />
+            <div className="h-3 rounded-full bg-[#1e1e1e]">
+              <i className="block h-full rounded-full" style={{ width: `${prog}%`, background: GRADIENTE }} />
+            </div>
+            <label className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.1em] text-[#8a8a85]">
+              Nota de {mesAtual.split("-").reverse().join("/")}
+              <input
+                type="number"
+                min={0}
+                max={10}
+                step={0.5}
+                aria-label={`Nota de ${idi.nome} neste mês`}
+                className="h-9 w-20 rounded-xl border border-[#262626] bg-[#0d0d0d] px-2 text-sm font-bold text-[#f4f4f0]"
+                value={doMes?.nota ?? ""}
+                onChange={(e) => {
+                  const v = e.target.value === "" ? null : Math.max(0, Math.min(10, Number(e.target.value)));
+                  setIdioma(idi.id, (i) => ({ ...i, notas: v == null ? i.notas.filter((n) => n.mes !== mesAtual) : [...i.notas.filter((n) => n.mes !== mesAtual), { mes: mesAtual, nota: v }] }));
+                }}
+              />
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {[...idi.notas].sort((a, b) => a.mes.localeCompare(b.mes)).map((n) => (
+                <span key={n.mes} className="rounded-full border border-[#262626] px-2 py-0.5 text-[11px] font-bold text-[#c9c9c4]">
+                  {NOME_MES[Number(n.mes.slice(5)) - 1]}: {String(n.nota).replace(".", ",")}
+                </span>
+              ))}
+              {idi.notas.length === 0 && <span className="text-xs font-semibold text-[#5a5a56]">Sem notas mensais ainda: a primeira reavaliação é no fim de janeiro.</span>}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <NumInput label="Baseline" value={idi.baseline} step={0.5} onChange={(v) => setIdioma(idi.id, (i) => ({ ...i, baseline: v ?? 0 }))} />
+              <NumInput label="Meta" value={idi.alvo} step={0.5} onChange={(v) => setIdioma(idi.id, (i) => ({ ...i, alvo: v ?? 0 }))} />
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -450,6 +628,7 @@ function Habitos({ area, patch }: { area: Area; patch: (fn: (a: Area) => Area) =
       <div className="grid gap-3 lg:grid-cols-3">
         {area.habitos.map((h, i) => {
           const naSemana = dias.filter((d) => h.feitos.includes(ymd(d))).length;
+          const previstos = h.dias ?? [0, 1, 2, 3, 4, 5, 6];
           return (
             <div key={h.id} className="bn-card flex flex-col gap-3 p-4">
               <div className="flex items-start gap-2">
@@ -459,11 +638,34 @@ function Habitos({ area, patch }: { area: Area; patch: (fn: (a: Area) => Area) =
                   <Trash2 size={14} />
                 </button>
               </div>
+              <div className="flex flex-wrap items-center gap-1" aria-label="Dias previstos">
+                <span className="mr-1 text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#5a5a56]">Previsto</span>
+                {DIAS.map((dl, k) => {
+                  const on = previstos.includes(k);
+                  return (
+                    <button
+                      key={k}
+                      type="button"
+                      aria-pressed={on}
+                      aria-label={`Previsto ${dl}`}
+                      onClick={() => upd(h.id, (x) => {
+                        const cur = x.dias ?? [0, 1, 2, 3, 4, 5, 6];
+                        const nx = on ? cur.filter((d) => d !== k) : [...cur, k].sort();
+                        return { ...x, dias: nx.length === 7 ? undefined : nx.length ? nx : cur };
+                      })}
+                      className={cn("h-5 w-5 rounded-md text-[9px] font-extrabold", on ? "bg-[#262626] text-[#f4f4f0]" : "text-[#5a5a56]")}
+                    >
+                      {dl}
+                    </button>
+                  );
+                })}
+              </div>
               <div className="mt-auto flex items-center justify-between gap-2">
                 <div className="flex gap-1">
                   {dias.map((d, k) => {
                     const key = ymd(d);
                     const on = h.feitos.includes(key);
+                    const folga = !previstos.includes(k);
                     return (
                       <button
                         key={key}
@@ -472,7 +674,8 @@ function Habitos({ area, patch }: { area: Area; patch: (fn: (a: Area) => Area) =
                         aria-pressed={on}
                         disabled={key > hoje}
                         onClick={() => upd(h.id, (x) => ({ ...x, feitos: on ? x.feitos.filter((f) => f !== key) : [...x.feitos, key] }))}
-                        className={cn("flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-extrabold disabled:opacity-30", on ? "text-[#000]" : "border border-[#262626] text-[#8a8a85]", key === hoje && !on && "border-[#f4f4f0] text-[#f4f4f0]")}
+                        title={folga ? "Dia de folga deste hábito (marcar conta do mesmo jeito)" : undefined}
+                        className={cn("flex h-8 w-8 items-center justify-center rounded-full text-[11px] font-extrabold disabled:opacity-30", on ? "text-[#000]" : "border border-[#262626] text-[#8a8a85]", folga && !on && "border-dashed opacity-40", key === hoje && !on && !folga && "border-[#f4f4f0] text-[#f4f4f0]")}
                         style={on ? { background: area.cor } : undefined}
                       >
                         {DIAS[k]}
@@ -480,7 +683,9 @@ function Habitos({ area, patch }: { area: Area; patch: (fn: (a: Area) => Area) =
                     );
                   })}
                 </div>
-                <span className="text-[12px] font-extrabold text-[#8a8a85]">{naSemana}/7</span>
+                <span className="text-[12px] font-extrabold text-[#8a8a85]">
+                  {naSemana}/{previstos.length}
+                </span>
               </div>
             </div>
           );
@@ -499,9 +704,9 @@ function acaoView(ac: Acao, tasks: Task[]) {
   return t ? { texto: t.text, due: t.due, done: t.done, tarefa: true } : { texto: ac.texto, due: ac.due, done: ac.done, tarefa: false };
 }
 
-function AcaoLinha({ area, acao, p, compacta }: { area: Area; acao: Acao; p: MetasProps; compacta?: boolean }) {
+function AcaoLinha({ area, acao, p, compacta, patch }: { area: Area; acao: Acao; p: MetasProps; compacta?: boolean; patch: AreaPatch }) {
   const v = acaoView(acao, p.tasks);
-  const patchAcao = (fn: (a: Acao) => Acao | null) => p.store.patchArea(area.id, (a) => ({ ...a, acoes: a.acoes.map((x) => (x.id === acao.id ? fn(x) : x)).filter(Boolean) as Acao[] }));
+  const patchAcao = (fn: (a: Acao) => Acao | null) => patch((a) => ({ ...a, acoes: a.acoes.map((x) => (x.id === acao.id ? fn(x) : x)).filter(Boolean) as Acao[] }));
   const toggle = () => {
     if (v.tarefa) p.setTasks((l) => l.map((t) => (t.id === acao.taskId ? (t.done ? { ...t, done: false, doneAt: undefined } : { ...t, done: true, doneAt: new Date().toISOString() }) : t)));
     else patchAcao((a) => ({ ...a, done: !a.done }));
@@ -546,7 +751,7 @@ function AcaoLinha({ area, acao, p, compacta }: { area: Area; acao: Acao; p: Met
   );
 }
 
-function Acoes({ area, patch, p }: { area: Area; patch: (fn: (a: Area) => Area) => void; p: MetasProps }) {
+function Acoes({ area, patch, p }: { area: Area; patch: AreaPatch; p: MetasProps }) {
   const feitas = area.acoes.filter((a) => acaoView(a, p.tasks).done).length;
   return (
     <section className="space-y-3">
@@ -555,7 +760,7 @@ function Acoes({ area, patch, p }: { area: Area; patch: (fn: (a: Area) => Area) 
       </BentoTitle>
       <div className="grid gap-2">
         {area.acoes.map((ac) => (
-          <AcaoLinha key={ac.id} area={area} acao={ac} p={p} />
+          <AcaoLinha key={ac.id} area={area} acao={ac} p={p} patch={patch} />
         ))}
       </div>
       <button type="button" onClick={() => patch((a) => ({ ...a, acoes: [...a.acoes, { id: uid(), texto: "", done: false }] }))} className="inline-flex items-center gap-2 rounded-full border border-[#262626] px-4 py-2 text-[12px] font-extrabold uppercase tracking-[0.1em] text-[#c9c9c4] hover:text-[#f4f4f0]">

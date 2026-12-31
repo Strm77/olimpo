@@ -1,0 +1,637 @@
+{
+ "versao": 1,
+ "grade": "128x128, ancora dos pes em x=65 y=118",
+ "classes": [
+  {
+   "id": "guerreiro",
+   "nome": "Guerreiro",
+   "mascote": {
+    "nome": "Leãozinho",
+    "sprite": "mascotes/guerreiro.png"
+   },
+   "estagios": [
+    {
+     "nivel": 1,
+     "titulo": "Recruta",
+     "raridade": "Treino",
+     "sprite": "sprites/guerreiro-nv01.png",
+     "itens": {
+      "traje": "itens/guerreiro-nv01-traje.png",
+      "pes": "itens/guerreiro-nv01-pes.png",
+      "arma": "itens/guerreiro-nv01-arma.png"
+     }
+    },
+    {
+     "nivel": 5,
+     "titulo": "Escudeiro",
+     "raridade": "Inicial",
+     "sprite": "sprites/guerreiro-nv05.png",
+     "itens": {
+      "ombros": "itens/guerreiro-nv05-ombros.png",
+      "traje": "itens/guerreiro-nv05-traje.png",
+      "pes": "itens/guerreiro-nv05-pes.png",
+      "arma": "itens/guerreiro-nv05-arma.png",
+      "secundaria": "itens/guerreiro-nv05-secundaria.png"
+     }
+    },
+    {
+     "nivel": 10,
+     "titulo": "Cavaleiro",
+     "raridade": "Veterano",
+     "sprite": "sprites/guerreiro-nv10.png",
+     "itens": {
+      "cabeca": "itens/guerreiro-nv10-cabeca.png",
+      "ombros": "itens/guerreiro-nv10-ombros.png",
+      "traje": "itens/guerreiro-nv10-traje.png",
+      "capa": "itens/guerreiro-nv10-capa.png",
+      "pes": "itens/guerreiro-nv10-pes.png",
+      "arma": "itens/guerreiro-nv10-arma.png",
+      "secundaria": "itens/guerreiro-nv10-secundaria.png"
+     }
+    },
+    {
+     "nivel": 20,
+     "titulo": "Campeão Real",
+     "raridade": "Lendário",
+     "sprite": "sprites/guerreiro-nv20.png",
+     "itens": {
+      "cabeca": "itens/guerreiro-nv20-cabeca.png",
+      "ombros": "itens/guerreiro-nv20-ombros.png",
+      "traje": "itens/guerreiro-nv20-traje.png",
+      "capa": "itens/guerreiro-nv20-capa.png",
+      "pes": "itens/guerreiro-nv20-pes.png",
+      "arma": "itens/guerreiro-nv20-arma.png",
+      "secundaria": "itens/guerreiro-nv20-secundaria.png"
+     }
+    }
+   ]
+  },
+  {
+   "id": "mago",
+   "nome": "Mago",
+   "mascote": {
+    "nome": "Sapo feiticeiro",
+    "sprite": "mascotes/mago.png"
+   },
+   "estagios": [
+    {
+     "nivel": 1,
+     "titulo": "Curioso",
+     "raridade": "Treino",
+     "sprite": "sprites/mago-nv01.png",
+     "itens": {
+      "traje": "itens/mago-nv01-traje.png",
+      "pes": "itens/mago-nv01-pes.png",
+      "arma": "itens/mago-nv01-arma.png"
+     }
+    },
+    {
+     "nivel": 5,
+     "titulo": "Aprendiz",
+     "raridade": "Inicial",
+     "sprite": "sprites/mago-nv05.png",
+     "itens": {
+      "cabeca": "itens/mago-nv05-cabeca.png",
+      "traje": "itens/mago-nv05-traje.png",
+      "pes": "itens/mago-nv05-pes.png",
+      "arma": "itens/mago-nv05-arma.png",
+      "secundaria": "itens/mago-nv05-secundaria.png"
+     }
+    },
+    {
+     "nivel": 10,
+     "titulo": "Feiticeiro",
+     "raridade": "Veterano",
+     "sprite": "sprites/mago-nv10.png",
+     "itens": {
+      "cabeca": "itens/mago-nv10-cabeca.png",
+      "traje": "itens/mago-nv10-traje.png",
+      "capa": "itens/mago-nv10-capa.png",
+      "pes": "itens/mago-nv10-pes.png",
+      "arma": "itens/mago-nv10-arma.png",
+      "secundaria": "itens/mago-nv10-secundaria.png"
+     }
+    },
+    {
+     "nivel": 20,
+     "titulo": "Arquimago",
+     "raridade": "Lendário",
+     "sprite": "sprites/mago-nv20.png",
+     "itens": {
+      "cabeca": "itens/mago-nv20-cabeca.png",
+      "traje": "itens/mago-nv20-traje.png",
+      "capa": "itens/mago-nv20-capa.png",
+      "pes": "itens/mago-nv20-pes.png",
+      "arma": "itens/mago-nv20-arma.png",
+      "secundaria": "itens/mago-nv20-secundaria.png"
+     }
+    }
+   ]
+  },
+  {
+   "id": "assassino",
+   "nome": "Assassino",
+   "mascote": {
+    "nome": "Gato preto",
+    "sprite": "mascotes/assassino.png"
+   },
+   "estagios": [
+    {
+     "nivel": 1,
+     "titulo": "Gatuno",
+     "raridade": "Treino",
+     "sprite": "sprites/assassino-nv01.png",
+     "itens": {
+      "cabeca": "itens/assassino-nv01-cabeca.png",
+      "traje": "itens/assassino-nv01-traje.png",
+      "pes": "itens/assassino-nv01-pes.png",
+      "arma": "itens/assassino-nv01-arma.png"
+     }
+    },
+    {
+     "nivel": 5,
+     "titulo": "Sombra",
+     "raridade": "Inicial",
+     "sprite": "sprites/assassino-nv05.png",
+     "itens": {
+      "cabeca": "itens/assassino-nv05-cabeca.png",
+      "traje": "itens/assassino-nv05-traje.png",
+      "pes": "itens/assassino-nv05-pes.png",
+      "arma": "itens/assassino-nv05-arma.png"
+     }
+    },
+    {
+     "nivel": 10,
+     "titulo": "Lâmina Dupla",
+     "raridade": "Veterano",
+     "sprite": "sprites/assassino-nv10.png",
+     "itens": {
+      "cabeca": "itens/assassino-nv10-cabeca.png",
+      "ombros": "itens/assassino-nv10-ombros.png",
+      "traje": "itens/assassino-nv10-traje.png",
+      "capa": "itens/assassino-nv10-capa.png",
+      "pes": "itens/assassino-nv10-pes.png",
+      "arma": "itens/assassino-nv10-arma.png",
+      "secundaria": "itens/assassino-nv10-secundaria.png"
+     }
+    },
+    {
+     "nivel": 20,
+     "titulo": "Mestre das Sombras",
+     "raridade": "Lendário",
+     "sprite": "sprites/assassino-nv20.png",
+     "itens": {
+      "cabeca": "itens/assassino-nv20-cabeca.png",
+      "ombros": "itens/assassino-nv20-ombros.png",
+      "traje": "itens/assassino-nv20-traje.png",
+      "capa": "itens/assassino-nv20-capa.png",
+      "pes": "itens/assassino-nv20-pes.png",
+      "arma": "itens/assassino-nv20-arma.png",
+      "secundaria": "itens/assassino-nv20-secundaria.png"
+     }
+    }
+   ]
+  },
+  {
+   "id": "necromante",
+   "nome": "Necromante",
+   "mascote": {
+    "nome": "Fantasminha",
+    "sprite": "mascotes/necromante.png"
+   },
+   "estagios": [
+    {
+     "nivel": 1,
+     "titulo": "Coveiro",
+     "raridade": "Treino",
+     "sprite": "sprites/necromante-nv01.png",
+     "itens": {
+      "traje": "itens/necromante-nv01-traje.png",
+      "pes": "itens/necromante-nv01-pes.png",
+      "arma": "itens/necromante-nv01-arma.png",
+      "secundaria": "itens/necromante-nv01-secundaria.png"
+     }
+    },
+    {
+     "nivel": 5,
+     "titulo": "Ocultista",
+     "raridade": "Inicial",
+     "sprite": "sprites/necromante-nv05.png",
+     "itens": {
+      "cabeca": "itens/necromante-nv05-cabeca.png",
+      "traje": "itens/necromante-nv05-traje.png",
+      "pes": "itens/necromante-nv05-pes.png",
+      "arma": "itens/necromante-nv05-arma.png",
+      "secundaria": "itens/necromante-nv05-secundaria.png"
+     }
+    },
+    {
+     "nivel": 10,
+     "titulo": "Ceifador",
+     "raridade": "Veterano",
+     "sprite": "sprites/necromante-nv10.png",
+     "itens": {
+      "cabeca": "itens/necromante-nv10-cabeca.png",
+      "ombros": "itens/necromante-nv10-ombros.png",
+      "traje": "itens/necromante-nv10-traje.png",
+      "capa": "itens/necromante-nv10-capa.png",
+      "pes": "itens/necromante-nv10-pes.png",
+      "arma": "itens/necromante-nv10-arma.png",
+      "secundaria": "itens/necromante-nv10-secundaria.png"
+     }
+    },
+    {
+     "nivel": 20,
+     "titulo": "Lorde das Almas",
+     "raridade": "Lendário",
+     "sprite": "sprites/necromante-nv20.png",
+     "itens": {
+      "cabeca": "itens/necromante-nv20-cabeca.png",
+      "ombros": "itens/necromante-nv20-ombros.png",
+      "traje": "itens/necromante-nv20-traje.png",
+      "capa": "itens/necromante-nv20-capa.png",
+      "pes": "itens/necromante-nv20-pes.png",
+      "arma": "itens/necromante-nv20-arma.png",
+      "secundaria": "itens/necromante-nv20-secundaria.png"
+     }
+    }
+   ]
+  },
+  {
+   "id": "paladino",
+   "nome": "Paladino",
+   "mascote": {
+    "nome": "Cão alado",
+    "sprite": "mascotes/paladino.png"
+   },
+   "estagios": [
+    {
+     "nivel": 1,
+     "titulo": "Devoto",
+     "raridade": "Treino",
+     "sprite": "sprites/paladino-nv01.png",
+     "itens": {
+      "traje": "itens/paladino-nv01-traje.png",
+      "pes": "itens/paladino-nv01-pes.png",
+      "arma": "itens/paladino-nv01-arma.png"
+     }
+    },
+    {
+     "nivel": 5,
+     "titulo": "Protetor",
+     "raridade": "Inicial",
+     "sprite": "sprites/paladino-nv05.png",
+     "itens": {
+      "cabeca": "itens/paladino-nv05-cabeca.png",
+      "ombros": "itens/paladino-nv05-ombros.png",
+      "traje": "itens/paladino-nv05-traje.png",
+      "pes": "itens/paladino-nv05-pes.png",
+      "arma": "itens/paladino-nv05-arma.png",
+      "secundaria": "itens/paladino-nv05-secundaria.png"
+     }
+    },
+    {
+     "nivel": 10,
+     "titulo": "Cruzado",
+     "raridade": "Veterano",
+     "sprite": "sprites/paladino-nv10.png",
+     "itens": {
+      "cabeca": "itens/paladino-nv10-cabeca.png",
+      "ombros": "itens/paladino-nv10-ombros.png",
+      "traje": "itens/paladino-nv10-traje.png",
+      "capa": "itens/paladino-nv10-capa.png",
+      "pes": "itens/paladino-nv10-pes.png",
+      "arma": "itens/paladino-nv10-arma.png",
+      "secundaria": "itens/paladino-nv10-secundaria.png"
+     }
+    },
+    {
+     "nivel": 20,
+     "titulo": "Guardião da Luz",
+     "raridade": "Lendário",
+     "sprite": "sprites/paladino-nv20.png",
+     "itens": {
+      "cabeca": "itens/paladino-nv20-cabeca.png",
+      "ombros": "itens/paladino-nv20-ombros.png",
+      "traje": "itens/paladino-nv20-traje.png",
+      "capa": "itens/paladino-nv20-capa.png",
+      "pes": "itens/paladino-nv20-pes.png",
+      "arma": "itens/paladino-nv20-arma.png",
+      "secundaria": "itens/paladino-nv20-secundaria.png"
+     }
+    }
+   ]
+  },
+  {
+   "id": "druida",
+   "nome": "Druida",
+   "mascote": {
+    "nome": "Ursinho",
+    "sprite": "mascotes/druida.png"
+   },
+   "estagios": [
+    {
+     "nivel": 1,
+     "titulo": "Andarilho",
+     "raridade": "Treino",
+     "sprite": "sprites/druida-nv01.png",
+     "itens": {
+      "traje": "itens/druida-nv01-traje.png",
+      "pes": "itens/druida-nv01-pes.png",
+      "arma": "itens/druida-nv01-arma.png"
+     }
+    },
+    {
+     "nivel": 5,
+     "titulo": "Guardião Verde",
+     "raridade": "Inicial",
+     "sprite": "sprites/druida-nv05.png",
+     "itens": {
+      "cabeca": "itens/druida-nv05-cabeca.png",
+      "traje": "itens/druida-nv05-traje.png",
+      "pes": "itens/druida-nv05-pes.png",
+      "arma": "itens/druida-nv05-arma.png"
+     }
+    },
+    {
+     "nivel": 10,
+     "titulo": "Voz da Mata",
+     "raridade": "Veterano",
+     "sprite": "sprites/druida-nv10.png",
+     "itens": {
+      "cabeca": "itens/druida-nv10-cabeca.png",
+      "ombros": "itens/druida-nv10-ombros.png",
+      "traje": "itens/druida-nv10-traje.png",
+      "capa": "itens/druida-nv10-capa.png",
+      "pes": "itens/druida-nv10-pes.png",
+      "arma": "itens/druida-nv10-arma.png"
+     }
+    },
+    {
+     "nivel": 20,
+     "titulo": "Arquidruida",
+     "raridade": "Lendário",
+     "sprite": "sprites/druida-nv20.png",
+     "itens": {
+      "cabeca": "itens/druida-nv20-cabeca.png",
+      "ombros": "itens/druida-nv20-ombros.png",
+      "traje": "itens/druida-nv20-traje.png",
+      "capa": "itens/druida-nv20-capa.png",
+      "pes": "itens/druida-nv20-pes.png",
+      "arma": "itens/druida-nv20-arma.png"
+     }
+    }
+   ]
+  },
+  {
+   "id": "arqueiro",
+   "nome": "Arqueiro",
+   "mascote": {
+    "nome": "Falcão",
+    "sprite": "mascotes/arqueiro.png"
+   },
+   "estagios": [
+    {
+     "nivel": 1,
+     "titulo": "Caçador",
+     "raridade": "Treino",
+     "sprite": "sprites/arqueiro-nv01.png",
+     "itens": {
+      "traje": "itens/arqueiro-nv01-traje.png",
+      "pes": "itens/arqueiro-nv01-pes.png",
+      "arma": "itens/arqueiro-nv01-arma.png"
+     }
+    },
+    {
+     "nivel": 5,
+     "titulo": "Batedor",
+     "raridade": "Inicial",
+     "sprite": "sprites/arqueiro-nv05.png",
+     "itens": {
+      "cabeca": "itens/arqueiro-nv05-cabeca.png",
+      "traje": "itens/arqueiro-nv05-traje.png",
+      "pes": "itens/arqueiro-nv05-pes.png",
+      "arma": "itens/arqueiro-nv05-arma.png",
+      "secundaria": "itens/arqueiro-nv05-secundaria.png"
+     }
+    },
+    {
+     "nivel": 10,
+     "titulo": "Patrulheiro",
+     "raridade": "Veterano",
+     "sprite": "sprites/arqueiro-nv10.png",
+     "itens": {
+      "cabeca": "itens/arqueiro-nv10-cabeca.png",
+      "ombros": "itens/arqueiro-nv10-ombros.png",
+      "traje": "itens/arqueiro-nv10-traje.png",
+      "capa": "itens/arqueiro-nv10-capa.png",
+      "pes": "itens/arqueiro-nv10-pes.png",
+      "arma": "itens/arqueiro-nv10-arma.png",
+      "secundaria": "itens/arqueiro-nv10-secundaria.png"
+     }
+    },
+    {
+     "nivel": 20,
+     "titulo": "Olho de Esmeralda",
+     "raridade": "Lendário",
+     "sprite": "sprites/arqueiro-nv20.png",
+     "itens": {
+      "cabeca": "itens/arqueiro-nv20-cabeca.png",
+      "ombros": "itens/arqueiro-nv20-ombros.png",
+      "traje": "itens/arqueiro-nv20-traje.png",
+      "capa": "itens/arqueiro-nv20-capa.png",
+      "pes": "itens/arqueiro-nv20-pes.png",
+      "arma": "itens/arqueiro-nv20-arma.png",
+      "secundaria": "itens/arqueiro-nv20-secundaria.png"
+     }
+    }
+   ]
+  },
+  {
+   "id": "samurai",
+   "nome": "Samurai",
+   "mascote": {
+    "nome": "Kitsune",
+    "sprite": "mascotes/samurai.png"
+   },
+   "estagios": [
+    {
+     "nivel": 1,
+     "titulo": "Discípulo",
+     "raridade": "Treino",
+     "sprite": "sprites/samurai-nv01.png",
+     "itens": {
+      "traje": "itens/samurai-nv01-traje.png",
+      "pes": "itens/samurai-nv01-pes.png",
+      "arma": "itens/samurai-nv01-arma.png"
+     }
+    },
+    {
+     "nivel": 5,
+     "titulo": "Ronin",
+     "raridade": "Inicial",
+     "sprite": "sprites/samurai-nv05.png",
+     "itens": {
+      "cabeca": "itens/samurai-nv05-cabeca.png",
+      "traje": "itens/samurai-nv05-traje.png",
+      "pes": "itens/samurai-nv05-pes.png",
+      "arma": "itens/samurai-nv05-arma.png",
+      "secundaria": "itens/samurai-nv05-secundaria.png"
+     }
+    },
+    {
+     "nivel": 10,
+     "titulo": "Samurai",
+     "raridade": "Veterano",
+     "sprite": "sprites/samurai-nv10.png",
+     "itens": {
+      "cabeca": "itens/samurai-nv10-cabeca.png",
+      "ombros": "itens/samurai-nv10-ombros.png",
+      "traje": "itens/samurai-nv10-traje.png",
+      "pes": "itens/samurai-nv10-pes.png",
+      "arma": "itens/samurai-nv10-arma.png",
+      "secundaria": "itens/samurai-nv10-secundaria.png"
+     }
+    },
+    {
+     "nivel": 20,
+     "titulo": "Shogun",
+     "raridade": "Lendário",
+     "sprite": "sprites/samurai-nv20.png",
+     "itens": {
+      "cabeca": "itens/samurai-nv20-cabeca.png",
+      "ombros": "itens/samurai-nv20-ombros.png",
+      "traje": "itens/samurai-nv20-traje.png",
+      "capa": "itens/samurai-nv20-capa.png",
+      "pes": "itens/samurai-nv20-pes.png",
+      "arma": "itens/samurai-nv20-arma.png",
+      "secundaria": "itens/samurai-nv20-secundaria.png"
+     }
+    }
+   ]
+  },
+  {
+   "id": "monge",
+   "nome": "Monge",
+   "mascote": {
+    "nome": "Panda",
+    "sprite": "mascotes/monge.png"
+   },
+   "estagios": [
+    {
+     "nivel": 1,
+     "titulo": "Noviço",
+     "raridade": "Treino",
+     "sprite": "sprites/monge-nv01.png",
+     "itens": {
+      "cabeca": "itens/monge-nv01-cabeca.png",
+      "traje": "itens/monge-nv01-traje.png",
+      "pes": "itens/monge-nv01-pes.png"
+     }
+    },
+    {
+     "nivel": 5,
+     "titulo": "Lutador",
+     "raridade": "Inicial",
+     "sprite": "sprites/monge-nv05.png",
+     "itens": {
+      "cabeca": "itens/monge-nv05-cabeca.png",
+      "traje": "itens/monge-nv05-traje.png",
+      "pes": "itens/monge-nv05-pes.png",
+      "arma": "itens/monge-nv05-arma.png",
+      "secundaria": "itens/monge-nv05-secundaria.png"
+     }
+    },
+    {
+     "nivel": 10,
+     "titulo": "Punho Rubro",
+     "raridade": "Veterano",
+     "sprite": "sprites/monge-nv10.png",
+     "itens": {
+      "cabeca": "itens/monge-nv10-cabeca.png",
+      "traje": "itens/monge-nv10-traje.png",
+      "pes": "itens/monge-nv10-pes.png",
+      "arma": "itens/monge-nv10-arma.png",
+      "secundaria": "itens/monge-nv10-secundaria.png"
+     }
+    },
+    {
+     "nivel": 20,
+     "titulo": "Punho do Dragão",
+     "raridade": "Lendário",
+     "sprite": "sprites/monge-nv20.png",
+     "itens": {
+      "cabeca": "itens/monge-nv20-cabeca.png",
+      "ombros": "itens/monge-nv20-ombros.png",
+      "traje": "itens/monge-nv20-traje.png",
+      "pes": "itens/monge-nv20-pes.png",
+      "arma": "itens/monge-nv20-arma.png",
+      "secundaria": "itens/monge-nv20-secundaria.png"
+     }
+    }
+   ]
+  },
+  {
+   "id": "cavaleiro_negro",
+   "nome": "Cavaleiro Negro",
+   "mascote": {
+    "nome": "Dragãozinho",
+    "sprite": "mascotes/cavaleiro_negro.png"
+   },
+   "estagios": [
+    {
+     "nivel": 1,
+     "titulo": "Exilado",
+     "raridade": "Treino",
+     "sprite": "sprites/cavaleiro_negro-nv01.png",
+     "itens": {
+      "traje": "itens/cavaleiro_negro-nv01-traje.png",
+      "pes": "itens/cavaleiro_negro-nv01-pes.png",
+      "arma": "itens/cavaleiro_negro-nv01-arma.png"
+     }
+    },
+    {
+     "nivel": 5,
+     "titulo": "Mercenário",
+     "raridade": "Inicial",
+     "sprite": "sprites/cavaleiro_negro-nv05.png",
+     "itens": {
+      "cabeca": "itens/cavaleiro_negro-nv05-cabeca.png",
+      "ombros": "itens/cavaleiro_negro-nv05-ombros.png",
+      "traje": "itens/cavaleiro_negro-nv05-traje.png",
+      "pes": "itens/cavaleiro_negro-nv05-pes.png",
+      "arma": "itens/cavaleiro_negro-nv05-arma.png"
+     }
+    },
+    {
+     "nivel": 10,
+     "titulo": "Cavaleiro Negro",
+     "raridade": "Veterano",
+     "sprite": "sprites/cavaleiro_negro-nv10.png",
+     "itens": {
+      "cabeca": "itens/cavaleiro_negro-nv10-cabeca.png",
+      "ombros": "itens/cavaleiro_negro-nv10-ombros.png",
+      "traje": "itens/cavaleiro_negro-nv10-traje.png",
+      "capa": "itens/cavaleiro_negro-nv10-capa.png",
+      "pes": "itens/cavaleiro_negro-nv10-pes.png",
+      "arma": "itens/cavaleiro_negro-nv10-arma.png"
+     }
+    },
+    {
+     "nivel": 20,
+     "titulo": "Senhor do Abismo",
+     "raridade": "Lendário",
+     "sprite": "sprites/cavaleiro_negro-nv20.png",
+     "itens": {
+      "cabeca": "itens/cavaleiro_negro-nv20-cabeca.png",
+      "ombros": "itens/cavaleiro_negro-nv20-ombros.png",
+      "traje": "itens/cavaleiro_negro-nv20-traje.png",
+      "capa": "itens/cavaleiro_negro-nv20-capa.png",
+      "pes": "itens/cavaleiro_negro-nv20-pes.png",
+      "arma": "itens/cavaleiro_negro-nv20-arma.png"
+     }
+    }
+   ]
+  }
+ ]
+}

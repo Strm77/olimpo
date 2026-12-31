@@ -13,6 +13,8 @@ export interface Habito {
   texto: string;
   /** dias feitos (AAAA-MM-DD) */
   feitos: string[];
+  /** dias da semana previstos (0 = segunda … 6 = domingo); sem isso, todo dia */
+  dias?: number[];
 }
 export interface Acao {
   id: string;
@@ -39,6 +41,37 @@ export interface Area {
   acoes: Acao[];
   /** números acompanhados à mão (o que não existe em outro menu) */
   numeros: Numero[];
+  /** metas a mais dentro da área (ex.: pets, idiomas), no mesmo formato 3x3 */
+  extras?: Submeta[];
+}
+export interface Racao {
+  pet: string;
+  /** estoque em gramas na data `em` */
+  estoqueG: number;
+  consumoDiaG: number;
+  em: string; // AAAA-MM-DD
+  /** avisar quando faltarem estes dias */
+  avisoDias: number;
+}
+export interface NotaMes {
+  mes: string; // AAAA-MM
+  nota: number; // 0–10
+}
+export interface Idioma {
+  id: string;
+  nome: string;
+  baseline: number;
+  alvo: number;
+  notas: NotaMes[];
+}
+export interface Submeta {
+  id: string;
+  nome: string;
+  meta: string;
+  habitos: Habito[];
+  acoes: Acao[];
+  racao?: Racao[];
+  idiomas?: Idioma[];
 }
 export interface Prova {
   id: string;
@@ -150,6 +183,37 @@ export const SEED_AREAS: Area[] = [
   },
 ];
 
+const hd = (texto: string, dias: number[]): Habito => ({ id: uid(), texto, feitos: [], dias });
+export const SEED_EXTRAS: Submeta[] = [
+  {
+    id: "pets",
+    nome: "Pets",
+    meta: "Ser mais presente e um bom pai para o Luffy (cachorro), o Lupin (gato) e a Lully (cachorra que mora com a Carol).",
+    habitos: [h("Passear com o Luffy"), h("Lupin sempre com ração (conferir o estoque)"), hd("Visitar a Lully, passear e fazer algo diferente com ela", [5, 6])],
+    acoes: [a("Construir um cantinho/parquinho para o Lupin brincar sem o Luffy encher o saco"), a("Combinar com a Carol os dias de visita à Lully"), a("Comprar ração do Lupin antes de acabar")],
+    racao: [{ pet: "Lupin", estoqueG: 0, consumoDiaG: 60, em: "2026-12-31", avisoDias: 5 }],
+  },
+  {
+    id: "idiomas",
+    nome: "Idiomas",
+    meta: "Inglês de 6 para 8/10 (reunião sem traduzir na cabeça) e espanhol de 2,5 para 5/10 (viagem a Chile/Argentina e kickoff da Stefanini).",
+    habitos: [
+      hd("Inglês (dias úteis, 25 min): 15 min de leitura em voz alta de manhã + 10 min falando com a Lola à noite", [0, 1, 2, 3, 4]),
+      hd("Espanhol (ter/qui/sáb): ter frases prontas 15 min · qui conversa com a Lola 15 min · sáb cenário + falsos amigos 20 min", [1, 3, 5]),
+      hd("Sábado: leitura longa em inglês (30 min)", [5]),
+    ],
+    acoes: [
+      a("Escolher o material de leitura em inglês da semana (Databricks, mangá, Harry Potter, kart)"),
+      a("Montar a lista de falsos amigos do espanhol (apellido, oficina, embarazada…)"),
+      a("Reavaliação de fim de mês: nota de 0 a 10 nos dois idiomas", "2027-01-31"),
+    ],
+    idiomas: [
+      { id: "ingles", nome: "Inglês", baseline: 6, alvo: 8, notas: [] },
+      { id: "espanhol", nome: "Espanhol", baseline: 2.5, alvo: 5, notas: [] },
+    ],
+  },
+];
+
 export const SEED_PROVAS: Prova[] = [
   ...Array.from({ length: 5 }, (_, i): Prova => ({ id: uid(), tipo: "jiujitsu", nome: `Competição de jiu-jitsu ${i + 1}`, inscrito: false, feita: false })),
   ...Array.from({ length: 5 }, (_, i): Prova => ({ id: uid(), tipo: "corrida", nome: `Corrida de rua ${i + 1}`, inscrito: false, feita: false })),
@@ -185,7 +249,7 @@ export const DEFAULT_CONFIG: MetasConfig = {
 };
 
 export function useMetasStore() {
-  const [areas, setAreas] = usePersisted<Area[]>("metas2027:areas", SEED_AREAS);
+  const [areasRaw, setAreas] = usePersisted<Area[]>("metas2027:areas", SEED_AREAS);
   const [provas, setProvas] = usePersisted<Prova[]>("metas2027:provas", SEED_PROVAS);
   const [experiencias, setExperiencias] = usePersisted<Experiencia[]>("metas2027:experiencias", SEED_EXPERIENCIAS);
   const [planos, setPlanos] = usePersisted<Record<string, PlanoMes>>("metas2027:planos", {});
@@ -193,8 +257,13 @@ export function useMetasStore() {
   const [porque, setPorque] = usePersisted<Porque[]>("metas2027:porque", SEED_PORQUE);
   const [cfgRaw, setConfig] = usePersisted<MetasConfig>("metas2027:config", DEFAULT_CONFIG);
   const config = { ...DEFAULT_CONFIG, ...cfgRaw };
-  const patchArea = (id: AreaId, fn: (a: Area) => Area) => setAreas((l) => l.map((x) => (x.id === id ? fn(x) : x)));
-  return { areas, setAreas, patchArea, provas, setProvas, experiencias, setExperiencias, planos, setPlanos, checkins, setCheckins, porque, setPorque, config, setConfig };
+  /* metas extras da área Você (pets, idiomas): entram para quem já tinha as metas salvas; se forem apagadas, não voltam */
+  const norm = (x: Area): Area => (x.id === "voce" && x.extras === undefined ? { ...x, extras: SEED_EXTRAS } : x);
+  const areas = areasRaw.map(norm);
+  const patchArea = (id: AreaId, fn: (a: Area) => Area) => setAreas((l) => l.map((x) => (x.id === id ? fn(norm(x)) : x)));
+  const patchExtra = (id: AreaId, subId: string, fn: (s: Submeta) => Submeta | null) =>
+    patchArea(id, (a) => ({ ...a, extras: (a.extras ?? []).map((x) => (x.id === subId ? fn(x) : x)).filter(Boolean) as Submeta[] }));
+  return { areas, setAreas, patchExtra, patchArea, provas, setProvas, experiencias, setExperiencias, planos, setPlanos, checkins, setCheckins, porque, setPorque, config, setConfig };
 }
 export type MetasStore = ReturnType<typeof useMetasStore>;
 

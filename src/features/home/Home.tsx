@@ -93,6 +93,7 @@ export function Home({
   onSearch,
   onNotifs,
   unread,
+  personagem,
 }: {
   user: UserAccount;
   /** tarefas + atividades do CRM, numa lista só (mesma ponte do menu Tarefas) */
@@ -105,6 +106,8 @@ export function Home({
   onSearch: () => void;
   onNotifs: () => void;
   unread: number;
+  /** resumo do personagem RPG (mesmo XP das Metas) */
+  personagem?: ReactNode;
 }) {
   const [prefsRaw, setPrefs] = usePersisted<Prefs>("home:prefs", DEFAULT_PREFS);
   const prefs: Prefs = {
@@ -133,7 +136,7 @@ export function Home({
 
   const visible = prefs.order.filter((id) => !prefs.hidden.includes(id));
   const sectionNode: Record<SectionId, ReactNode> = {
-    lola: <LolaSection key="lola" lola={lola} messages={messages} compact={prefs.compact} user={user} go={go} tasks={tasks} complete={complete} filter={filter} setFilter={setFilter} />,
+    lola: <LolaSection key="lola" personagem={personagem} lola={lola} messages={messages} compact={prefs.compact} user={user} go={go} tasks={tasks} complete={complete} filter={filter} setFilter={setFilter} />,
     dia: <MeuDia key="dia" tasks={tasks} crm={crm} shark={shark} patch={patch} complete={complete} go={go} compact={prefs.compact} quick={quick} filter={filter} setFilter={setFilter} />,
     agenda: <Agenda key="agenda" items={agenda} go={go} compact={prefs.compact} />,
     stefanini: <Stefanini key="stefanini" crm={crm} go={go} compact={prefs.compact} />,
@@ -301,6 +304,7 @@ function Personalize({ prefs, setPrefs, onClose }: { prefs: Prefs; setPrefs: (p:
 
 /* =============================== Lola =============================== */
 function LolaSection({
+  personagem,
   lola,
   compact,
   go,
@@ -309,6 +313,7 @@ function LolaSection({
   filter,
   setFilter,
 }: {
+  personagem?: ReactNode;
   lola: ReturnType<typeof lolaBriefing>;
   messages: RobotMessage[];
   compact: boolean;
@@ -391,6 +396,7 @@ function LolaSection({
         <Stat label="Vencem hoje" value={st.hoje} color={BN.amarelo} fill={st.hoje > 0} onClick={() => pick("hoje")} className={cn(filter === "hoje" && "ring-2 ring-[#f4f4f0]")} />
         <Stat label="Atrasadas" value={st.atrasadas} color={BN.rosa} fill={st.atrasadas > 0} onClick={() => pick("atrasadas")} className={cn(filter === "atrasadas" && "ring-2 ring-[#f4f4f0]")} />
         <ProgressCard label="Hoje" pct={pct} caption={`${st.concluidasHoje} feita${st.concluidasHoje === 1 ? "" : "s"}`} inside={st.concluidasHoje ? `${st.concluidasHoje}/${doDia}` : undefined} />
+        {personagem && <div className="col-span-2">{personagem}</div>}
       </div>
     </section>
   );

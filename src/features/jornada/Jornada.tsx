@@ -3,11 +3,13 @@
  * O herói começa sem nada e vai se equipando conforme sobe de nível.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bell, BellOff, Droplet, Dumbbell, Lock, Minus, Plus, Swords, Trash2, Trophy, Undo2 } from "lucide-react";
+import { Bell, BellOff, Droplet, Dumbbell, Minus, Plus, Swords, Trash2, Trophy, Undo2 } from "lucide-react";
+import type { XpOlimpo } from "@/features/rpg/data";
+import { PersonagemMini } from "@/features/rpg/Personagem";
 import { cn } from "@/lib/utils";
 import { usePersisted } from "@/lib/storage";
 import { BentoTitle, GRADIENTE } from "@/components/bento";
-import { DEFAULT_CONFIG, EQUIP, TREINO_LABEL, XP, XP_POR_NIVEL, aguaPorDia, calcXp, dayOf, equipados, nivel, sequencia, ymd, type Gole, type JornadaConfig, type Treino, type TreinoTipo } from "./logic";
+import { DEFAULT_CONFIG, TREINO_LABEL, XP, aguaPorDia, calcXp, dayOf, equipados, sequencia, ymd, type Gole, type JornadaConfig, type Treino, type TreinoTipo } from "./logic";
 
 const ROSA = "#ff4fa3";
 const ROSA2 = "#ff9ccf";
@@ -218,7 +220,7 @@ export function LembreteAgua({ store }: { store: JornadaStore }) {
       <p className="flex items-center gap-2 font-mono text-[11px] font-black uppercase tracking-[0.14em] text-[#ff9ccf]">
         <Droplet className="h-4 w-4 text-[#ff4fa3]" /> Hora de beber água
       </p>
-      <p className="mt-1 text-sm text-[#c9c9c4]">Um copo agora vale +{XP.copo} XP para o seu herói.</p>
+      <p className="mt-1 text-sm text-[#c9c9c4]">Um copo agora vale +{XP.copo} XP para o seu personagem.</p>
       <div className="mt-2.5 flex gap-2">
         <button
           onClick={() => {
@@ -246,11 +248,10 @@ export function LembreteAgua({ store }: { store: JornadaStore }) {
 
 /* ======================= tela ======================= */
 const card = "bn-card p-4 sm:p-5";
-export function Jornada({ store }: { store: JornadaStore }) {
+export function Jornada({ store, xp: xpTotal }: { store: JornadaStore; xp: XpOlimpo }) {
   const { cfg, setCfg, xp, aguaHoje, beber, desfazerGole, treinar, treinos, removerTreino, goles, visto, setVisto } = store;
-  const lv = nivel(xp.total);
-  const eq = equipados(lv.n);
-  const proximo = EQUIP.find((e) => e.nivel > lv.n);
+  /* um nível só no Olimpo: o mesmo das Metas (água e treino somam junto com hábitos e check-ins) */
+  const lv = xpTotal.lv;
   const pctAgua = Math.min(100, (aguaHoje / cfg.metaMl) * 100);
   const hoje = ymd();
   const treinosHoje = treinos.filter((t) => t.date === hoje);
@@ -268,8 +269,7 @@ export function Jornada({ store }: { store: JornadaStore }) {
   /* subiu de nível: comemora uma vez e mostra o que ganhou */
   useEffect(() => {
     if (lv.n > visto) {
-      const novos = EQUIP.filter((e) => e.nivel > visto && e.nivel <= lv.n).map((e) => e.nome);
-      setGanho(`Nível ${lv.n}!${novos.length ? ` Ganhou: ${novos.join(", ")}.` : ""}`);
+      if (visto > 0) setGanho(`Nível ${lv.n}!${lv.n >= 5 && visto < 5 ? " A escolha de classe abriu nas Metas." : ""}`);
       setVisto(lv.n);
     }
   }, [lv.n, visto, setVisto]);
@@ -288,37 +288,12 @@ export function Jornada({ store }: { store: JornadaStore }) {
       )}
 
       <div className="grid gap-3 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-3.5">
-        {/* herói */}
-        <section className={cn(card, "flex flex-col bg-[radial-gradient(circle_at_50%_45%,rgba(255,79,163,0.22),transparent_60%)]")} aria-label="Seu herói">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="bn-label text-[#ff9ccf]">Herói</p>
-              <p className="bn-title mt-1 text-[clamp(40px,5vw,64px)] leading-none">
-                Nv. <span style={{ color: ROSA }}>{lv.n}</span>
-              </p>
-            </div>
-            <p className="text-right font-mono text-xs font-bold text-[#8a8a85]">
-              <span className="block text-lg font-black text-[#f4f4f0]">{xp.total}</span>
-              XP total
-            </p>
-          </div>
-          <div className="my-3 grid flex-1 place-items-center rounded-[8px] bg-[#0b0710] py-3" style={{ backgroundImage: "linear-gradient(#170d22 50%, #0b0710 50%)", backgroundSize: "100% 8px" }}>
-            <Heroi nivelN={lv.n} className="h-[220px] w-auto sm:h-[260px]" />
-          </div>
-          <div className="relative h-9 rounded-[4px] border-2 border-[#000] bg-[#1e1e1e] shadow-[3px_3px_0_#000]" role="img" aria-label={`${lv.atual} de ${lv.prox} XP para o próximo nível`}>
-            <i className="absolute inset-y-0 left-0" style={{ width: `${Math.max(4, lv.pct)}%`, background: GRADIENTE }} />
-            <span className="absolute inset-0 grid place-items-center font-mono text-xs font-black text-[#fff]">
-              {lv.atual}/{lv.prox} XP
-            </span>
-          </div>
-          <p className="mt-2 text-[13px] font-semibold text-[#8a8a85]">
-            {proximo ? (
-              <>
-                Próximo equipamento no nível <b className="text-[#ff9ccf]">{proximo.nivel}</b>: {proximo.nome}
-              </>
-            ) : (
-              "Todos os equipamentos conquistados."
-            )}
+        {/* personagem (o mesmo das Metas) */}
+        <section className={cn(card, "flex flex-col gap-3")} aria-label="Seu personagem">
+          <p className="bn-label text-[#ff9ccf]">Personagem</p>
+          <PersonagemMini xp={xpTotal} onAbrir={() => (window.location.hash = "#/metas/personagem")} />
+          <p className="text-[13px] font-semibold text-[#8a8a85]">
+            Água e treino daqui somam {xp.total} XP no mesmo nível das Metas 2027 (total {xpTotal.total} XP). Classe, itens e mascote ficam em Metas › Personagem.
           </p>
         </section>
 
@@ -407,24 +382,23 @@ export function Jornada({ store }: { store: JornadaStore }) {
       </div>
 
       <div className="grid gap-3 lg:grid-cols-2 md:gap-3.5">
-        {/* equipamentos */}
-        <section className={card} aria-label="Equipamentos">
-          <BentoTitle color={ROSA}>Equipamentos</BentoTitle>
-          <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {EQUIP.map((e) => {
-              const ok = eq.has(e.id);
-              return (
-                <li key={e.id} className={cn("rounded-[6px] border-2 px-3 py-2 shadow-[3px_3px_0_#000]", ok ? "border-[#000] bg-[#ff9ccf] text-[#000]" : "border-[#262626] bg-[#121212] text-[#5c5c58]")}>
-                  <p className="font-mono text-[10px] font-black uppercase tracking-[0.12em]">Nv. {e.nivel}</p>
-                  <p className="flex items-center gap-1 text-sm font-extrabold">
-                    {!ok && <Lock className="h-3 w-3" />} {e.nome}
-                  </p>
-                </li>
-              );
-            })}
+        {/* de onde vem o XP */}
+        <section className={card} aria-label="XP da Jornada">
+          <BentoTitle color={ROSA}>XP da Jornada</BentoTitle>
+          <ul className="mt-3 grid grid-cols-3 gap-2">
+            {[
+              ["Água", xp.agua],
+              ["Meta de água", xp.bonus],
+              ["Treinos", xp.treino],
+            ].map(([l, n]) => (
+              <li key={l} className="rounded-[6px] border-2 border-[#262626] bg-[#121212] px-3 py-2 shadow-[3px_3px_0_#000]">
+                <p className="font-mono text-[10px] font-black uppercase tracking-[0.12em] text-[#8a8a85]">{l}</p>
+                <p className="text-xl font-black text-[#f4f4f0]">{n}</p>
+              </li>
+            ))}
           </ul>
           <p className="mt-3 text-xs text-[#8a8a85]">
-            {XP_POR_NIVEL} XP por nível. Água: {xp.agua + xp.bonus} XP · Treinos: {xp.treino} XP.
+            Treino +{XP.treino} · copo +{XP.copo} · meta de água do dia +{XP.metaAgua}. O nível é um só no Olimpo, somado com as Metas 2027.
           </p>
         </section>
 

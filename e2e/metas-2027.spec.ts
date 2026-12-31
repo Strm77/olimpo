@@ -118,3 +118,56 @@ test("meta oficial usa o Planejamento do CRM quando ele está em 2027", async ({
   expect(plan.goal).toBe(9000000);
   expect(errors).toEqual([]);
 });
+
+test("personagem RPG: recruta, escolha de classe no nível 5, prévia e resumo na Home", async ({ page }) => {
+  const errors = trackErrors(page);
+  // 5 treinos = 50 XP da Jornada → nível 2 (recruta)
+  const treinos = Array.from({ length: 5 }, (_, i) => ({ id: i + 1, date: ymd(-i), tipo: "academia" }));
+  await abrir(page, { "jornada:treinos": treinos });
+  const m = page.getByTestId("metas-2027");
+  await m.getByRole("tab", { name: /Personagem/ }).click();
+  const p = page.getByTestId("personagem");
+  await expect(p.getByText("Sem classe")).toBeVisible();
+  await expect(p.getByText(/A escolha de classe abre no/)).toBeVisible();
+  // prévia não muda o XP real
+  await p.getByRole("button", { name: "Prévia" }).click();
+  const dlg = page.getByRole("dialog", { name: "Prévia das classes" });
+  await dlg.getByRole("button", { name: "Mago" }).click();
+  await dlg.getByRole("button", { name: "Nv. 20" }).click();
+  await expect(dlg.getByText("Arquimago")).toBeVisible();
+  await dlg.getByRole("button", { name: "Fechar" }).click();
+  await expect(p.getByText("Sem classe")).toBeVisible();
+  // ajuste manual leva ao nível 5 → escolha abre
+  await p.getByRole("button", { name: "Configurações do personagem" }).click();
+  await page.getByLabel("Ajuste manual de XP").fill("500");
+  await page.getByRole("dialog", { name: "Personagem" }).getByRole("button", { name: "Fechar" }).click();
+  // chegou no nível 5: a escolha abre sozinha
+  await expect(page.getByRole("dialog", { name: "Escolha sua classe" })).toBeVisible();
+  await page.getByRole("button", { name: "Classe Samurai" }).click();
+  await expect(p.getByText("Samurai", { exact: true }).first()).toBeVisible();
+  await expect(p.getByText("Ronin", { exact: true }).first()).toBeVisible();
+  const salvo = await page.evaluate(() => JSON.parse(localStorage.getItem("olimpo:rpg:personagem") || "{}"));
+  expect(salvo.classeId).toBe("samurai");
+  // Home mostra o mesmo personagem
+  await page.goto(page.url().split("#")[0] + "#/home");
+  await expect(page.getByTestId("personagem-mini").first()).toContainText("Samurai");
+  expect(errors).toEqual([]);
+});
+
+test("Você: pets com ração e idiomas com nota mensal", async ({ page }) => {
+  const errors = trackErrors(page);
+  await abrir(page);
+  const m = page.getByTestId("metas-2027");
+  await m.getByRole("tab", { name: "Você" }).click();
+  await expect(m.getByRole("region", { name: "Meta Pets" })).toBeVisible();
+  await m.getByLabel("Comprei ração do Lupin (kg)").fill("3");
+  await m.getByRole("button", { name: "Registrar" }).click();
+  await expect(m.getByTestId("racao")).toContainText("50");
+  await m.getByRole("button", { name: "Criar tarefa de compra" }).click();
+  expect((await tarefas(page)).some((t: { text: string }) => t.text === "Comprar ração do Lupin")).toBe(true);
+  const ing = m.getByTestId("idioma-ingles");
+  await expect(ing).toContainText("Baseline");
+  await ing.getByLabel("Nota de Inglês neste mês").fill("6.5");
+  await expect(ing.getByText(/: 6,5/)).toBeVisible();
+  expect(errors).toEqual([]);
+});
